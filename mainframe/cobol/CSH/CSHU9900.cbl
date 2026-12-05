@@ -15,6 +15,7 @@
       * RTT WCL.CSH.RATETIER.KSDS   RT-RATE                            *
       * PBK WCL.CSH.PGMBANK.KSDS    PB-CAP                             *
       * JRN WCL.CSH.JOURNAL.KSDS    JL-AMOUNT                          *
+      * ACH WCL.CSH.ACH.KSDS        AL-AMOUNT                          *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -46,6 +47,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SJRN-KEY FILE STATUS IS WS-FS-S.
            SELECT BJRN-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SACH-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SACH-KEY FILE STATUS IS WS-FS-S.
+           SELECT BACH-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -86,6 +92,12 @@
            05  FILLER                   PIC X(134).
        FD  BJRN-FILE RECORDING MODE F.
        01  BJRN-REC                      PIC X(150).
+       FD  SACH-FILE.
+       01  SACH-REC.
+           05  SACH-KEY                  PIC X(16).
+           05  FILLER                   PIC X(134).
+       FD  BACH-FILE RECORDING MODE F.
+       01  BACH-REC                      PIC X(150).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -115,6 +127,7 @@
        COPY CSHCRATE.
        COPY CSHCBANK.
        COPY CSHCJLOG.
+       COPY CSHCACHL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -135,6 +148,8 @@
                    PERFORM 1PBK-COUNT
                WHEN 'JRN'
                    PERFORM 1JRN-COUNT
+               WHEN 'ACH'
+                   PERFORM 1ACH-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -305,6 +320,38 @@
                END-IF
            END-PERFORM
            CLOSE SJRN-FILE BJRN-FILE.
+      *----------------------------------------------------------------*
+       1ACH-COUNT.
+           MOVE 'WCL.CSH.ACH.KSDS' TO WS-CLUSTER
+           MOVE 'AL-AMOUNT' TO WS-HASH-NAME
+           OPEN INPUT SACH-FILE BACH-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SACH-FILE NEXT RECORD INTO CSH-ACH-LEDGER
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD AL-AMOUNT TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BACH-FILE INTO CSH-ACH-LEDGER
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD AL-AMOUNT TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SACH-FILE BACH-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC
