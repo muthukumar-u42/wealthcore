@@ -163,6 +163,12 @@ def assert_all(work: Path) -> Checker:
     c.eq("GS-47", "trial balance sum Dr - sum Cr", "0", dr - cr)
     susp = sum(D(r["GB-CLOSING"]) for r in gl if r["GB-GL-ACCT"] == "2900-00")
     c.eq("GS-47", "suspense 2900-00", "0", susp)
+    # GS-01 lifecycle close (RECB1900, REC-BR-022): closes on 03-31 once the ADV accrual is in
+    g1 = trades.get("WC20260316ORD0000417", {})
+    c.same("GS-01", "GT-001 lifecycle status", "CL", g1.get("TR-CURR-STATUS"))
+    c.same("GS-01", "GT-001 REC close date", "20260331", g1.get("TR-REC-CLOSE-DATE"))
+    c.same("GS-01", "lifecycle breaks on golden data", "0",
+           str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-CATEGORY"] == "LIFECYCLE")))
     # GLXB5300 (JGLXTBAL) proves the same on the mainframe side every night; month end = 2026-03-31
     tbl = spool_text(work, "R260331JGLXTBAL")
     c.same("GS-47", "GLXB5300 month-end trial balance", "DR = CR",

@@ -32,3 +32,5 @@ jobs:
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
   - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}
+  # ---- REC 20:45 ET: trade-record lifecycle close (REC-BR-022)
+  - {id: RECLIFE,  job: JRECLIFE, time: "20:45:00", requires: [GLXTBAL]}

@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 51,
+  "PASS": 54,
   "FAIL": 0,
   "PENDING": 4
  },
@@ -376,6 +376,27 @@
   {
    "id": "GS-47",
    "field": "suspense 2900-00",
+   "expected": "0",
+   "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-01",
+   "field": "GT-001 lifecycle status",
+   "expected": "CL",
+   "actual": "CL",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-01",
+   "field": "GT-001 REC close date",
+   "expected": "20260331",
+   "actual": "20260331",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-01",
+   "field": "lifecycle breaks on golden data",
    "expected": "0",
    "actual": "0",
    "status": "PASS"

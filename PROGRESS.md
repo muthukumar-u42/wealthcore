@@ -1,25 +1,27 @@
 # WealthCore build progress
 
-Last updated: 2026-12-05 (IST). All work is in local git commits only (no remote, by instruction).
+Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar-u42/wealthcore.git (branch main). Before pushing, run `git merge origin/main`, then `git push origin main` after each completed chunk. Never force-push.
 
 ## Status
 - **Phase 1: DONE.**
   - Golden path GT-001/002/003 runs through the local runtime: `python3 runtime/wcrun.py golden` gives 49 PASS, 0 FAIL, 4 PENDING.
   - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
-- **Phase 2: in progress.** See "Next phase starts here".
+- **Phase 2: in progress.**
+  - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), and RECB1900 lifecycle close (JRECLIFE).
+  - Golden: 54 PASS / 0 FAIL / 4 PENDING. FEE scenario test: 17/17.
 
 ### What exists
 | Area | Built |
 |---|---|
-| COBOL batch/subroutines | WC: WCSU0010-0040 · REF: REFU0010/0300/0310/0320/0400, REFB1500 · CLI: CLIU1010 · ORD: ORDB1000/1100/1300 · TRD: TRDB1400/2100/2300/2500/6100, TRDR4100, TRDU2310/2320 · STL: STLB1100/3100/5200/5400 · POS: POSB1200 · CSH: CSHB2200 · GLX: GLXB2000 · FEE: FEEU1300 · ADV: ADVB1100/3000 |
+| COBOL batch/subroutines | WC: WCSU0010-0040 · REF: REFU0010/0300/0310/0320/0400, REFB1500 · CLI: CLIU1010 · ORD: ORDB1000/1100/1300 · TRD: TRDB1400/2100/2300/2500/6100, TRDR4100, TRDU2310/2320 · STL: STLB1100/3100/5200/5400 · POS: POSB1200 · CSH: CSHB2200 · GLX: GLXB2000/5300 · FEE: FEEU1300, FEEB1300 · ADV: ADVB1100/3000 · REC: RECB1900 |
 | COBOL DB2 SP | ORDSP001 (GixSQL → PG16; idempotent on request_id; ORD-BR-001/002/003/010/012) |
-| JCL / PROCs | 16 jobs (JWCLINIT, JREFCALR, JORDCAPT, JTRDEXLD, JTRDAVGP, JTRDCXLP, JTRDCONF, JSTLSETL, JCSHSETL, JSTLINST, JSTLFAIL, JSTLBUYN, JPOSTDUP, JADVPRDL, JADVACCR, JGLXPOST) · 4 PROCs |
-| Datasets | 24 VSAM clusters, 36 GDG bases (`runtime/manifests/datasets.yaml`); stream `runtime/manifests/streams/DAILY.yaml` |
+| JCL / PROCs | 19 jobs (JGLXTBAL, JFEEDISC, JRECLIFE, JWCLINIT, JREFCALR, JORDCAPT, JTRDEXLD, JTRDAVGP, JTRDCXLP, JTRDCONF, JSTLSETL, JCSHSETL, JSTLINST, JSTLFAIL, JSTLBUYN, JPOSTDUP, JADVPRDL, JADVACCR, JGLXPOST) · 4 PROCs |
+| Datasets | 25 VSAM clusters, 38 GDG bases (`runtime/manifests/datasets.yaml`); stream `runtime/manifests/streams/DAILY.yaml` |
 | Runtime | `runtime/wcbuild.py`, `runtime/wcrun.py` (init/job/stream/days/golden/bdate/listcat/history/unload), `runtime/wcrt/*`, `runtime/spbridge/*` |
 | PostgreSQL | 16 schemas / 134 tables generated from the SRS `**DB2` lines (`database/tools/gen_ddl.py`), golden seed, `database/postgres/setup.sh` |
 | Java | `java/pom.xml`. Modules: `wc-common`, `wc-copybook-mapper`, `wc-sp-client`, `wc-sp-ord`. 15 unit tests, plus 2 contract ITs that run against real PG when `WC_PG_URL` is set |
 | Launchers | `scripts/{eod,month-end,java-up,cics,reset-data}.bat` and `runtime/launch/*.sh` |
-| Docs | `README.md`, `documentation/srs/ERRATA.md` (E-01..E-05) |
+| Docs | `README.md`, `documentation/srs/ERRATA.md` (E-01..E-08) |
 
 ### Verified results (2026-12-05)
 - **Golden run:** 49 PASS / 0 FAIL / 4 PENDING. The pending items are the HIFO what-if comparison (GS-18).
@@ -34,10 +36,11 @@ Last updated: 2026-12-05 (IST). All work is in local git commits only (no remote
   - Unknown account → 422 ORD-BR-010.
 
 ## Next phase starts here
-Phase 2, in this order. Commit after each item.
-1. **GLXB5300 trial balance + JGLXTBAL** (GLX.md): reads GLX.BALANCE and writes the TB report and a TB-out GDG. Dr≠Cr → RC 8. Add it to DAILY after GLXSTL2/GLXADV. Move the golden TB assertion from Python onto its output.
-2. **FEEB1300** (FEE.md): daily fee accrual / regulatory fee summary that uses FEEU1300. Feeds GLX.IN.FEE (new GDG plus a PGLXPOST APP=FEE step).
-3. **REC: RECB1100** (trade-record vs GL/position reconciliation) **and RECB1900** (break ageing/close) with JRECDAILY. Golden expects zero breaks for GT-001..003.
+Phase 2, in this order. Commit and push after each item.
+1. (DONE) GLXB5300 + JGLXTBAL.
+2. (DONE) FEEB1300 + JFEEDISC. Test: `python3 tests/apps/fee/test_feeb1300.py`.
+3. (DONE) RECB1900 + JRECLIFE. GT-001 and GT-002 close CL on 2026-03-31 (GS-01).
+   NEXT: RECB3200 break aging/escalation + JRECAGE (GS-50: seed a break first seen 2026-03-03; on 03-20 it is 13 BD old, bucket 6–15, escalated). Then RECB1100 generic matcher + RECB2400 GL vs subledger (GLX-BR-025 proofs).
 4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
 5. HIFO what-if (GS-18) in TRDU2320 plus a report, which closes the 4 PENDING items.
 6. Fix the non-TRD cost centre: STL/CSH/ADV producers default GP-COST-CTR to 000000; take the branch from CLIACCT.
@@ -45,7 +48,7 @@ Phase 2, in this order. Commit after each item.
 8. CA-7 definitions in `mainframe/ca7/` (convert from the stream YAML), DCLGENs in `mainframe/dclgen/` (generate from the DDL generator), and sort cards.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors. For example: 33 COBOL programs vs 584, 16 JCL vs 460, 24 clusters vs 112, 36 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors. For example: 36 COBOL programs vs 584, 19 JCL vs 460, 25 clusters vs 112, 38 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 ## Environment setup (fresh box)
 ```bash
@@ -80,5 +83,5 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - Tables with "SHAPE PENDING" jsonb columns (in the SRS lists, but no columns given).
 - The non-TRD cost centre is 000000 (item 6).
 - HIFO what-if is pending (item 5).
-- FEEB1300, REC, GLXB5300, GS-30 and dsnutil are not done.
-- Delivery: the parent/user handle the remote; this box does not push.
+- RECB1100/3200, GS-30 and dsnutil are not done.
+- The GT-003 cancel-reversal record (TR-REVERSAL-IND C) is never lifecycle-closed by RECB1900, which skips reversal records. Decide its close rule.
