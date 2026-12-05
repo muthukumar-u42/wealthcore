@@ -1,0 +1,23 @@
+THIRD-PARTY NOTICES - WealthCore (TerraFortuna Technologies Pvt. Ltd.)
+
+WealthCore source does not bundle third-party source code. The build and the
+local runtime USE the following third-party components, which are obtained
+separately and remain under their own licenses:
+
+| Component                  | Use                                    | License            |
+|----------------------------|----------------------------------------|--------------------|
+| GnuCOBOL 3.2               | Local COBOL compiler/runtime           | GPL-3.0 / LGPL-3.0 (runtime libcob) |
+| Berkeley DB (via GnuCOBOL) | Indexed-file (VSAM KSDS) simulation    | AGPL-3.0 / Sleepycat (as packaged)  |
+| GixSQL                     | Embedded SQL precompiler for GnuCOBOL  | GPL-3.0 (precompiler) / LGPL-3.0 (runtime) |
+| PostgreSQL 16              | DB2-substitute database                | PostgreSQL License |
+| OpenJDK 21                 | Java runtime                           | GPL-2.0 with Classpath Exception |
+| Spring Boot / Spring Batch / Spring Framework | Java applications   | Apache-2.0         |
+| Apache ActiveMQ Artemis    | Local messaging                        | Apache-2.0         |
+| Thymeleaf, HTMX            | Server-rendered UI                     | Apache-2.0 / BSD-2-Clause |
+| JUnit 5, AssertJ           | Java tests                             | EPL-2.0 / Apache-2.0 |
+| PostgreSQL JDBC driver     | JDBC                                   | BSD-2-Clause       |
+| Python 3, PyYAML, psycopg2 | Runtime orchestration                  | PSF / MIT / LGPL-3.0 |
+
+Using these tools to build or run WealthCore does not change the license of
+WealthCore itself (Apache-2.0) and imposes no obligation to open source
+downstream proprietary applications.

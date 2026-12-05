@@ -1,0 +1,248 @@
+{
+ "GT001": {
+  "qty": 1250,
+  "fill_values": [
+   "21075.00",
+   "18981.00",
+   "12660.00"
+  ],
+  "gross": "52716.00",
+  "avg": "42.1728",
+  "principal": "52716.00",
+  "commission": "127.72",
+  "net": "52843.72",
+  "advA_credit": "76.63",
+  "advB_credit": "51.09",
+  "advA_payout": "30.65",
+  "advB_payout": "17.88",
+  "payout_total": "48.53",
+  "lot_basis": "52843.72",
+  "lot_basis_ps": "42.274976",
+  "cash_before": "60000.00",
+  "cash_after": "7156.28"
+ },
+ "GT002_TAX": {
+  "tax_yield_pct": 4.8932,
+  "period_days": 88,
+  "qsi": 1283.33,
+  "yield_income": 1215.55,
+  "premium_amort": 67.78,
+  "adj_basis_1": 101557.22,
+  "amort_period2": 140.3,
+  "adj_basis_2": 101416.92,
+  "box11_2026": 208.08,
+  "interest_2026": 5250.0,
+  "purchased_ai": 1341.67
+ },
+ "FAILCHG": {
+  "rate_pct": 0.75,
+  "one_day": "104.17"
+ },
+ "GT002": {
+  "days_30360": 92,
+  "accrued": "1341.67",
+  "principal": "101375.00",
+  "commission": "250.00",
+  "net": "102966.67",
+  "ytm_pct": 4.9474
+ },
+ "UST": {
+  "days": 30,
+  "period_days": 181,
+  "accrued": "170.93"
+ },
+ "ACT360": {
+  "interest": "3033.33"
+ },
+ "GT003": {
+  "principal": "94720.00",
+  "commission": "169.72",
+  "sec_fee": "2.64",
+  "taf": "0.14",
+  "net_proceeds": "94547.50",
+  "fifo_cost": "79377.50",
+  "fifo_lt_proceeds": "59092.19",
+  "fifo_st_proceeds": "35455.31",
+  "fifo_lt_gain": "11007.19",
+  "fifo_st_gain": "4162.81",
+  "fifo_total": "15170.00",
+  "hifo_cost": "81819.00",
+  "hifo_st_gain": "8325.63",
+  "hifo_lt_gain": "4402.87",
+  "hifo_total": "12728.50",
+  "buyin_principal": "95280.00",
+  "error_loss": "562.78",
+  "advA_clawback": "67.89"
+ },
+ "ALLOC": {
+  "qty": 900,
+  "gross": "22528.50",
+  "avg_exact": "25.03166666666666666666666667",
+  "avg_4dp": "25.0317",
+  "alloc": [
+   [
+    "ACCT-A",
+    400,
+    "10012.68"
+   ],
+   [
+    "ACCT-B",
+    300,
+    "7509.51"
+   ],
+   [
+    "ACCT-C",
+    200,
+    "5006.34"
+   ]
+  ],
+  "residual": "-0.03",
+  "alloc_adjusted": [
+   [
+    "ACCT-A",
+    400,
+    "10012.65"
+   ],
+   [
+    "ACCT-B",
+    300,
+    "7509.51"
+   ],
+   [
+    "ACCT-C",
+    200,
+    "5006.34"
+   ]
+  ]
+ },
+ "WASH": {
+  "loss": "-1000.00",
+  "new_basis": "4300.00",
+  "new_basis_ps": "43.00"
+ },
+ "CPA": {
+  "cash_div": "300.00",
+  "backup_wh": "72.00",
+  "nra_wh": "90.00",
+  "split_new": "499.5",
+  "whole": 499,
+  "frac": "0.5",
+  "cil": "14.06",
+  "split_new_ps_basis": "20.000000",
+  "cil_basis": "10.00",
+  "cil_gain": "4.06",
+  "gt_split_qty": "1875",
+  "gt_split_ps": "28.1833",
+  "merger_shares": "450.00",
+  "merger_cash": "12000.00",
+  "proration": "0.571429",
+  "holder_cash_shares": "571.4286",
+  "holder_stock_shares": "428.5714",
+  "elect_cash_amt": "22285.72",
+  "elect_new_shares": "278.5714",
+  "elect_cil": "34.28"
+ },
+ "FEE": {
+  "annual": "10500.0000",
+  "q2_days": 91,
+  "q2_fee": "2617.81",
+  "prorated_52d": "1495.89",
+  "blended_pct": "0.8400",
+  "hh_fee": "10500.0000",
+  "hh_alloc": [
+   "5880.00",
+   "4620.0000"
+  ],
+  "solo_total": "12000.0000",
+  "saving": "1500.0000",
+  "wd_refund_47d": "154.52"
+ },
+ "SWEEP": {
+  "daily": [
+   [
+    "60000.00",
+    16,
+    "0.0045"
+   ],
+   [
+    "7156.28",
+    15,
+    "0.0045"
+   ]
+  ],
+  "march_interest": "13.16",
+  "unrounded": "13.159038"
+ },
+ "MARGIN": {
+  "mv": "100000.00",
+  "initial": "50000.0000",
+  "debit": "50000.0000",
+  "house_call_px": "35.7143",
+  "finra_call_px": "33.3333",
+  "px2": "34.00",
+  "equity2": "18000.0000",
+  "req2": "20400.0000",
+  "call": "2400.0000",
+  "liquidate_value": "8000.00",
+  "interest_31d": "387.50"
+ },
+ "VAR": {
+  "varA": 16749.71,
+  "varB": 18610.78,
+  "undiversified": 35360.49,
+  "portfolio": 29070.97,
+  "diversification": 6289.52,
+  "var10d": 91930.49
+ },
+ "PERF": {
+  "r1": 1.2,
+  "r2": 1.196,
+  "twr": 2.4104,
+  "modified_dietz": 2.3645,
+  "irr_month": 2.365
+ },
+ "REBAL": {
+  "total": "1250000",
+  "drift_pct": {
+   "EQ": "5.0000",
+   "FI": "-4.5000",
+   "CA": "-0.5000"
+  },
+  "trades": {
+   "EQ": "-62500.00",
+   "FI": "56250.00",
+   "CA": "6250.00"
+  }
+ },
+ "ADV": {
+  "payA": "24500.00",
+  "cross": "7600.00",
+  "deferred": "450.00",
+  "platform": "155.82",
+  "fee_net": "2461.99",
+  "fee_payout": "984.80"
+ },
+ "REC": {
+  "cash_tol": "0.01",
+  "price_tol_pct": "0.50"
+ },
+ "CNS": {
+  "net_shares": 350
+ },
+ "CUSIP": {
+  "TFAC": "99Z1TF107",
+  "BLPK": "99Z2BL101",
+  "NWND31": "99Z3NWAA0",
+  "QRVX": "99Z4QR108"
+ },
+ "DATES": {
+  "2026-03-16": "Monday",
+  "2026-03-17": "Tuesday",
+  "2026-03-18": "Wednesday",
+  "2026-03-19": "Thursday",
+  "2026-03-20": "Friday",
+  "2026-03-31": "Tuesday",
+  "2026-04-02": "Thursday",
+  "2026-04-03": "Friday"
+ }
+}

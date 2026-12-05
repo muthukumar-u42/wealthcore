@@ -1,0 +1,17 @@
+WealthCore
+Copyright 2026 TerraFortuna Technologies Pvt. Ltd.
+
+This product is SAMPLE INVENTORY from TerraFortuna Technologies Pvt. Ltd.
+It is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+All companies, tickers, CUSIPs, people, accounts, prices and market data in
+this repository are SYNTHETIC. Regulatory parameters (SEC Section 31 rate,
+FINRA TAF, Reg T percentages, IRS thresholds) are ILLUSTRATIVE defaults held
+in reference tables. Nothing here is legal, tax or regulatory advice.
+
+GnuCOBOL is used as a local compatibility runtime. It is NOT IBM Enterprise
+COBOL. The CICS simulation is NOT CICS. PostgreSQL is NOT DB2. These local
+substitutes are labelled ILLUSTRATIVE wherever they appear.
+
+This product includes software developed by third parties; see
+THIRD-PARTY-NOTICES.

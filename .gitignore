@@ -1,0 +1,12 @@
+# rebuildable output
+/bin/
+/work/
+/reports/generated/
+**/target/
+*.so
+*.o
+*.gix.cbl
+__pycache__/
+*.pyc
+.pytest_cache/
+*.log
