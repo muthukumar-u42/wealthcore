@@ -83,6 +83,7 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - CSH ACH batch CSHB5200 / JCSHACH + PCSHACH (CA010 WCLAND ach.yaml -> WCL.CSH.IN.ACH(+1) CSHCACHR 200; CA020 CSHB5200). DAILY CSHACH 20:05 when ach.yaml. ACH ledger KSDS WCL.CSH.ACH.KSDS (CSHCACHL 150; backup pair JCSHZACH): replay guard, SC next-day deposits matured on their effective date (pending credit -> cash, CSH-BR-001), return matching, 10-day deposit hold. Entries: account OPEN + no RST-CIP/OFAC/LEGL, ABA routing check digit, CSH-BR-033 same-day only if submitted by 14:00 else effective RX-NEXT-DATE; W <= available, debited at acceptance (cash then sweep); D blocked during a hold. Returns R01/R02/R03/R04/R08/R10/R16/R29: deposit reversed (ACHR or pending dropped) + hold until bus date + 10; withdrawal re-credited. NACHA file WCL.CSH.JCSHACH.NACHA (94 bytes: 1, 5/6/8 per effective date, 9; txn 22/27, entry hash, debit/credit totals). Test tests/apps/csh/test_cshach.py (36 checks, 2 days + rerun). Golden 106/0/0.
 - FEE AUM billing: FEEU2200 tier engine (TIER marginal / CLIF cliff) + FEEB2300 quarterly billing in advance (household tiers, new-account proration, $250 minimum, 2.5% cap, pro-rata allocation, invoice KSDS + rerun-safe) + JFEEBILL; GS-42 2617.81, GS-43 1495.89, GS-44 5880.00/4620.00 saving 1500.00; test_feebill 20 checks
 - ADV monthly payout: ADVU3200 tier crossing (ADV-BR-022) + ADVR7200 payout calc/statement on BD+3 (start-rate legs + same-period clawbacks, tier uplift, guarantee top-up ADV-BR-053, deferral 10%>20k ADV-BR-050, negative net -> receivable ADV-BR-041, pay date 15th/next BD, footing check ADV-BR-061, rerun-safe) + JADVPAYC daily 20:05 + WCL.ADV.PAYOUT.KSDS (+backup JADVZPAY); GS-51 7,600.00, ADV-EX-3 450.00, ADV-EX-6 0.00; test_advpayc 19 checks
+- ADV forgivable notes: ADVB5200 month-end amortisation (equal parts, last takes remainder, F at zero; terminated advisor -> unforgiven balance receivable, T; rerun-safe) + JADVNOTE month_end 20:08 + WCL.ADV.NOTE.KSDS (+backup JADVZNOT) + NOTERPT GDG; ADV-EX-8 2,000.00/month, 76,000.00 receivable; test_advnote 10 checks
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
 2. (DONE core + account sync) CLI, see (f) and (g). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them. The VSAM/PG master split is closed for accounts by JCLIASYN.
@@ -107,14 +108,14 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors: 89 COBOL batch/subroutine programs + 12 SPs vs 584, 75 JCL vs 460, 52 PROCs vs 130, 8 sort cards vs 150, 39 clusters vs 112, 210 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 90 COBOL batch/subroutine programs + 12 SPs vs 584, 77 JCL vs 460, 54 PROCs vs 130, 8 sort cards vs 150, 40 clusters vs 112, 215 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 **Resume checklist for the next run (start here):**
 1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
 2. `python3 runtime/wcbuild.py all` ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
-5. Next app = ADV remainder (ADVB1200 fee credit/EX-5, ADVB5200 notes/EX-8, ADVB5300 sunset/EX-9, cross-period clawback rate EX-7) or CUS/CPA/PRT/RSK/RPT
+5. Next app = ADV remainder (ADVB5300 sunset/EX-9, ADVB1200 fee credit/EX-5, cross-period clawback rate EX-7) then CUS/CPA/PRT/RSK/RPT
 
 ## Environment setup (fresh box)
 ```bash

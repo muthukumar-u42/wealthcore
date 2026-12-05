@@ -31,6 +31,7 @@ clusters:
   - {name: WCL.ADV.GRID.KSDS,      copybook: ADVCGRID, key: GR-GRID-ID,     app: ADV}
   - {name: WCL.ADV.PROD.KSDS,      copybook: ADVCPROD, key: PD-KEY,         app: ADV}
   - {name: WCL.ADV.PAYOUT.KSDS,    copybook: ADVCPAYO, key: PO-KEY,         app: ADV}
+  - {name: WCL.ADV.NOTE.KSDS,      copybook: ADVCNOTE, key: NT-NOTE-ID,     app: ADV}
   - {name: WCL.GLX.TEMPLATE.KSDS,  copybook: GLXCTPL,  key: TP-KEY,         app: GLX}
   - {name: WCL.GLX.COA.KSDS,       copybook: GLXCCOA,  key: CO-GL-ACCT,     app: GLX}
   - {name: WCL.GLX.BALANCE.KSDS,   copybook: GLXCBAL,  key: GB-KEY,         app: GLX}
@@ -101,6 +102,7 @@ gdg:
   - {base: WCL.GLX.JGLXPOST.JOURNAL,   limit: 10, lrecl: 200}
   - {base: WCL.GLX.JGLXTBAL.TBALRPT,   limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVPAYC.PAYRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.ADV.JADVNOTE.NOTERPT,   limit: 13, lrecl: 133}
   - {base: WCL.REC.JRECTRDS.BREAKS,    limit: 10, lrecl: 250}
   - {base: WCL.REC.JRECLIFE.CLOSERPT,  limit: 10, lrecl: 133}
   - {base: WCL.REC.JRECGLSB.GLSBRPT,   limit: 10, lrecl: 133}
@@ -256,6 +258,10 @@ gdg:
   - {base: WCL.ADV.JADVZPAY.PAYOUT.WKY,           limit: 8 , lrecl: 200}
   - {base: WCL.ADV.JADVZPAY.PAYOUT.MTH,           limit: 13, lrecl: 200}
   - {base: WCL.ADV.JADVZPAY.PAYOUT.YRL,           limit: 7 , lrecl: 200}
+  - {base: WCL.ADV.JADVZNOT.ADVNOTE.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.ADV.JADVZNOT.ADVNOTE.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.ADV.JADVZNOT.ADVNOTE.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.ADV.JADVZNOT.ADVNOTE.YRL,          limit: 7 , lrecl: 150}
   - {base: WCL.REC.JRECZBRK.BREAK.DLY,            limit: 10, lrecl: 250}
   - {base: WCL.REC.JRECZBRK.BREAK.WKY,            limit: 8 , lrecl: 250}
   - {base: WCL.REC.JRECZBRK.BREAK.MTH,            limit: 13, lrecl: 250}
