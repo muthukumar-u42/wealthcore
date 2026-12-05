@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 62,
+  "PASS": 66,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -402,6 +402,34 @@
    "field": "lifecycle breaks on golden data",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "GT-003 original status stays",
+   "expected": "CX",
+   "actual": "CX",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "GT-003 original REC status",
+   "expected": "CL",
+   "actual": "CL",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "GT-003 REC close date",
+   "expected": "20260320",
+   "actual": "20260320",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "GT-003 reversal status",
+   "expected": "CL",
+   "actual": "CL",
    "status": "PASS"
   },
   {

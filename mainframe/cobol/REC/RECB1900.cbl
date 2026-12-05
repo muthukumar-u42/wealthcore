@@ -10,6 +10,10 @@
       *   PAYOUT LEGS; AND NO OPEN BREAK EXISTS FOR THE TRADE.         *
       * A RECORD STILL OPEN MORE THAN 5 BUSINESS DAYS AFTER SETTLEMENT *
       * WITHOUT A KNOWN FAIL (STL FL/FD/BI) OPENS A LIFECYCLE BREAK.   *
+      * A CANCELLED ORIGINAL (CX) AND ITS REVERSAL (IND C) CLOSE       *
+      * TOGETHER: ORIGINAL STREET LEG ST (FAIL CLOSED, E.G. AFTER BI), *
+      * REVERSAL POSTED WITH DR = CR, LOTS REINSTATED, CASH REVERSED   *
+      * AND NO OPEN BREAK ON EITHER (02 SECTION 1.1, GT-003).          *
       * ONE CLOSE-REPORT LINE PER ACTION (WCL.REC.JRECLIFE.CLOSERPT).  *
       * RULES : REC-BR-022, REC-BR-030, CTR-BR-003                     *
       *================================================================*
@@ -73,6 +77,20 @@
            05  RL-WHY                   PIC X(31).
            05  RL-BREAK                 PIC X(17).
            05  FILLER                   PIC X(49) VALUE SPACES.
+      *    CANCELLED ORIGINALS AND REVERSALS SEEN IN THE BROWSE
+       01  WS-CX-CNT                    PIC S9(4) COMP VALUE 0.
+       01  WS-CX-TAB.
+           05  WS-CX OCCURS 500.
+               10  WS-CX-TRADE          PIC X(20).
+               10  WS-CX-OK             PIC X(1).
+       01  WS-RV-CNT                    PIC S9(4) COMP VALUE 0.
+       01  WS-RV-TAB.
+           05  WS-RV OCCURS 500.
+               10  WS-RV-ORIG           PIC X(20).
+               10  WS-RV-TRADE          PIC X(20).
+               10  WS-RV-OK             PIC X(1).
+       01  WS-J                         PIC S9(4) COMP.
+       01  WS-K                         PIC S9(4) COMP.
        COPY RECCBRK.
        COPY WCSEQLNK.
        COPY WCCALLNK.
@@ -107,8 +125,13 @@
                       AND TR-REVERSAL-IND NOT = 'C'
                        PERFORM 2000-LIFECYCLE
                    END-IF
+                   IF TR-REC-STATUS NOT = 'CL'
+                      AND TR-CURR-STATUS NOT = 'CL'
+                       PERFORM 2400-NOTE-CANCEL
+                   END-IF
                END-IF
            END-PERFORM
+           PERFORM 2600-CLOSE-CANCELS
            CLOSE TRDMAST-FILE BRK-FILE RPT-FILE REJECT-FILE
                  AUDHIST-FILE
            MOVE WS-CLOSED TO WS-DISP-CNT
@@ -168,6 +191,93 @@
                ADD 1 TO WS-OPEN
                PERFORM 4000-AGE-CHECK
            END-IF.
+      *> RULE REC-BR-022 CANCEL BRANCH: REMEMBER CX ORIGINALS/REVERSALS
+       2400-NOTE-CANCEL.
+           PERFORM 2410-FIND-BREAK
+      *    AN ORDER CANCELLED BEFORE EXECUTION IS TERMINAL ALREADY
+           IF TR-CURR-STATUS = 'CX' AND TR-REVERSAL-IND = 'N'
+              AND TR-NET-AMOUNT NOT = 0 AND WS-CX-CNT < 500
+               ADD 1 TO WS-CX-CNT
+               MOVE TR-TRADE-ID TO WS-CX-TRADE(WS-CX-CNT)
+               MOVE 'N' TO WS-CX-OK(WS-CX-CNT)
+               IF (TR-STL-STATUS = 'ST' OR TR-STL-STATUS = SPACES)
+                  AND WS-OPEN-BRK = SPACES
+                   MOVE 'Y' TO WS-CX-OK(WS-CX-CNT)
+               END-IF
+           END-IF
+           IF TR-REVERSAL-IND = 'C' AND WS-RV-CNT < 500
+               ADD 1 TO WS-RV-CNT
+               MOVE TR-ORIG-TRADE-ID TO WS-RV-ORIG(WS-RV-CNT)
+               MOVE TR-TRADE-ID TO WS-RV-TRADE(WS-RV-CNT)
+               MOVE 'N' TO WS-RV-OK(WS-RV-CNT)
+               IF TR-JE-CNT > 0 AND TR-JE-DR-TOTAL = TR-JE-CR-TOTAL
+                  AND TR-LOT-ACTION NOT = SPACES
+                  AND TR-CASH-MOVE-ID NOT = SPACES
+                  AND WS-OPEN-BRK = SPACES
+                   MOVE 'Y' TO WS-RV-OK(WS-RV-CNT)
+               END-IF
+           END-IF.
+       2410-FIND-BREAK.
+           MOVE SPACES TO WS-OPEN-BRK
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-OB-CNT
+               IF WS-OB-TRADE(WS-I) = TR-TRADE-ID
+                   MOVE WS-OB-ID(WS-I) TO WS-OPEN-BRK
+               END-IF
+           END-PERFORM.
+      *> AFTER THE BROWSE: CLOSE EACH READY PAIR BY RANDOM READ
+       2600-CLOSE-CANCELS.
+           PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-CX-CNT
+               MOVE 0 TO WS-K
+               PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-RV-CNT
+                   IF WS-RV-ORIG(WS-I) = WS-CX-TRADE(WS-J)
+                       MOVE WS-I TO WS-K
+                   END-IF
+               END-PERFORM
+               IF WS-K > 0 AND WS-CX-OK(WS-J) = 'Y'
+                  AND WS-RV-OK(WS-K) = 'Y'
+                   MOVE WS-CX-TRADE(WS-J) TO TMF-KEY
+                   PERFORM 2610-CLOSE-ONE
+                   MOVE WS-RV-TRADE(WS-K) TO TMF-KEY
+                   PERFORM 2610-CLOSE-ONE
+               ELSE
+                   ADD 1 TO WS-OPEN
+                   DISPLAY 'RECB1900 ' WS-CX-TRADE(WS-J)
+                           ' CANCEL BRANCH STILL OPEN'
+               END-IF
+           END-PERFORM.
+       2610-CLOSE-ONE.
+           READ TRDMAST-FILE INTO WC-TRADE-RECORD
+               INVALID KEY EXIT PARAGRAPH
+           END-READ
+           MOVE 'REC' TO SP-STAGE
+           MOVE 'CL'  TO SP-NEW-STATUS
+           MOVE 1 TO WS-CTL-COUNT
+           MOVE TR-NET-AMOUNT TO WS-CTL-AMOUNT
+           PERFORM 9100-STAMP-RECORD
+           IF NOT SP-OK
+               MOVE 'CTR-BR-003' TO ER-RULE-ID
+               MOVE 8 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'TR-CURR-STATUS' TO ER-FIELD-NAME
+               MOVE TR-CURR-STATUS TO ER-FIELD-VALUE
+               MOVE 'CANCEL CLOSE REFUSED BY TRANSITION TABLE'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               EXIT PARAGRAPH
+           END-IF
+           MOVE RX-RUN-ID   TO TR-REC-RUN-ID
+           MOVE 'CL'        TO TR-REC-STATUS
+           MOVE RX-BUS-DATE TO TR-REC-CLOSE-DATE
+           REWRITE TMF-REC FROM WC-TRADE-RECORD
+           ADD 1 TO WS-CLOSED WS-WRITE-CNT
+           MOVE TR-TRADE-ID TO RL-TRADE
+           MOVE 'CLOSED CX' TO RL-ACTION
+           MOVE TR-CURR-STATUS TO RL-STATUS
+           MOVE 'CANCEL BRANCH COMPLETE' TO RL-WHY
+           MOVE SPACES TO RL-BREAK
+           WRITE RPT-REC FROM RL
+           DISPLAY 'RECB1900 ' TR-TRADE-ID ' CLOSED CANCEL BRANCH '
+                   TR-CURR-STATUS.
        3000-CLOSE.
            IF TR-CURR-STATUS NOT = 'MT' AND TR-CURR-STATUS NOT = 'PA'
                MOVE 'REC' TO SP-STAGE

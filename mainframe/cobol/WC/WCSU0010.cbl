@@ -127,6 +127,12 @@
                    IF WS-CUR = 'MT' OR WS-CUR = 'PA'
                        MOVE 'Y' TO WS-ALLOWED
                    END-IF
+      *> RULE CTR-BR-021 A REVERSAL HAS NO STREET LEG; REC CLOSES IT
+      *> WITH ITS CANCELLED ORIGINAL
+                   IF TR-REVERSAL-IND = 'C' AND SP-STAGE = 'REC'
+                      AND WS-IN-POST-BK = 'Y'
+                       MOVE 'Y' TO WS-ALLOWED
+                   END-IF
                WHEN WS-NEW = 'CX'
                    MOVE 'Y' TO WS-ALLOWED
                WHEN OTHER

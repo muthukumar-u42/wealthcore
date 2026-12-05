@@ -177,6 +177,13 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-01", "GT-001 REC close date", "20260331", g1.get("TR-REC-CLOSE-DATE"))
     c.same("GS-01", "lifecycle breaks on golden data", "0",
            str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-CATEGORY"] == "LIFECYCLE")))
+    # GS-28 / 02 s1.1: the cancel branch closes on 03-20 after the buy-in settles (BI -> ST)
+    g3 = trades.get("WC20260316ORD0000398", {})
+    g3r = trades.get("WC20260318TRD0000052", {})
+    c.same("GS-28", "GT-003 original status stays", "CX", g3.get("TR-CURR-STATUS"))
+    c.same("GS-28", "GT-003 original REC status", "CL", g3.get("TR-REC-STATUS"))
+    c.same("GS-28", "GT-003 REC close date", "20260320", g3.get("TR-REC-CLOSE-DATE"))
+    c.same("GS-28", "GT-003 reversal status", "CL", g3r.get("TR-CURR-STATUS"))
     # GS-50 break aging (RECB3200): opened 2026-03-03, on 2026-03-20 -> 13 BD, bucket 6-15, ops manager
     m = re.search(r"RECB3200 BK26030300000001 \S+\s+AGE\s+(\d+) BUCKET (\S+)\s+OWNER (\S+)",
                   spool_text(work, "R260320JRECAGE"))
