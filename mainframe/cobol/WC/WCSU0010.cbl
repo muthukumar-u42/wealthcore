@@ -101,7 +101,9 @@
                        MOVE 'Y' TO WS-ALLOWED
                    END-IF
                WHEN WS-NEW = 'IS'
-                   IF WS-IN-POST-BK = 'Y' AND TR-SETTLE-DATE = 0
+      *            STL SETS SETTLE DATE + PE BEFORE IT STAMPS IS
+                   IF WS-IN-POST-BK = 'Y' AND
+                      (TR-STL-STATUS = SPACES OR TR-STL-STATUS = 'PE')
                        MOVE 'Y' TO WS-ALLOWED
                    END-IF
                WHEN WS-NEW = 'ST' OR WS-NEW = 'FD'

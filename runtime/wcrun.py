@@ -78,7 +78,8 @@ def main(argv=None):
         r = run_job(ns.name, ns.bdate, ns.restart, ns.run_id, sym)
         return 0 if r["status"] == "OK" else (16 if r["status"] == "ABEND" else 8)
     if ns.cmd == "stream":
-        ok = wcstream.run_stream(ns.name, ns.bdate or current_bdate(), run_job, ROOT)
+        ok = wcstream.run_stream(ns.name, ns.bdate or current_bdate(), run_job, ROOT,
+                                 wcstream.busdt_flags(WORK))
         return 0 if ok else 8
     if ns.cmd == "days":
         ok = wcstream.run_days(ns.frm, ns.to, run_job, ROOT, current_bdate)

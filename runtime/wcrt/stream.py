@@ -13,15 +13,30 @@ from pathlib import Path
 import yaml
 
 
-def _applies(job: dict, bdate: str, busdt_flags: dict) -> bool:
+def _applies(job: dict, bdate: str, busdt_flags: dict, root: Path | None = None) -> bool:
     when = job.get("when", "always")
     if when == "always":
         return True
     if when == "month_end":
         return busdt_flags.get("month_end") == "Y"
+    if when == "first_bd":
+        return busdt_flags.get("first_bd") == "Y"
     if isinstance(when, dict) and "dates" in when:
         return bdate in [str(d) for d in when["dates"]]
+    if isinstance(when, dict) and "file" in when:
+        inbox = busdt_flags.get("inbox") or (root / "tests/golden/inbound" / bdate if root else None)
+        return bool(inbox) and (Path(inbox) / when["file"]).exists()
     return False
+
+
+def busdt_flags(work: Path) -> dict:
+    """Month-end / first-business-day flags from WCL.REF.BUSDT (WCBUSDT layout)."""
+    from .catalog import Catalog
+    p = Catalog(work).path("WCL.REF.BUSDT")
+    if not p.exists():
+        return {}
+    b = p.read_bytes()[:80].decode("latin-1")
+    return {"month_end": b[26:27], "first_bd": b[30:31]}
 
 
 def load(name: str, root: Path) -> dict:
@@ -32,20 +47,26 @@ def run_stream(name: str, bdate: str, run_job, root: Path, flags: dict | None = 
     man = load(name, root)
     flags = flags or {}
     done, failed, held = {}, set(), []
-    jobs = [j for j in man["jobs"] if _applies(j, bdate, flags)]
+    for j in man["jobs"]:
+        j.setdefault("id", j["job"])
+    jobs = [j for j in man["jobs"] if _applies(j, bdate, flags, root)]
+    ids = {x["id"] for x in jobs}
+    held_ids: set = set()
     pending = list(jobs)
     while pending:
         progressed = False
         for j in list(pending):
-            reqs = [r for r in j.get("requires", []) if r in {x["job"] for x in jobs}]
-            if any(r in failed or r in [h["job"] for h in held] for r in reqs):
-                held.append(j); pending.remove(j); progressed = True
-                print(f"CA7 {j['job']} HELD - PREDECESSOR FAILED"); continue
+            # a predecessor that does not run today (condition false) is satisfied
+            reqs = [r for r in j.get("requires", []) if r in ids]
+            if any(r in failed or r in held_ids for r in reqs):
+                held.append(j); held_ids.add(j["id"]); pending.remove(j); progressed = True
+                print(f"CA7 {j['id']} ({j['job']}) HELD - PREDECESSOR FAILED"); continue
             if all(r in done for r in reqs):
+                print(f"CA7 {bdate} SUBMIT {j['id']} ({j['job']})")
                 r = run_job(j["job"], bdate, sym=j.get("symbols"), sched=j.get("time", "18:00:00"))
-                done[j["job"]] = r
+                done[j["id"]] = r
                 if r["status"] not in ("OK",):
-                    failed.add(j["job"])
+                    failed.add(j["id"])
                 pending.remove(j); progressed = True
         if not progressed:
             raise RuntimeError(f"STREAM {name}: DEPENDENCY CYCLE {[p['job'] for p in pending]}")
@@ -59,7 +80,9 @@ def run_days(frm: str, to: str, run_job, root: Path, current_bdate) -> bool:
         if bd > to:
             break
         if bd >= frm:
-            ok = run_stream("DAILY", bd, run_job, root) and ok
+            from .catalog import Catalog  # noqa: F401
+            work = Path(__import__("os").environ.get("WC_WORK", root / "work"))
+            ok = run_stream("DAILY", bd, run_job, root, busdt_flags(work)) and ok
         r = run_job("JREFCALR", bd)
         if r["status"] != "OK":
             return False

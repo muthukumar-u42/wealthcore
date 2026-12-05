@@ -92,7 +92,11 @@
                IF WS-SCAN-END = 'N'
                    ADD 1 TO WS-READ-CNT
                    IF TR-SETTLE-DATE = 0 AND TR-REVERSAL-IND NOT = 'C'
-                      AND (TR-CURR-STATUS = 'BK' OR 'CF')
+      *               BOOKED = NET AMOUNT SET AND NOT IN A TRD TRANSIENT/CX
+      *               STATE (OTHER APPS' STAMPS MAY FOLLOW BK, E.G. GLX JP)
+                      AND TR-NET-AMOUNT NOT = 0
+                      AND TR-CURR-STATUS NOT = 'FL'
+                      AND TR-CURR-STATUS NOT = 'CX'
                       AND TR-TRADE-DATE <= RX-BUS-DATE
                        PERFORM 2000-INSTRUCT
                    END-IF

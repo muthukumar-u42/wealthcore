@@ -118,7 +118,9 @@
                    IF TR-CONFIRM-STATUS = SPACE
                       AND TR-TRADE-DATE <= RX-BUS-DATE
                       AND TR-TRADE-DATE > 0
-                      AND (TR-CURR-STATUS = 'BK' OR
+                      AND ((TR-NET-AMOUNT NOT = 0 AND
+                            TR-CURR-STATUS NOT = 'FL' AND
+                            TR-CURR-STATUS NOT = 'CX') OR
                            TR-REVERSAL-IND = 'C')
                        PERFORM 2000-CONFIRM
                    END-IF

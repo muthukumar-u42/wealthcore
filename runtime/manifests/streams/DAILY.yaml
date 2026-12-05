@@ -1,0 +1,26 @@
+# DAILY stream (CA-7 schedule, illustrative) - one business date, run in dependency order.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+# when: always | month_end | {file: name}  (file = present in tests/golden/inbound/<bdate>/)
+#       | {dates: [...]}.  id: unique scheduling id when a job runs more than once a day.
+# Mirrors mainframe/ca7/WCLDAILY.ca7 (SRS 07 batch operations).
+stream: DAILY
+jobs:
+  # ---- PREOPEN 06:30 ET: overnight settlement and its GL posting
+  - {id: STLSETL,  job: JSTLSETL, time: "06:30:00"}
+  - {id: CSHSETL,  job: JCSHSETL, time: "06:40:00", requires: [STLSETL]}
+  - {id: GLXSTL1,  job: JGLXPOST, time: "06:50:00", requires: [CSHSETL], symbols: {APP: STL}}
+  # ---- intraday batch capture
+  - {id: ORDCAPT,  job: JORDCAPT, time: "09:00:00", when: {file: orders.yaml}, requires: [GLXSTL1]}
+  # ---- TRD-EOD 16:30 ET
+  - {id: TRDEXLD,  job: JTRDEXLD, time: "16:30:00", when: {file: execs.yaml}, requires: [ORDCAPT, GLXSTL1]}
+  - {id: TRDAVGP,  job: JTRDAVGP, time: "16:45:00", when: {file: execs.yaml}, requires: [TRDEXLD]}
+  - {id: TRDCXLP,  job: JTRDCXLP, time: "17:00:00", when: {file: cxlreq.yaml}, requires: [TRDAVGP, GLXSTL1]}
+  - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXLP, GLXSTL1]}
+  - {id: GLXTRD,   job: JGLXPOST, time: "17:30:00", requires: [TRDCONF], symbols: {APP: TRD}}
+  # ---- STL-EOD 18:00 ET
+  - {id: STLINST,  job: JSTLINST, time: "18:00:00", requires: [GLXTRD]}
+  - {id: STLFAIL,  job: JSTLFAIL, time: "18:10:00", requires: [STLINST]}
+  - {id: STLBUYN,  job: JSTLBUYN, time: "18:20:00", when: {file: buyins.yaml}, requires: [STLFAIL]}
+  - {id: GLXSTL2,  job: JGLXPOST, time: "18:30:00", requires: [STLBUYN, STLFAIL], symbols: {APP: STL}}
+  # ---- POS-EOD 19:00 ET
+  - {id: POSTDUP,  job: JPOSTDUP, time: "19:00:00", requires: [GLXSTL2]}
