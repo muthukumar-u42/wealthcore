@@ -39,5 +39,6 @@ backups:
   - {app: ADV, abc: ADM, cluster: WCL.ADV.ADVMAST.KSDS,  dd: ADVMAST,  hash: AM-T12-PROD}
   - {app: ADV, abc: PAY, cluster: WCL.ADV.PAYOUT.KSDS,   dd: PAYOUT,   hash: PO-NET}
   - {app: ADV, abc: NOT, cluster: WCL.ADV.NOTE.KSDS,     dd: ADVNOTE,  hash: NT-BALANCE}
+  - {app: ADV, abc: SUN, cluster: WCL.ADV.SUNSET.KSDS,   dd: ADVSUNS,  hash: SS-PAID-TOTAL}
   - {app: REC, abc: BRK, cluster: WCL.REC.BREAK.KSDS,    dd: BREAK,    hash: BK-DIFF}
   - {app: REC, abc: DEF, cluster: WCL.REC.DEFN.KSDS,     dd: DEFN,     hash: ""}

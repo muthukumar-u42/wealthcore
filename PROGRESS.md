@@ -85,6 +85,7 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - ADV monthly payout: ADVU3200 tier crossing (ADV-BR-022) + ADVR7200 payout calc/statement on BD+3 (start-rate legs + same-period clawbacks, tier uplift, guarantee top-up ADV-BR-053, deferral 10%>20k ADV-BR-050, negative net -> receivable ADV-BR-041, pay date 15th/next BD, footing check ADV-BR-061, rerun-safe) + JADVPAYC daily 20:05 + WCL.ADV.PAYOUT.KSDS (+backup JADVZPAY); GS-51 7,600.00, ADV-EX-3 450.00, ADV-EX-6 0.00; test_advpayc 19 checks
 - ADV forgivable notes: ADVB5200 month-end amortisation (equal parts, last takes remainder, F at zero; terminated advisor -> unforgiven balance receivable, T; rerun-safe) + JADVNOTE month_end 20:08 + WCL.ADV.NOTE.KSDS (+backup JADVZNOT) + NOTERPT GDG; ADV-EX-8 2,000.00/month, 76,000.00 receivable; test_advnote 10 checks
 - ADV cross-period clawback (ADV-BR-040 / ADV-EX-7): ADVB1100 carries the original leg's rate on a cross-period cancel leg (PD-ORIG-RATE), ADVB3000 accrues such legs at the original rate instead of today's grid; test_advclaw 5 checks
+- ADV sunset split: ADVB5300 (JADVPAYC AP020 after ADVR7200) moves 50/30/15% of the successor's paid legs on transitioned accounts (TRDMAST account) to the retiring advisor (PO-SUNSET-ADJ; creates the retiring payout record), successor shortfall -> receivable, rerun-safe via SS-LAST-PERIOD; WCL.ADV.SUNSET.KSDS (+backup JADVZSUN); ADV-EX-9 6,000.00/6,000.00; test_advsunset 8 checks
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
 2. (DONE core + account sync) CLI, see (f) and (g). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them. The VSAM/PG master split is closed for accounts by JCLIASYN.
@@ -109,14 +110,14 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors: 90 COBOL batch/subroutine programs + 12 SPs vs 584, 77 JCL vs 460, 54 PROCs vs 130, 8 sort cards vs 150, 40 clusters vs 112, 215 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 91 COBOL batch/subroutine programs + 12 SPs vs 584, 78 JCL vs 460, 55 PROCs vs 130, 8 sort cards vs 150, 41 clusters vs 112, 219 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 **Resume checklist for the next run (start here):**
 1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
 2. `python3 runtime/wcbuild.py all` ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
-5. Next app = ADV remainder (ADVB5300 sunset/EX-9, ADVB1200 fee credit/EX-5) then CUS/CPA/PRT/RSK/RPT
+5. Next app = ADVB1200 fee-based credit (EX-5, needs FEE collection) or move on to CUS/CPA/PRT/RSK/RPT
 
 ## Environment setup (fresh box)
 ```bash

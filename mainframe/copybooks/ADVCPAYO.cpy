@@ -5,7 +5,8 @@
       * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
       * FOOTING (ADV-BR-061): PO-LEG-PAYOUT + PO-CLAW-PAYOUT +          *
       *   PO-TIER-ADJ + PO-GUAR-ADJ = PO-GROSS;                        *
-      *   PO-GROSS - PO-DEFERRED + PO-RECEIVABLE = PO-NET.             *
+      *   PO-GROSS - PO-DEFERRED + PO-RECEIVABLE = PO-NET (BEFORE THE   *
+      *   SUNSET SPLIT; ADVB5300 THEN ADDS PO-SUNSET-ADJ TO PO-NET).   *
       *================================================================*
        01  ADV-PAYOUT-REC.
            05  PO-KEY.
@@ -29,4 +30,5 @@
            05  PO-STATUS                PIC X(1).
                88  PO-CALCULATED            VALUE 'C'.
            05  PO-RUN-ID                PIC X(16).
-           05  FILLER                   PIC X(81).
+           05  PO-SUNSET-ADJ            PIC S9(9)V99    COMP-3.
+           05  FILLER                   PIC X(75).

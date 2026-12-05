@@ -32,6 +32,7 @@ clusters:
   - {name: WCL.ADV.PROD.KSDS,      copybook: ADVCPROD, key: PD-KEY,         app: ADV}
   - {name: WCL.ADV.PAYOUT.KSDS,    copybook: ADVCPAYO, key: PO-KEY,         app: ADV}
   - {name: WCL.ADV.NOTE.KSDS,      copybook: ADVCNOTE, key: NT-NOTE-ID,     app: ADV}
+  - {name: WCL.ADV.SUNSET.KSDS,    copybook: ADVCSUNS, key: SS-AGREEMENT-ID, app: ADV}
   - {name: WCL.GLX.TEMPLATE.KSDS,  copybook: GLXCTPL,  key: TP-KEY,         app: GLX}
   - {name: WCL.GLX.COA.KSDS,       copybook: GLXCCOA,  key: CO-GL-ACCT,     app: GLX}
   - {name: WCL.GLX.BALANCE.KSDS,   copybook: GLXCBAL,  key: GB-KEY,         app: GLX}
@@ -262,6 +263,10 @@ gdg:
   - {base: WCL.ADV.JADVZNOT.ADVNOTE.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.ADV.JADVZNOT.ADVNOTE.MTH,          limit: 13, lrecl: 150}
   - {base: WCL.ADV.JADVZNOT.ADVNOTE.YRL,          limit: 7 , lrecl: 150}
+  - {base: WCL.ADV.JADVZSUN.ADVSUNS.DLY,          limit: 10, lrecl: 300}
+  - {base: WCL.ADV.JADVZSUN.ADVSUNS.WKY,          limit: 8 , lrecl: 300}
+  - {base: WCL.ADV.JADVZSUN.ADVSUNS.MTH,          limit: 13, lrecl: 300}
+  - {base: WCL.ADV.JADVZSUN.ADVSUNS.YRL,          limit: 7 , lrecl: 300}
   - {base: WCL.REC.JRECZBRK.BREAK.DLY,            limit: 10, lrecl: 250}
   - {base: WCL.REC.JRECZBRK.BREAK.WKY,            limit: 8 , lrecl: 250}
   - {base: WCL.REC.JRECZBRK.BREAK.MTH,            limit: 13, lrecl: 250}

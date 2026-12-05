@@ -14,6 +14,7 @@
       * ADM WCL.ADV.ADVMAST.KSDS    AM-T12-PROD                        *
       * PAY WCL.ADV.PAYOUT.KSDS     PO-NET                             *
       * NOT WCL.ADV.NOTE.KSDS       NT-BALANCE                         *
+      * SUN WCL.ADV.SUNSET.KSDS     SS-PAID-TOTAL                      *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -40,6 +41,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SNOT-KEY FILE STATUS IS WS-FS-S.
            SELECT BNOT-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SSUN-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SSUN-KEY FILE STATUS IS WS-FS-S.
+           SELECT BSUN-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -74,6 +80,12 @@
            05  FILLER                   PIC X(140).
        FD  BNOT-FILE RECORDING MODE F.
        01  BNOT-REC                      PIC X(150).
+       FD  SSUN-FILE.
+       01  SSUN-REC.
+           05  SSUN-KEY                  PIC X(10).
+           05  FILLER                   PIC X(290).
+       FD  BSUN-FILE RECORDING MODE F.
+       01  BSUN-REC                      PIC X(300).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -102,6 +114,7 @@
        COPY ADVCADVM.
        COPY ADVCPAYO.
        COPY ADVCNOTE.
+       COPY ADVCSUNS.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -120,6 +133,8 @@
                    PERFORM 1PAY-COUNT
                WHEN 'NOT'
                    PERFORM 1NOT-COUNT
+               WHEN 'SUN'
+                   PERFORM 1SUN-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -258,6 +273,38 @@
                END-IF
            END-PERFORM
            CLOSE SNOT-FILE BNOT-FILE.
+      *----------------------------------------------------------------*
+       1SUN-COUNT.
+           MOVE 'WCL.ADV.SUNSET.KSDS' TO WS-CLUSTER
+           MOVE 'SS-PAID-TOTAL' TO WS-HASH-NAME
+           OPEN INPUT SSUN-FILE BSUN-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SSUN-FILE NEXT RECORD INTO ADV-SUNSET-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD SS-PAID-TOTAL TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BSUN-FILE INTO ADV-SUNSET-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD SS-PAID-TOTAL TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SSUN-FILE BSUN-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

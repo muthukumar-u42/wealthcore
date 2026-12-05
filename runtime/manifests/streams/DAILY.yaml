@@ -102,6 +102,7 @@ jobs:
   - {id: BKADVADM, job: JADVZADM, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKADVPAY, job: JADVZPAY, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKADVNOT, job: JADVZNOT, time: "23:45:00", requires: [RECLIFE]}
+  - {id: BKADVSUN, job: JADVZSUN, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:46:00", requires: [RECLIFE]}
-  - {id: BKRECDEF, job: JRECZDEF, time: "23:46:00", requires: [RECLIFE]}
+  - {id: BKRECDEF, job: JRECZDEF, time: "23:47:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY
