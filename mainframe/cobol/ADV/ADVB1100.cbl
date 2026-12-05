@@ -7,7 +7,8 @@
       * ONE PRODUCTION ROW PER TRADE SPLIT LEG (ADV.PROD KSDS), KEYED   *
       * ADVISOR + COMP PERIOD + TRADE + LEG, SO A RERUN ADDS NOTHING.   *
       * A CANCEL RECORD (REVERSAL C) LOADS NEGATIVE 'CLAW' LEGS FOR THE *
-      * SAME ADVISORS AND PERCENTAGES IN THE CURRENT COMP PERIOD.       *
+      * SAME ADVISORS AND PERCENTAGES IN THE CURRENT COMP PERIOD; A    *
+      * CROSS-PERIOD CANCEL CARRIES THE ORIGINAL LEG'S RATE (ADV-EX-7). *
       * ERROR/HOUSE ACCOUNTS (NO SPLIT LEGS) EARN NO CREDIT.            *
       * RULES : ADV-BR-010, ADV-BR-040, ADV-BR-044                      *
       *================================================================*
@@ -51,6 +52,8 @@
        01  WS-SRC                       PIC X(4).
        01  WS-E-AMT                     PIC -ZZZ,ZZ9.99.
        COPY ADVCPROD.
+       COPY ADVCPROD REPLACING ==ADV-PROD-REC== BY ==ORIG-PROD-REC==
+                               LEADING ==PD-== BY ==OP-==.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -120,6 +123,9 @@
            IF TR-REVERSAL-IND = 'C'
                MOVE TR-ORIG-TRADE-ID TO PD-ORIG-TRADE-ID
                MOVE TR-TRADE-DATE(1:6) TO PD-ORIG-PERIOD
+               IF PD-ORIG-PERIOD < PD-PERIOD
+                   PERFORM 2200-ORIG-RATE
+               END-IF
            END-IF
            MOVE 'L' TO PD-STATUS
            MOVE RX-RUN-ID TO PD-RUN-ID
@@ -130,4 +136,19 @@
            MOVE PD-CREDIT TO WS-E-AMT
            DISPLAY 'ADVB1100 ' PD-ADVISOR-ID ' ' PD-PERIOD ' '
                    PD-TRADE-ID ' ' PD-SOURCE ' CREDIT ' WS-E-AMT.
+      *> RULE ADV-BR-040 CROSS-PERIOD CANCEL: THE ORIGINAL LEG WAS
+      *> ALREADY ACCRUED/PAID - KEEP ITS RATE SO ADVB3000 CLAWS BACK AT
+      *> THE RATE ORIGINALLY PAID (ADV-EX-7), NOT TODAY'S GRID RATE
+       2200-ORIG-RATE.
+           MOVE PD-ADVISOR-ID    TO OP-ADVISOR-ID
+           MOVE PD-ORIG-PERIOD   TO OP-PERIOD
+           MOVE TR-ORIG-TRADE-ID TO OP-TRADE-ID
+           MOVE WS-I             TO OP-LEG-NO
+           MOVE OP-KEY TO PRF-KEY
+           READ PROD-FILE INTO ORIG-PROD-REC
+               INVALID KEY EXIT PARAGRAPH
+           END-READ
+           IF OP-ACCRUED OR OP-PAID
+               MOVE OP-RATE-APPLIED TO PD-ORIG-RATE
+           END-IF.
        COPY WCPSTD.
