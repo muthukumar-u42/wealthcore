@@ -51,4 +51,4 @@
            05  AC-AVG-EQUITY-12M        PIC S9(13)V99   COMP-3.
            05  AC-PURCHASES-12M         PIC S9(13)V99   COMP-3.
            05  AC-COSTS-12M             PIC S9(11)V99   COMP-3.
-           05  FILLER                   PIC X(326).
+           05  FILLER                   PIC X(324).

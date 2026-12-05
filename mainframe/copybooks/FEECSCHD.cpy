@@ -19,4 +19,4 @@
            05  FS-MAX                   PIC S9(7)V99    COMP-3.
            05  FS-EFF-FROM              PIC 9(8).
            05  FS-EFF-TO                PIC 9(8).
-           05  FILLER                   PIC X(52).
+           05  FILLER                   PIC X(57).

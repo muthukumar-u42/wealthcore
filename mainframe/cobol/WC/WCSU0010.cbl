@@ -69,6 +69,13 @@
                       (WS-NEW = 'FD' OR 'BI' OR 'ST')
                        MOVE 'Y' TO WS-ALLOWED WS-KEEP-STATUS
                    END-IF
+      *            ADV CLAWBACK, GLX MIRROR AND REC CLOSE ARE RECORDED ON
+      *            THE CANCELLED ORIGINAL WITHOUT CHANGING ITS STATUS
+                   IF (SP-STAGE = 'ADV' AND WS-NEW = 'PA') OR
+                      (SP-STAGE = 'GLX' AND WS-NEW = 'JP') OR
+                      (SP-STAGE = 'REC' AND WS-NEW = 'CL')
+                       MOVE 'Y' TO WS-ALLOWED WS-KEEP-STATUS
+                   END-IF
                WHEN WS-NEW = 'NW'
                    IF WS-CUR = SPACES OR LOW-VALUES
                        MOVE 'Y' TO WS-ALLOWED
@@ -81,8 +88,13 @@
                    IF WS-CUR = 'RT' OR WS-CUR = 'PF'
                        MOVE 'Y' TO WS-ALLOWED
                    END-IF
+      *> RULE CTR-BR-021 A REVERSAL RECORD IS BORN BOOKED (TRDB6100)
                WHEN WS-NEW = 'BK'
                    IF WS-CUR = 'FL' MOVE 'Y' TO WS-ALLOWED END-IF
+                   IF (WS-CUR = SPACES OR LOW-VALUES) AND
+                      TR-REVERSAL-IND NOT = 'N'
+                       MOVE 'Y' TO WS-ALLOWED
+                   END-IF
                WHEN WS-NEW = 'CF'
                    IF WS-IN-POST-BK = 'Y' AND TR-CONFIRM-STATUS
                       NOT = 'G'

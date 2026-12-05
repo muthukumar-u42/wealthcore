@@ -20,4 +20,4 @@
                88  RL-ACTIVE                VALUE 'A'.
                88  RL-REVERSED              VALUE 'R'.
            05  RL-BUS-DATE              PIC 9(8).
-           05  FILLER                   PIC X(66).
+           05  FILLER                   PIC X(69).

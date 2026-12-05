@@ -16,4 +16,4 @@
                10  TP-DRCR              PIC X(1).
                10  TP-AMT-ROLE          PIC X(4).
                10  TP-CC-RULE           PIC X(1).
-           05  FILLER                   PIC X(106).
+           05  FILLER                   PIC X(104).

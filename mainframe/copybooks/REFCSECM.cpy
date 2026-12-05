@@ -42,4 +42,4 @@
            05  SM-EASY-TO-BORROW        PIC X(1).
            05  SM-FRACTIONAL-OK         PIC X(1).
            05  SM-MATURITY-DATE         PIC 9(8).
-           05  FILLER                   PIC X(1013).
+           05  FILLER                   PIC X(992).

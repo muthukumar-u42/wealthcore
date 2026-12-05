@@ -16,4 +16,4 @@
            05  PM-OPEN-LOT-CNT          PIC 9(5).
            05  PM-LAST-ACTIVITY         PIC 9(8).
            05  PM-LAST-TRADE-ID         PIC X(20).
-           05  FILLER                   PIC X(97).
+           05  FILLER                   PIC X(92).

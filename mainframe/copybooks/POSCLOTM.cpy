@@ -23,4 +23,4 @@
                88  LM-CLOSED                VALUE 'CLOSED'.
            05  LM-LAST-TRADE-ID         PIC X(20).
            05  LM-CLOSE-DATE            PIC 9(8).
-           05  FILLER                   PIC X(86).
+           05  FILLER                   PIC X(92).

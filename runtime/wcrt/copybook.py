@@ -37,6 +37,7 @@ class Field:
     signed: bool = False
     digits: int = 0
     scale: int = 0
+    sign_sep: str | None = None   # 'L' or 'T' for SIGN ... SEPARATE
 
     @property
     def is_group(self) -> bool:
@@ -71,7 +72,7 @@ def _analyse_pic(f: Field) -> None:
     elif u in ("COMP", "BINARY", "COMP-4", "COMP-5"):
         f.length = 2 if f.digits <= 4 else 4 if f.digits <= 9 else 8
     else:
-        f.length = f.digits
+        f.length = f.digits + (1 if f.sign_sep else 0)
 
 
 def _statements(text: str) -> list[str]:
@@ -135,6 +136,9 @@ class Copybook:
                 f.usage = "COMP-3"
             elif re.search(r"\b(COMP-5|COMP-4|COMP|BINARY)\b", st, re.I):
                 f.usage = "COMP"
+            ms = re.search(r"SIGN\s+(?:IS\s+)?(LEADING|TRAILING)\s+SEPARATE", st, re.I)
+            if ms:
+                f.sign_sep = ms.group(1)[0].upper()
             m = _OCC_RE.search(st)
             if m:
                 f.occurs = int(m.group(1))
@@ -201,6 +205,10 @@ class Copybook:
         if f.usage == "COMP":
             v = int.from_bytes(b, "big", signed=True)
             return Decimal(v).scaleb(-f.scale) if f.scale else v
+        if f.sign_sep:
+            sg, body = (b[:1], b[1:]) if f.sign_sep == "L" else (b[-1:], b[:-1])
+            v = unzone(body, f.scale, False)
+            return -v if sg == b"-" else v
         return unzone(b, f.scale, f.signed)
 
     @staticmethod
@@ -214,6 +222,10 @@ class Copybook:
         if f.usage == "COMP":
             iv = int(v.scaleb(f.scale))
             return iv.to_bytes(f.length, "big", signed=True)
+        if f.sign_sep:
+            body = zone(abs(v), f.digits, f.scale, False)
+            sg = b"-" if v < 0 else b"+"
+            return sg + body if f.sign_sep == "L" else body + sg
         return zone(v, f.digits, f.scale, f.signed)
 
     def _dec(self, f: Field, rec: bytes, base: int):

@@ -17,4 +17,4 @@
            05  GR-GUARANTEE-RATE        PIC S9(1)V9(4)  COMP-3.
            05  GR-DEFER-THRESHOLD       PIC S9(9)V99    COMP-3.
            05  GR-DEFER-PCT             PIC S9(1)V9(4)  COMP-3.
-           05  FILLER                   PIC X(30).
+           05  FILLER                   PIC X(32).

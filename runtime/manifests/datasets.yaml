@@ -1,0 +1,75 @@
+# WealthCore local dataset inventory (source of truth for IDCAMS definitions).
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+# clusters: KSDS keyed on the copybook key field (offset/length derived).
+# gdg: generation data group bases with LIMIT (07-batch-operations.md §4).
+hlq: WCL
+clusters:
+  - {name: WCL.REF.CALENDAR.KSDS,  copybook: REFCCAL,  key: CA-KEY,         app: REF}
+  - {name: WCL.REF.SECMAST.KSDS,   copybook: REFCSECM, key: SM-SECURITY-ID, app: REF}
+  - {name: WCL.REF.BONDTERM.KSDS,  copybook: REFCBOND, key: BT-SECURITY-ID, app: REF}
+  - {name: WCL.REF.PARAM.KSDS,     copybook: REFCPARM, key: PM-KEY,         app: REF}
+  - {name: WCL.CLI.ACCOUNT.KSDS,   copybook: CLICACCT, key: AC-ACCOUNT-NO,  app: CLI}
+  - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
+  - {name: WCL.POS.POSMAST.KSDS,   copybook: POSCPOSM, key: PM-KEY,         app: POS}
+  - {name: WCL.POS.LOTMAST.KSDS,   copybook: POSCLOTM, key: LM-KEY,         app: POS}
+  - {name: WCL.POS.RELIEF.KSDS,    copybook: POSCRELF, key: RL-KEY,         app: POS}
+  - {name: WCL.CSH.BALANCE.KSDS,   copybook: CSHCBALM, key: CB-ACCOUNT-NO,  app: CSH}
+  - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
+  - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
+  - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
+  - {name: WCL.ADV.GRID.KSDS,      copybook: ADVCGRID, key: GR-GRID-ID,     app: ADV}
+  - {name: WCL.ADV.PROD.KSDS,      copybook: ADVCPROD, key: PD-KEY,         app: ADV}
+  - {name: WCL.GLX.TEMPLATE.KSDS,  copybook: GLXCTPL,  key: TP-KEY,         app: GLX}
+  - {name: WCL.GLX.COA.KSDS,       copybook: GLXCCOA,  key: CO-GL-ACCT,     app: GLX}
+  - {name: WCL.GLX.BALANCE.KSDS,   copybook: GLXCBAL,  key: GB-KEY,         app: GLX}
+  - {name: WCL.TRD.TRDMAST.KSDS,   copybook: WCTRDREC, key: TR-TRADE-ID,    app: TRD}
+  - {name: WCL.STL.FAILS.KSDS,     copybook: STLCFAIL, key: SF-TRADE-ID,    app: STL}
+  - {name: WCL.REC.BREAK.KSDS,     copybook: RECCBRK,  key: BK-BREAK-ID,    app: REC}
+  - {name: WCL.WC.RUNCTL.KSDS,     copybook: WCRUNCTL, key: RC-RUN-ID,      app: WC}
+  - {name: WCL.WC.SEQCTL.KSDS,     copybook: WCSEQCTL, key: SQ-KEY,         app: WC}
+sequential:
+  - {name: WCL.REF.BUSDT,     lrecl: 80,  app: REF}
+  - {name: WCL.TRD.AUDHIST,   lrecl: 150, app: TRD}
+gdg:
+  # inbound landed files
+  - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
+  - {base: WCL.TRD.IN.EXEC,            limit: 10, lrecl: 150}
+  - {base: WCL.TRD.IN.CXLREQ,          limit: 10, lrecl: 200}
+  - {base: WCL.STL.IN.BUYIN,           limit: 10, lrecl: 150}
+  # stage outputs
+  - {base: WCL.ORD.JORDCAPT.ORDOUT,    limit: 10, lrecl: 3000}
+  - {base: WCL.ORD.JORDCAPT.ROUTED,    limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDEXLD.EXECVAL,   limit: 10, lrecl: 150}
+  - {base: WCL.TRD.JTRDAVGP.EXECSRT,   limit: 10, lrecl: 150}
+  - {base: WCL.TRD.JTRDAVGP.TRDOUT,    limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDCONF.CONFPRT,   limit: 10, lrecl: 133}
+  - {base: WCL.TRD.JTRDCXLP.CXLOUT,    limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDXTRC.EXTRACT,   limit: 10, lrecl: 3000}
+  - {base: WCL.STL.JSTLINST.INSTR,     limit: 10, lrecl: 3000}
+  - {base: WCL.STL.JSTLSETL.SETTLED,   limit: 10, lrecl: 3000}
+  - {base: WCL.STL.JSTLFAIL.FAILRPT,   limit: 10, lrecl: 133}
+  - {base: WCL.POS.JPOSTDUP.LOTACT,    limit: 10, lrecl: 3000}
+  - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.GLX.JGLXPOST.JOURNAL,   limit: 10, lrecl: 200}
+  - {base: WCL.GLX.JGLXTBAL.TBALRPT,   limit: 10, lrecl: 133}
+  - {base: WCL.ADV.JADVPAYC.PAYRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.REC.JRECTRDS.BREAKS,    limit: 10, lrecl: 250}
+  - {base: WCL.REC.JRECLIFE.CLOSERPT,  limit: 10, lrecl: 133}
+  # GL posting requests from every subledger (GLX-BR-010)
+  - {base: WCL.GLX.IN.TRD,             limit: 10, lrecl: 250}
+  - {base: WCL.GLX.IN.STL,             limit: 10, lrecl: 250}
+  - {base: WCL.GLX.IN.CSH,             limit: 10, lrecl: 250}
+  - {base: WCL.GLX.IN.ADV,             limit: 10, lrecl: 250}
+  # reject files (one per job family)
+  - {base: WCL.ORD.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.TRD.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.STL.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.POS.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.CSH.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.GLX.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.FEE.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.ADV.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.REC.REJECTS,            limit: 10, lrecl: 400}
+  # backups (07 §5: daily 10, weekly 4, monthly 1)
+  - {base: WCL.BKP.DAILY.TRDMAST,      limit: 10, lrecl: 3000}
+  - {base: WCL.BKP.DAILY.LOTMAST,      limit: 10, lrecl: 250}

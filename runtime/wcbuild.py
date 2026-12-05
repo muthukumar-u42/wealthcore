@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""wcbuild - compile the COBOL inventory with GnuCOBOL (ILLUSTRATIVE).
+
+SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+
+  wcbuild.py all | <PROGRAM> ...    compile to bin/<PROGRAM>.so (-std=ibm)
+Checks IBM fixed-format discipline first (code must end by column 72),
+precompiles EXEC SQL programs with GixSQL (gixpp) and compiles the
+rest with cobc -m -std=ibm -I mainframe/copybooks.
+"""
+import subprocess, sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "mainframe"
+BIN = ROOT / "bin"
+
+
+def lint(p: Path) -> list[str]:
+    errs = []
+    for i, line in enumerate(p.read_text().splitlines(), 1):
+        if len(line) > 72 and len(line) > 6 and line[6] not in "*/" and line[72:].strip():
+            errs.append(f"{p.name}:{i}: code beyond column 72")
+    return errs
+
+
+def compile_one(p: Path) -> tuple[bool, str]:
+    BIN.mkdir(exist_ok=True)
+    errs = lint(p)
+    if errs:
+        return False, "\n".join(errs)
+    so = BIN / f"{p.stem}.so"
+    src = p
+    text = p.read_text()
+    if "EXEC SQL" in text:
+        pre = BIN / f"{p.stem}.gix.cbl"
+        r = subprocess.run(["gixpp", "-e", "-S", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"),
+                            "-i", str(p), "-o", str(pre), "-p"], capture_output=True, text=True)
+        if r.returncode:
+            return False, r.stdout + r.stderr
+        src = pre
+    cmd = ["cobc", "-m", "-std=ibm", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"), "-o", str(so), str(src)]
+    if "EXEC SQL" in text:
+        cmd[1:1] = ["-I", "/usr/local/share/gixsql/copy"]
+        cmd += ["-L/usr/local/lib", "-lgixsql"]
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    out = "\n".join(x for x in (r.stdout + r.stderr).splitlines() if "libxml" not in x)
+    return r.returncode == 0, out
+
+
+def main(args):
+    srcs = sorted((SRC / "cobol").rglob("*.cbl")) + sorted((SRC / "stored-procedures").rglob("*.cbl"))
+    if args and args[0] != "all":
+        srcs = [s for s in srcs if s.stem in args]
+    bad = 0
+    for s in srcs:
+        ok, out = compile_one(s)
+        print(f"{'OK  ' if ok else 'FAIL'} {s.relative_to(ROOT)}")
+        if out.strip():
+            print("     " + out.strip().replace("\n", "\n     "))
+        bad += not ok
+    print(f"{len(srcs) - bad} compiled, {bad} failed")
+    return 1 if bad else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

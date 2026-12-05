@@ -18,4 +18,4 @@
            05  BT-MIN-PIECE             PIC 9(9).
            05  BT-FLAT-FLAG             PIC X(1).
            05  BT-RATING-BUCKET         PIC X(4).
-           05  FILLER                   PIC X(117).
+           05  FILLER                   PIC X(123).

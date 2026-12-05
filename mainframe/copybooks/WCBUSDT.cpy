@@ -27,4 +27,4 @@
            05  BD-EOD-CUTOFF-HHMM       PIC 9(4).
            05  BD-COMP-PERIOD           PIC 9(6).
            05  BD-GL-PERIOD             PIC 9(6).
-           05  FILLER                   PIC X(24).
+           05  FILLER                   PIC X(26).
