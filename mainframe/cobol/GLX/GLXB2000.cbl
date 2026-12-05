@@ -38,6 +38,9 @@
            SELECT POSTD-FILE   ASSIGN TO GLXPOSTD
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
                RECORD KEY IS PDF-KEY FILE STATUS IS WS-FS-PD.
+           SELECT OPTIONAL ACCT-FILE ASSIGN TO CLIACCT
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS ACF-KEY FILE STATUS IS WS-FS-AC.
            SELECT TRDMAST-FILE ASSIGN TO TRDMAST
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
                RECORD KEY IS TMF-KEY FILE STATUS IS WS-FS-TM.
@@ -67,6 +70,10 @@
        01  PDF-REC.
            05  PDF-KEY                  PIC X(24).
            05  FILLER                   PIC X(56).
+       FD  ACCT-FILE.
+       01  ACF-REC.
+           05  ACF-KEY                  PIC X(10).
+           05  FILLER                   PIC X(590).
        FD  TRDMAST-FILE.
        01  TMF-REC.
            05  FILLER                   PIC X(5).
@@ -80,6 +87,8 @@
        COPY WCAUDHST.
        WORKING-STORAGE SECTION.
        COPY WCPGMWS.
+       01  WS-FS-AC                     PIC X(2).
+       01  WS-BR-CC                     PIC X(6).
        01  WS-FS-IN                     PIC X(2).
        01  WS-FS-TP                     PIC X(2).
        01  WS-FS-CO                     PIC X(2).
@@ -148,6 +157,7 @@
            MOVE RX-BUS-DATE(1:6) TO WS-PERIOD
            OPEN INPUT POSTIN-FILE TPL-FILE COA-FILE
            OPEN I-O BAL-FILE POSTD-FILE TRDMAST-FILE
+           OPEN INPUT ACCT-FILE
            OPEN OUTPUT JRNL-FILE REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-IN NOT = '00' OR WS-FS-TP NOT = '00' OR
@@ -179,6 +189,7 @@
            END-EVALUATE
            CLOSE POSTIN-FILE TPL-FILE COA-FILE BAL-FILE POSTD-FILE
                  TRDMAST-FILE JRNL-FILE REJECT-FILE AUDHIST-FILE
+                 ACCT-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
       *----------------------------------------------------------------*
@@ -339,12 +350,34 @@
            MOVE TP-GL-ACCT(WS-I) TO WS-LN-ACCT(WS-LN-CNT)
            IF TP-CC-RULE(WS-I) = 'B'
                MOVE GP-COST-CTR TO WS-LN-CC(WS-LN-CNT)
+               IF GP-COST-CTR = '000000' OR GP-COST-CTR = SPACES
+                   PERFORM 1455-TRADE-BRANCH
+                   MOVE WS-BR-CC TO WS-LN-CC(WS-LN-CNT)
+               END-IF
            ELSE
                MOVE '000000' TO WS-LN-CC(WS-LN-CNT)
            END-IF
            MOVE WS-DRCR TO WS-LN-DRCR(WS-LN-CNT)
            MOVE WS-AMT  TO WS-LN-AMT(WS-LN-CNT)
            PERFORM 1470-CHECK-ACCOUNT.
+      *> RULE GLX-BR-002 RULE B = THE BRANCH OF THE TRADE'S ACCOUNT WHEN
+      *> THE PRODUCER SENT NO COST CENTRE (STL/CSH/CANCEL REQUESTS)
+       1455-TRADE-BRANCH.
+           MOVE '000000' TO WS-BR-CC
+           IF GP-TRADE-ID = SPACES OR WS-FS-AC NOT = '00'
+               EXIT PARAGRAPH
+           END-IF
+           MOVE GP-TRADE-ID TO TMF-KEY
+           READ TRDMAST-FILE
+               INVALID KEY EXIT PARAGRAPH
+           END-READ
+           MOVE TMF-REC(177:10) TO ACF-KEY
+           READ ACCT-FILE
+               INVALID KEY EXIT PARAGRAPH
+           END-READ
+           IF ACF-REC(169:6) NOT = SPACES
+               MOVE ACF-REC(169:6) TO WS-BR-CC
+           END-IF.
        1450-ADD-LINE-S.
            ADD 1 TO WS-LN-CNT
            MOVE '2900-00' TO WS-LN-ACCT(WS-LN-CNT)

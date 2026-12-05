@@ -44,7 +44,7 @@ Phase 2, in this order. Commit and push after each item.
    NEXT: RECB1100 generic matcher (passes REC-BR-001..004) + RECB2400 GL vs subledger (GLX-BR-025 proofs). Then RECB3400 auto-resolve.
 4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
 5. (DONE) HIFO what-if: POSR2490 + JPOSWHIF; GS-18 passes.
-6. Fix the non-TRD cost centre: STL/CSH/ADV producers default GP-COST-CTR to 000000; take the branch from CLIACCT.
+6. (DONE) Cost centre: GLXB2000 rule-B lines with GP-COST-CTR 000000/blank take the branch of the trade's account (TRDMAST -> CLIACCT; CLIACCT DD added to PGLXPOST). Note: GS-47 'per cost centre' is checked at period level only; journals with branch revenue vs 000000 control lines cannot balance per CC without an inter-branch clearing account (open question).
 7. More SPs, ≥6 per app (SRS 00 §8; the lists are in each apps/*.md): CLISP001/002, TRDSP0xx… Each needs `runtime/spbridge/procs.yaml` + `spbridge.py --sql` + a `wc-sp-<app>` wrapper.
 8. CA-7 definitions in `mainframe/ca7/` (convert from the stream YAML), DCLGENs in `mainframe/dclgen/` (generate from the DDL generator), and sort cards.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
