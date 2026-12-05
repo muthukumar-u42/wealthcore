@@ -16,11 +16,19 @@ SRC = ROOT / "mainframe"
 BIN = ROOT / "bin"
 
 
+import re
+BADSUB = re.compile(r"[A-Z0-9)]\s+-\s+\d+(\.\d+)?\s+\+\s")
+
+
 def lint(p: Path) -> list[str]:
     errs = []
     for i, line in enumerate(p.read_text().splitlines(), 1):
         if len(line) > 72 and len(line) > 6 and line[6] not in "*/" and line[72:].strip():
             errs.append(f"{p.name}:{i}: code beyond column 72")
+        # GnuCOBOL 3.2 mis-evaluates "A - <literal> + B" (the subtraction is
+        # dropped after the first evaluation); write "B + A - <literal>".
+        if len(line) > 6 and line[6] not in "*/" and BADSUB.search(line[7:72]):
+            errs.append(f"{p.name}:{i}: 'X - literal + Y' pattern (GnuCOBOL defect) - reorder")
     return errs
 
 
