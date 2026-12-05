@@ -94,6 +94,35 @@ CSHSP002:
     - {name: p_block_reason, type: "char(40)",  mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+CSHSP003:
+  schema: wcl_csh
+  module: CSHSP003
+  params:
+    - {name: p_request_id,   type: "char(36)",   mode: in}
+    - {name: p_account_no,   type: "char(10)",   mode: in}
+    - {name: p_amount,       type: "num(13,2)",  mode: in}
+    - {name: p_bene_id,      type: "char(12)",   mode: in}
+    - {name: p_bene_added,   type: "char(8)",    mode: in}
+    - {name: p_third_party,  type: "char(1)",    mode: in}
+    - {name: p_loa_ref,      type: "char(20)",   mode: in}
+    - {name: p_maker,        type: "char(8)",    mode: in}
+    - {name: p_wire_id,      type: "char(20)",   mode: out}
+    - {name: p_status,       type: "char(8)",    mode: out}
+    - {name: p_callback_req, type: "char(1)",    mode: out}
+    - {name: p_checkers_req, type: "char(1)",    mode: out}
+    - {name: p_result_code,  type: "char(4)",    mode: out}
+    - {name: p_result_msg,   type: "char(200)",  mode: out}
+CSHSP005:
+  schema: wcl_csh
+  module: CSHSP005
+  params:
+    - {name: p_request_id,    type: "char(36)",  mode: in}
+    - {name: p_wire_id,       type: "char(20)",  mode: in}
+    - {name: p_checker,       type: "char(8)",   mode: in}
+    - {name: p_callback_done, type: "char(1)",   mode: in}
+    - {name: p_status,        type: "char(8)",   mode: out}
+    - {name: p_result_code,   type: "char(4)",   mode: out}
+    - {name: p_result_msg,    type: "char(200)", mode: out}
 REFSP011:
   schema: wcl_ref
   module: REFSP011

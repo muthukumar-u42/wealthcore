@@ -10,7 +10,8 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the CSH stored procedures: CSHSP001 balance inquiry, CSHSP002 available to withdraw.
+ * Wrapper for the CSH stored procedures: CSHSP001 balance inquiry, CSHSP002 available to withdraw, CSHSP003 wire
+ * request (maker) and CSHSP005 wire approval (checker) for CSH-BR-031/032 (GS-31).
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class CashSpClient {
@@ -78,6 +79,67 @@ public class CashSpClient {
             cs.execute();
             return new WithdrawalCheck(accountNo, req, cs.getBigDecimal(4), "Y".equals(trim(cs.getString(5))),
                     trim(cs.getString(6)), new SpResultCode(trim(cs.getString(7)), trim(cs.getString(8))));
+        });
+    }
+
+    /**
+     * CSHSP003. beneAdded YYYYMMDD (blank = unknown, which forces a call-back). Throws BusinessRule on 1400, 1404,
+     * 1422, 1423 and 1032 (third-party wire without an LOA); a repeat with the same request id returns the same wire.
+     */
+    public WireRequest requestWire(String requestId, String accountNo, BigDecimal amount, String beneficiaryId,
+            String beneAdded, boolean thirdParty, String loaRef, String maker) {
+        WireRequest w = OrderSpClient.withRetry(() -> requestWireOnce(requestId, accountNo, amount, beneficiaryId,
+                beneAdded, thirdParty, loaRef, maker), WireRequest::result);
+        WcException.raiseIfFailed(w.result());
+        return w;
+    }
+
+    /** CSHSP005. Throws BusinessRule on 1030 (maker = checker), 1033 (call-back missing), 1404 and 1409. */
+    public WireApproval approveWire(String requestId, String wireId, String checker, boolean callbackDone) {
+        WireApproval a = OrderSpClient.withRetry(() -> approveWireOnce(requestId, wireId, checker, callbackDone),
+                WireApproval::result);
+        WcException.raiseIfFailed(a.result());
+        return a;
+    }
+
+    public WireRequest requestWireOnce(String requestId, String accountNo, BigDecimal amount, String beneficiaryId,
+            String beneAdded, boolean thirdParty, String loaRef, String maker) {
+        String sql = "CALL " + schema + ".cshsp003(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, accountNo);
+            cs.setBigDecimal(3, amount == null ? BigDecimal.ZERO : amount);
+            cs.setString(4, beneficiaryId == null ? "" : beneficiaryId);
+            cs.setString(5, beneAdded == null ? "" : beneAdded);
+            cs.setString(6, thirdParty ? "Y" : "N");
+            cs.setString(7, loaRef == null ? "" : loaRef);
+            cs.setString(8, maker == null ? "" : maker);
+            for (int i = 9; i <= 14; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            String n = trim(cs.getString(12));
+            return new WireRequest(trim(cs.getString(9)), trim(cs.getString(10)), "Y".equals(trim(cs.getString(11))),
+                    n.isEmpty() ? 0 : Integer.parseInt(n),
+                    new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
+    }
+
+    public WireApproval approveWireOnce(String requestId, String wireId, String checker, boolean callbackDone) {
+        String sql = "CALL " + schema + ".cshsp005(?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, wireId);
+            cs.setString(3, checker == null ? "" : checker);
+            cs.setString(4, callbackDone ? "Y" : "N");
+            for (int i = 5; i <= 7; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new WireApproval(wireId, trim(cs.getString(5)),
+                    new SpResultCode(trim(cs.getString(6)), trim(cs.getString(7))));
         });
     }
 

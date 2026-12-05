@@ -77,10 +77,11 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - GixSQL notes (also in Conventions): cursor names must be hyphen-free (PG DECLARE); under -std=ibm the generated cursor-init flag starts as LOW-VALUES and must be set to SPACE or DECLARE is skipped (-111); do not CLOSE a cursor before COMMIT (a failed CLOSE aborts the PG transaction and GixSQL's COMMIT then rolls back); executor sets GIXSQL_AUTOCOMMIT=OFF so DECLARE CURSOR has a transaction (SP bridge already did this).
 ### Increment log (feature-by-feature, newest last)
 - CSH FDIC allocation (DONE): CSHB3400 / JCSHFDIC 20:27 after JCSHSWEP (CF010 alloc -> ALOCRAW, CF020 SORT CSHSBALC -> BANKALOC). Sweep summed per client + ownership category (IRA / SGL / JNT / CORP / TRST), active program banks (WCL.CSH.PGMBANK.KSDS, CSHCBANK, seeded 2 active + 1 suspended in csh.yaml) filled in PB-SEQ order up to $246,000, excess to MMF-OVFL (uninsured). RC 4 unknown account, RC 8 control (alloc != sweep, no bank). Backup JCSHZPBK. Test tests/apps/csh/test_cshfdic.py.
+- CSH wire maker-checker GS-31 (CSH-BR-031/032, CSH-EX-4): 91_csh_ext.sql extends csh_wire_req (request_id unique, account, amount, beneficiary + added date, third_party/LOA, aml_review, callback_req, checkers_req, checker2, status PENDING/AWAIT2/APPROVED) + csh_wire_seq. CSHSP003 maker (1400/1404/1423 status+CIP/OFAC/LEGL/1422 available/1032 third party without LOA; AML HIGH third party -> aml_review; call-back if > 50,000 or beneficiary < 10 days; 2 checkers > 1,000,000; idempotent by request id). CSHSP005 checker (1404, 1409 not awaiting/already approved/concurrent, 1030 maker=checker or second=first, 1033 call-back unconfirmed; PENDING->APPROVED or PENDING->AWAIT2->APPROVED; optimistic update; replay by final checker = 0000). procs.yaml + bridge SQL; CashSpClient.requestWire/approveWire + WireRequest/WireApproval; wc-sp-csh POST /api/cash/{acct}/wires (201) and /api/cash/wires/{id}/approve (200/403/409/422). CashSpContractIT +4 (GS-31 same user 1030, 75k/4-day bene call-back, >1M two checkers, LOA/1422), CashControllerTest +3. Golden 106/0/0.
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
 2. (DONE core + account sync) CLI, see (f) and (g). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them. The VSAM/PG master split is closed for accounts by JCLIASYN.
-3. CSH remainder: CSHB3400 FDIC bank allocation ($246,000 per bank, overflow MMF), CSHB4100 margin debit roll, money movement (CSHB5200 ACH, 5300 checks, 5400 journals, 5500 limits), CSHSP003/005 wire maker-checker (GS-31), CSHB7100 cash extract; CSHO5100 with the CICS simulator.
+3. CSH remainder ((DONE) CSHB3400 FDIC allocation, (DONE) CSHSP003/005 wire maker-checker GS-31): CSHB4100 margin debit roll, money movement (CSHB5200 ACH, 5300 checks, 5400 journals, 5500 limits), CSHB7100 cash extract; CSHO5100 with the CICS simulator.
 4. FEE: AUM billing (quarterly in arrears, tiered schedule, FEE 2500 GL); unblocks the REC 2500 proof.
 5. ADV beyond payouts: advisor hierarchy, splits, production reports.
 6. CUS, CPA, PRT, RSK, RPT program families.
@@ -101,14 +102,14 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors: 82 COBOL batch/subroutine programs + 10 SPs vs 584, 66 JCL vs 460, 43 PROCs vs 130, 8 sort cards vs 150, 35 clusters vs 112, 186 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 82 COBOL batch/subroutine programs + 12 SPs vs 584, 66 JCL vs 460, 43 PROCs vs 130, 8 sort cards vs 150, 35 clusters vs 112, 186 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 **Resume checklist for the next run (start here):**
 1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
 2. `python3 runtime/wcbuild.py all` ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
-5. Next app = CSH margin debit roll CSHB4100, then money movement (CSHSP003/005 wire maker-checker GS-31, CSHB5400 journals, CSHB5200 ACH), then FEE AUM billing, ADV, CUS/CPA/PRT/RSK/RPT, remaining SPs.
+5. Next app = CSH margin debit roll CSHB4100, then money movement (CSHB5400 journals, CSHB5200 ACH, CSHB5500 limits), then FEE AUM billing, ADV, CUS/CPA/PRT/RSK/RPT, remaining SPs.
 
 ## Environment setup (fresh box)
 ```bash
@@ -137,7 +138,7 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - GDG relative numbers are anchored per job (+1/+2 in one job do not collide). Journal GDGs keep 10 generations, so the golden runner parses the GLXB2000 spool.
 - "Booked" trade = TR-NET-AMOUNT≠0 and status not FL/CX. Do not select on the BK status, because later apps re-stamp the status.
 - GnuCOBOL 3.2 drops the decimals of `COMPUTE R = R + B * N` when N is binary (COMP): `R + 7156.28 * 15` gave 107344.00. Compute the product into a COMP-3 temp first, then ADD (CSHU3220).
-- gixpp mis-maps source lines (leaves an `EXEC SQL` line uncommented) when a second host-variable copybook is COPYed into WORKING-STORAGE; keep SP host variables inline (CSHSP001/002). It also failed on a host variable used twice plus a `' '` literal in one statement.
+- gixpp mis-maps source lines (leaves an `EXEC SQL` line uncommented) when a second host-variable copybook is COPYed into WORKING-STORAGE; keep SP host variables inline (CSHSP001/002). It also failed on a host variable used twice plus a `' '` literal in one statement. A date difference (`CURRENT_DATE - TO_DATE(...)`) SELECTed INTO a COMP-5 host variable came back wrong (CSHSP003); return a CASE ... 'Y'/'N' flag instead.
 - EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF` (executor now sets this for every cobcrun step, not only the SP bridge). Cursor names must be hyphen-free (Postgres DECLARE). Under -std=ibm the generated cursor-init flag is LOW-VALUES: MOVE SPACE to it before OPEN or DECLARE is skipped (SQLCODE -111). Do not CLOSE the cursor before COMMIT - a failed CLOSE aborts the PG transaction and GixSQL's COMMIT then rolls it back. The SP bridge exits with os._exit(0).
 
 ## Open issues

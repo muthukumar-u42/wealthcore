@@ -5,6 +5,8 @@ import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.CashBalance;
 import com.terrafortuna.wealthcore.spclient.CashSpClient;
+import com.terrafortuna.wealthcore.spclient.WireApproval;
+import com.terrafortuna.wealthcore.spclient.WireRequest;
 import com.terrafortuna.wealthcore.spclient.WithdrawalCheck;
 import java.math.BigDecimal;
 import java.util.LinkedHashMap;
@@ -14,6 +16,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,8 +29,13 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>GET /api/cash/{accountNo}/balances[?asOf=YYYYMMDD] -> CSHSP001: buckets + available cash (CSH-BR-001).</li>
  *   <li>GET /api/cash/{accountNo}/available-to-withdraw?amount= -> CSHSP002: 200 allowed, or 422 with the
  *       available amount when the amount is above it (1422) or the account is restricted (1423).</li>
+ *   <li>POST /api/cash/{accountNo}/wires {amount, beneficiaryId, beneAdded, thirdParty, loaRef, maker} -> CSHSP003:
+ *       201 with the PENDING wire and its call-back / checker requirements (CSH-BR-031/032).</li>
+ *   <li>POST /api/cash/wires/{wireId}/approve {checker, callbackDone} -> CSHSP005: 200 AWAIT2 or APPROVED; 403 when
+ *       the checker is the maker or the first checker (1030), 409 when the wire is not awaiting approval (1409),
+ *       422 when the call-back is not confirmed (1033) (GS-31).</li>
  * </ul>
- * 404 for an unknown account (1404), 400 for a negative amount (1400), 503 for technical failures.
+ * 404 for an unknown account or wire (1404), 400 for a bad amount (1400), 503 for technical failures.
  */
 @RestController
 @RequestMapping("/api/cash")
@@ -73,11 +82,49 @@ public class CashController {
         return ResponseEntity.status(w.allowed() ? HttpStatus.OK : HttpStatus.UNPROCESSABLE_ENTITY).body(body);
     }
 
+    public record WireBody(BigDecimal amount, String beneficiaryId, String beneAdded, Boolean thirdParty,
+            String loaRef, String maker) {
+    }
+
+    public record ApproveBody(String checker, Boolean callbackDone) {
+    }
+
+    @PostMapping("/{accountNo}/wires")
+    public ResponseEntity<Map<String, Object>> requestWire(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String accountNo, @RequestBody WireBody b) {
+        WireRequest w = sp.requestWire(Correlation.orNew(requestId), accountNo, b.amount(), b.beneficiaryId(),
+                b.beneAdded(), Boolean.TRUE.equals(b.thirdParty()), b.loaRef(), b.maker());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("wireId", w.wireId());
+        body.put("status", w.status());
+        body.put("callbackRequired", w.callbackRequired());
+        body.put("checkersRequired", w.checkersRequired());
+        body.put("message", w.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @PostMapping("/wires/{wireId}/approve")
+    public ResponseEntity<Map<String, Object>> approveWire(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String wireId, @RequestBody ApproveBody b) {
+        WireApproval a = sp.approveWire(Correlation.orNew(requestId), wireId, b.checker(),
+                Boolean.TRUE.equals(b.callbackDone()));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("wireId", a.wireId());
+        body.put("status", a.status());
+        body.put("released", a.released());
+        body.put("message", a.result().message());
+        return ResponseEntity.ok(body);
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
             case "1404" -> HttpStatus.NOT_FOUND;
             case "1400" -> HttpStatus.BAD_REQUEST;
+            case "1030" -> HttpStatus.FORBIDDEN;
+            case "1409" -> HttpStatus.CONFLICT;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         return ResponseEntity.status(st).body(Map.of(
