@@ -29,6 +29,7 @@ backups:
   - {app: CSH, abc: JRN, cluster: WCL.CSH.JOURNAL.KSDS,  dd: JOURNAL,  hash: JL-AMOUNT}
   - {app: CSH, abc: ACH, cluster: WCL.CSH.ACH.KSDS,      dd: ACHLEDG,  hash: AL-AMOUNT}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
+  - {app: CUS, abc: RSV, cluster: WCL.CUS.RESERVE.KSDS,  dd: CUSRSRV,  hash: RS-DEPOSIT-REQ}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}

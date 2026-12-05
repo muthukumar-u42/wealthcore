@@ -119,6 +119,10 @@ def render() -> dict[str, str]:
             cal = "WCNYSE   (BUSINESS DAYS)"
             if when == "month_end":
                 sched, cal = "SCHID=010", "WCNYSEME (LAST BUSINESS DAY)"
+            elif when == "first_bd":
+                sched, cal = "SCHID=011", "WCNYSEFB (FIRST BUSINESS DAY)"
+            elif when == "friday":
+                sched, cal = "SCHID=030", "WCNYSEWK (FRIDAY)"
             elif isinstance(when, dict) and "file" in when:
                 sched = "SCHID=020"
             hhmm = j.get("time", "18:00:00").replace(":", "")[:4]

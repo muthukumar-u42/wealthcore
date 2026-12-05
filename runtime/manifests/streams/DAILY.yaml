@@ -55,6 +55,8 @@ jobs:
   - {id: CSHSWEP,  job: JCSHSWEP, time: "20:20:00", requires: [GLXSTL2]}
   - {id: CSHMRGN,  job: JCSHMRGN, time: "20:22:00", requires: [CSHSWEP]}
   - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHMRGN]}
+  # ---- CUS weekly customer reserve (SEC 15c3-3) as of Friday close, after the CSH ledger
+  - {id: CUSRSRV,  job: JCUSRSRV, time: "20:28:00", when: friday, requires: [CSHACCR]}
   - {id: CSHFDIC,  job: JCSHFDIC, time: "20:27:00", requires: [CSHSWEP]}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
   - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}
@@ -92,17 +94,18 @@ jobs:
   - {id: BKCSHJRN, job: JCSHZJRN, time: "23:39:00", requires: [RECLIFE]}
   - {id: BKCSHACH, job: JCSHZACH, time: "23:40:00", requires: [RECLIFE]}
   - {id: BKCUSLOC, job: JCUSZLOC, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKCUSRSV, job: JCUSZRSV, time: "23:41:00", requires: [RECLIFE]}
   - {id: BKGLXBAL, job: JGLXZBAL, time: "23:41:00", requires: [RECLIFE]}
-  - {id: BKGLXPST, job: JGLXZPST, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKGLXPST, job: JGLXZPST, time: "23:42:00", requires: [RECLIFE]}
   - {id: BKGLXCOA, job: JGLXZCOA, time: "23:42:00", requires: [RECLIFE]}
-  - {id: BKFEESCH, job: JFEEZSCH, time: "23:42:00", requires: [RECLIFE]}
+  - {id: BKFEESCH, job: JFEEZSCH, time: "23:43:00", requires: [RECLIFE]}
   - {id: BKFEEWVR, job: JFEEZWVR, time: "23:43:00", requires: [RECLIFE]}
-  - {id: BKFEEINV, job: JFEEZINV, time: "23:43:00", requires: [RECLIFE]}
+  - {id: BKFEEINV, job: JFEEZINV, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKADVPRD, job: JADVZPRD, time: "23:44:00", requires: [RECLIFE]}
-  - {id: BKADVADM, job: JADVZADM, time: "23:44:00", requires: [RECLIFE]}
+  - {id: BKADVADM, job: JADVZADM, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKADVPAY, job: JADVZPAY, time: "23:45:00", requires: [RECLIFE]}
-  - {id: BKADVNOT, job: JADVZNOT, time: "23:45:00", requires: [RECLIFE]}
+  - {id: BKADVNOT, job: JADVZNOT, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKADVSUN, job: JADVZSUN, time: "23:46:00", requires: [RECLIFE]}
-  - {id: BKRECBRK, job: JRECZBRK, time: "23:46:00", requires: [RECLIFE]}
+  - {id: BKRECBRK, job: JRECZBRK, time: "23:47:00", requires: [RECLIFE]}
   - {id: BKRECDEF, job: JRECZDEF, time: "23:47:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

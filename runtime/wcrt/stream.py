@@ -4,7 +4,7 @@ SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
 
 A stream manifest (runtime/manifests/streams/<NAME>.yaml) lists jobs with
 a schedule time, predecessors (requirements), day conditions (always,
-month_end, dates: [...]) and per-job symbol overrides. Jobs run in
+month_end, first_bd, friday, dates: [...]) and per-job symbol overrides. Jobs run in
 dependency order; a job whose predecessor failed is held (not run) and the
 stream reports it, as CA-7 would leave it in the request queue.
 """
@@ -22,6 +22,10 @@ def _applies(job: dict, bdate: str, busdt_flags: dict, root: Path | None = None)
         return busdt_flags.get("month_end") == "Y"
     if when == "first_bd":
         return busdt_flags.get("first_bd") == "Y"
+    if when == "friday":
+        # weekly as-of-Friday jobs (e.g. CUS reserve computation); a Friday holiday skips the week
+        import datetime
+        return datetime.date(int(bdate[:4]), int(bdate[4:6]), int(bdate[6:8])).weekday() == 4
     if isinstance(when, dict) and "dates" in when:
         return bdate in [str(d) for d in when["dates"]]
     if isinstance(when, dict) and "file" in when:

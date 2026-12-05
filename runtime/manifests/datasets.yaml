@@ -26,6 +26,7 @@ clusters:
   - {name: WCL.CSH.JOURNAL.KSDS,   copybook: CSHCJLOG, key: JL-REQUEST-ID,  app: CSH}
   - {name: WCL.CSH.ACH.KSDS,       copybook: CSHCACHL, key: AL-REQUEST-ID,  app: CSH}
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
+  - {name: WCL.CUS.RESERVE.KSDS,   copybook: CUSCRSRV, key: RS-CALC-DATE,   app: CUS}
   - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
   - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
   - {name: WCL.ADV.GRID.KSDS,      copybook: ADVCGRID, key: GR-GRID-ID,     app: ADV}
@@ -223,6 +224,10 @@ gdg:
   - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.YRL,         limit: 7 , lrecl: 120}
+  - {base: WCL.CUS.JCUSZRSV.CUSRSRV.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.CUS.JCUSZRSV.CUSRSRV.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.CUS.JCUSZRSV.CUSRSRV.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.CUS.JCUSZRSV.CUSRSRV.YRL,          limit: 7 , lrecl: 200}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.DLY,          limit: 10, lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.MTH,          limit: 13, lrecl: 150}
