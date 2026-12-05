@@ -5,6 +5,8 @@
       * EVERY INTERFACE FILE STARTS WITH 'HD' AND ENDS WITH 'TL'.      *
       * CONSUMERS CHECK COUNT + HASH; MISMATCH = ABEND U0100 (WC-TRC-002)
       *================================================================*
+      * THE SIGNIFICANT PART IS 116 BYTES; FILES WITH LRECL < 160 CARRY
+      * THE HEADER/TRAILER TRUNCATED (TRAILING FILLER DROPPED).
        01  WC-FILHDR-REC.
            05  FH-REC-TYPE              PIC X(2).
                88  FH-IS-HEADER             VALUE 'HD'.

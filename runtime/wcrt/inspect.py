@@ -59,3 +59,12 @@ def _flat(d, prefix=""):
     else:
         out[prefix] = d.strip() if isinstance(d, str) else d
     return out
+
+
+def flat_cluster(root, work, cluster, copybook=None) -> list[dict]:
+    """Records of a cluster as flat dicts: elementary name -> value, OCCURS as NAME(i)."""
+    return [_flat(d) for d in read_cluster(Path(root), Path(work), cluster, copybook)]
+
+
+def flat_seq(root, work, dsn, copybook, skip_hdr_trl=True) -> list[dict]:
+    return [_flat(d) for d in read_seq(Path(root), Path(work), dsn, copybook, skip_hdr_trl)]

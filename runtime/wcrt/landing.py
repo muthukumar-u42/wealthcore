@@ -50,7 +50,7 @@ def land(yaml_path: Path, out_path: Path, copy_dirs: list[Path], bdate: str, run
     file_bdate = str(doc.get("bus_date", bdate))
     count, hsum, khash = 0, Decimal(0), 0
     out = bytearray()
-    out += header(fh, "HD", doc["file_id"], file_bdate, run_id, job, ts=ts).ljust(lrecl, b" ")
+    out += header(fh, "HD", doc["file_id"], file_bdate, run_id, job, ts=ts).ljust(lrecl, b" ")[:lrecl]
     for r in doc.get("records", []):
         rec = cb.new()
         if rt:
@@ -64,7 +64,7 @@ def land(yaml_path: Path, out_path: Path, copy_dirs: list[Path], bdate: str, run
         if key_field:
             khash = key_hash_add(khash, str(r.get(key_field, "")))
     trailer_count = doc.get("trailer_count_override", count)
-    out += header(fh, "TL", doc["file_id"], file_bdate, run_id, job, trailer_count, hsum, khash, ts).ljust(lrecl, b" ")
+    out += header(fh, "TL", doc["file_id"], file_bdate, run_id, job, trailer_count, hsum, khash, ts).ljust(lrecl, b" ")[:lrecl]
     Path(out_path).write_bytes(bytes(out))
     return 0, [f"WCLAND {doc['file_id']} {count} RECORDS LANDED FROM {Path(yaml_path).name} HASH {hsum}"]
 
