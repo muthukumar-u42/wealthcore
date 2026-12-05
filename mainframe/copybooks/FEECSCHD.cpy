@@ -10,6 +10,7 @@
                88  FS-TIERED-PCT            VALUE 'TIER'.
                88  FS-PER-THOUSAND          VALUE 'PERK'.
                88  FS-ZERO                  VALUE 'ZERO'.
+               88  FS-CLIFF                 VALUE 'CLIF'.
            05  FS-TIER-CNT              PIC 9(1).
            05  FS-TIER                  OCCURS 5 TIMES.
                10  FS-TIER-SIZE         PIC S9(13)V99   COMP-3.

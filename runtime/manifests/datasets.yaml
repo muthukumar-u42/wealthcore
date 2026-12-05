@@ -15,6 +15,7 @@ clusters:
   - {name: WCL.CLI.WATCHLST.KSDS,  copybook: CLICWTCH, key: WL-ENTRY-ID,    app: CLI}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
   - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
+  - {name: WCL.FEE.INVOICE.KSDS,   copybook: FEECINVC, key: FI-KEY,         app: FEE}
   - {name: WCL.POS.POSMAST.KSDS,   copybook: POSCPOSM, key: PM-KEY,         app: POS}
   - {name: WCL.POS.LOTMAST.KSDS,   copybook: POSCLOTM, key: LM-KEY,         app: POS}
   - {name: WCL.POS.RELIEF.KSDS,    copybook: POSCRELF, key: RL-KEY,         app: POS}
@@ -52,6 +53,8 @@ gdg:
   - {base: WCL.TRD.IN.CXLREQ,          limit: 10, lrecl: 200}
   - {base: WCL.STL.IN.BUYIN,           limit: 10, lrecl: 150}
   - {base: WCL.FEE.IN.WAIVER,          limit: 10, lrecl: 150}
+  - {base: WCL.FEE.IN.BILLAUM,         limit: 8,  lrecl: 150}
+  - {base: WCL.FEE.JFEEBILL.BILLDTL,   limit: 8,  lrecl: 200}
   - {base: WCL.REF.IN.SECMAST,         limit: 10, lrecl: 800}
   - {base: WCL.REF.IN.PRICES,          limit: 10, lrecl: 200}
   - {base: WCL.REF.IN.CORPACT,         limit: 10, lrecl: 150}
@@ -236,6 +239,10 @@ gdg:
   - {base: WCL.FEE.JFEEZWVR.WAIVER.WKY,           limit: 8 , lrecl: 150}
   - {base: WCL.FEE.JFEEZWVR.WAIVER.MTH,           limit: 13, lrecl: 150}
   - {base: WCL.FEE.JFEEZWVR.WAIVER.YRL,           limit: 7 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZINV.INVOICE.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEZINV.INVOICE.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZINV.INVOICE.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.FEE.JFEEZINV.INVOICE.YRL,          limit: 7 , lrecl: 150}
   - {base: WCL.ADV.JADVZPRD.PROD.DLY,             limit: 10, lrecl: 155}
   - {base: WCL.ADV.JADVZPRD.PROD.WKY,             limit: 8 , lrecl: 155}
   - {base: WCL.ADV.JADVZPRD.PROD.MTH,             limit: 13, lrecl: 155}

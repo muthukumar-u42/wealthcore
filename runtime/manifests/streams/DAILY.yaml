@@ -31,6 +31,8 @@ jobs:
   - {id: REFPRCL,  job: JREFPRCL, time: "17:50:00", when: {file: prices.yaml}, requires: [REFSECL, REFCACL]}
   # ---- STL-EOD 18:00 ET
   - {id: STLINST,  job: JSTLINST, time: "18:00:00", requires: [GLXFEE]}
+  # ---- FEE billing run BD+2 of the quarter (lands only then: billaum.yaml from PRT JPRTAUMX)
+  - {id: FEEBILL,  job: JFEEBILL, time: "18:30:00", when: {file: billaum.yaml}}
   - {id: STLFAIL,  job: JSTLFAIL, time: "18:10:00", requires: [STLINST]}
   - {id: STLBUYN,  job: JSTLBUYN, time: "18:20:00", when: {file: buyins.yaml}, requires: [STLFAIL]}
   - {id: GLXSTL2,  job: JGLXPOST, time: "18:30:00", requires: [STLBUYN, STLFAIL], symbols: {APP: STL}}
@@ -92,8 +94,9 @@ jobs:
   - {id: BKGLXCOA, job: JGLXZCOA, time: "23:42:00", requires: [RECLIFE]}
   - {id: BKFEESCH, job: JFEEZSCH, time: "23:42:00", requires: [RECLIFE]}
   - {id: BKFEEWVR, job: JFEEZWVR, time: "23:43:00", requires: [RECLIFE]}
-  - {id: BKADVPRD, job: JADVZPRD, time: "23:43:00", requires: [RECLIFE]}
+  - {id: BKFEEINV, job: JFEEZINV, time: "23:43:00", requires: [RECLIFE]}
+  - {id: BKADVPRD, job: JADVZPRD, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKADVADM, job: JADVZADM, time: "23:44:00", requires: [RECLIFE]}
-  - {id: BKRECBRK, job: JRECZBRK, time: "23:44:00", requires: [RECLIFE]}
+  - {id: BKRECBRK, job: JRECZBRK, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKRECDEF, job: JRECZDEF, time: "23:45:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

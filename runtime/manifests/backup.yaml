@@ -34,6 +34,7 @@ backups:
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
   - {app: FEE, abc: SCH, cluster: WCL.FEE.SCHED.KSDS,    dd: SCHED,    hash: FS-MIN}
   - {app: FEE, abc: WVR, cluster: WCL.FEE.WAIVER.KSDS,   dd: WAIVER,   hash: FW-DISCOUNT-AMT}
+  - {app: FEE, abc: INV, cluster: WCL.FEE.INVOICE.KSDS,  dd: INVOICE,  hash: FI-AMOUNT}
   - {app: ADV, abc: PRD, cluster: WCL.ADV.PROD.KSDS,     dd: PROD,     hash: PD-PAYOUT}
   - {app: ADV, abc: ADM, cluster: WCL.ADV.ADVMAST.KSDS,  dd: ADVMAST,  hash: AM-T12-PROD}
   - {app: REC, abc: BRK, cluster: WCL.REC.BREAK.KSDS,    dd: BREAK,    hash: BK-DIFF}

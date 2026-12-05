@@ -12,6 +12,7 @@
       * PROMOTION; THE DAILY GENERATION IS KEPT FOR INVESTIGATION).    *
       * SCH WCL.FEE.SCHED.KSDS      FS-MIN                             *
       * WVR WCL.FEE.WAIVER.KSDS     FW-DISCOUNT-AMT                    *
+      * INV WCL.FEE.INVOICE.KSDS    FI-AMOUNT                          *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -28,6 +29,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SWVR-KEY FILE STATUS IS WS-FS-S.
            SELECT BWVR-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SINV-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SINV-KEY FILE STATUS IS WS-FS-S.
+           SELECT BINV-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -51,6 +57,12 @@
            05  FILLER                   PIC X(132).
        FD  BWVR-FILE RECORDING MODE F.
        01  BWVR-REC                      PIC X(150).
+       FD  SINV-FILE.
+       01  SINV-REC.
+           05  SINV-KEY                  PIC X(17).
+           05  FILLER                   PIC X(133).
+       FD  BINV-FILE RECORDING MODE F.
+       01  BINV-REC                      PIC X(150).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -77,6 +89,7 @@
        COPY WCBKCTL.
        COPY FEECSCHD.
        COPY FEECWAIV.
+       COPY FEECINVC.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -91,6 +104,8 @@
                    PERFORM 1SCH-COUNT
                WHEN 'WVR'
                    PERFORM 1WVR-COUNT
+               WHEN 'INV'
+                   PERFORM 1INV-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -165,6 +180,38 @@
                END-IF
            END-PERFORM
            CLOSE SWVR-FILE BWVR-FILE.
+      *----------------------------------------------------------------*
+       1INV-COUNT.
+           MOVE 'WCL.FEE.INVOICE.KSDS' TO WS-CLUSTER
+           MOVE 'FI-AMOUNT' TO WS-HASH-NAME
+           OPEN INPUT SINV-FILE BINV-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SINV-FILE NEXT RECORD INTO FEE-INVOICE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD FI-AMOUNT TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BINV-FILE INTO FEE-INVOICE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD FI-AMOUNT TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SINV-FILE BINV-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC
