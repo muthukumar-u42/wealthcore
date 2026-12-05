@@ -1,0 +1,22 @@
+# wc-spbridge parameter manifests (ILLUSTRATIVE) - one entry per COBOL DB2 stored procedure.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+# type: char(n) | num(int_digits, dec_digits)  -> PIC S9(i)V9(d) SIGN LEADING SEPARATE
+# mode: in | out | inout. Order = the COBOL PROCEDURE DIVISION USING order = SQL order.
+ORDSP001:
+  schema: wcl_ord
+  module: ORDSP001
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_account_no,  type: "char(10)",   mode: in}
+    - {name: p_side,        type: "char(2)",    mode: in}
+    - {name: p_security_id, type: "char(12)",   mode: in}
+    - {name: p_qty,         type: "num(13,4)",  mode: in}
+    - {name: p_order_type,  type: "char(2)",    mode: in}
+    - {name: p_limit_px,    type: "num(9,6)",   mode: in}
+    - {name: p_tif,         type: "char(3)",    mode: in}
+    - {name: p_solicited,   type: "char(1)",    mode: in}
+    - {name: p_entered_by,  type: "char(8)",    mode: in}
+    - {name: p_channel,     type: "char(2)",    mode: in}
+    - {name: p_order_id,    type: "char(16)",   mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}

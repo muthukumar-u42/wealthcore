@@ -43,6 +43,7 @@ def compile_one(p: Path) -> tuple[bool, str]:
     if "EXEC SQL" in text:
         pre = BIN / f"{p.stem}.gix.cbl"
         r = subprocess.run(["gixpp", "-e", "-S", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"),
+                            "-I", "/usr/local/share/gixsql/copy", "-P", "varchar",
                             "-i", str(p), "-o", str(pre), "-p"], capture_output=True, text=True)
         if r.returncode:
             return False, r.stdout + r.stderr
