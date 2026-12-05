@@ -45,6 +45,8 @@ jobs:
   - {id: STLCNSP,  job: JSTLCNSP, time: "20:00:00", requires: [STLINST]}
   - {id: RECTRDS,  job: JRECTRDS, time: "20:05:00", requires: [STLCNSP]}
   - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
+  # ADVR7200 acts only on BD+3 of the month (pays the prior comp month), else ends RC 0
+  - {id: ADVPAYC,  job: JADVPAYC, time: "20:05:00", requires: [ADVPRDL]}
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
   # ---- CSH EOD 20:20 ET: sweep, then interest accruals on the swept balances (CSH-BR-010..021)
   - {id: CSHACH,   job: JCSHACH,  time: "20:05:00", when: {file: ach.yaml}}
@@ -97,6 +99,7 @@ jobs:
   - {id: BKFEEINV, job: JFEEZINV, time: "23:43:00", requires: [RECLIFE]}
   - {id: BKADVPRD, job: JADVZPRD, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKADVADM, job: JADVZADM, time: "23:44:00", requires: [RECLIFE]}
+  - {id: BKADVPAY, job: JADVZPAY, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:45:00", requires: [RECLIFE]}
-  - {id: BKRECDEF, job: JRECZDEF, time: "23:45:00", requires: [RECLIFE]}
+  - {id: BKRECDEF, job: JRECZDEF, time: "23:46:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

@@ -37,5 +37,6 @@ backups:
   - {app: FEE, abc: INV, cluster: WCL.FEE.INVOICE.KSDS,  dd: INVOICE,  hash: FI-AMOUNT}
   - {app: ADV, abc: PRD, cluster: WCL.ADV.PROD.KSDS,     dd: PROD,     hash: PD-PAYOUT}
   - {app: ADV, abc: ADM, cluster: WCL.ADV.ADVMAST.KSDS,  dd: ADVMAST,  hash: AM-T12-PROD}
+  - {app: ADV, abc: PAY, cluster: WCL.ADV.PAYOUT.KSDS,   dd: PAYOUT,   hash: PO-NET}
   - {app: REC, abc: BRK, cluster: WCL.REC.BREAK.KSDS,    dd: BREAK,    hash: BK-DIFF}
   - {app: REC, abc: DEF, cluster: WCL.REC.DEFN.KSDS,     dd: DEFN,     hash: ""}
