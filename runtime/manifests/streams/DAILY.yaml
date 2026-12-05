@@ -46,7 +46,8 @@ jobs:
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
   # ---- CSH EOD 20:20 ET: sweep, then interest accruals on the swept balances (CSH-BR-010..021)
   - {id: CSHSWEP,  job: JCSHSWEP, time: "20:20:00", requires: [GLXSTL2]}
-  - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHSWEP]}
+  - {id: CSHMRGN,  job: JCSHMRGN, time: "20:22:00", requires: [CSHSWEP]}
+  - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHMRGN]}
   - {id: CSHFDIC,  job: JCSHFDIC, time: "20:27:00", requires: [CSHSWEP]}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
   - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}

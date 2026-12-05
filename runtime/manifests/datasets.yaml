@@ -82,6 +82,7 @@ gdg:
   - {base: WCL.POS.JPOSTDUP.LOTACT,    limit: 10, lrecl: 3000}
   - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHSWEP.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHMRGN.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHMINT.MOVES,     limit: 13, lrecl: 150}
   - {base: WCL.CSH.JCSHACCR.ACCROUT,   limit: 10, lrecl: 100}
   - {base: WCL.CSH.JCSHFDIC.ALOCRAW,   limit: 5,  lrecl: 100}

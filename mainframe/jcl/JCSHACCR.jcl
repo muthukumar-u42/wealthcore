@@ -6,7 +6,7 @@
 //*            CA010 CSHB3200 SWEEP CREDIT, TIER RATE, ACT/365         *
 //*            CA020 CSHB4200 MARGIN DEBIT, BASE + SPREAD, ACT/360     *
 //*            6 DP ON WCL.CSH.ACCRUAL.KSDS; ROUNDED ONCE BY JCSHMINT. *
-//* SCHEDULE : CSH-EOD 20:25 ET AFTER JCSHSWEP.                        *
+//* SCHEDULE : CSH-EOD 20:25 ET AFTER JCSHMRGN.                        *
 //* RESTART  : FROM THE FAILING STEP (ACCRUED DAYS ARE NOT REPEATED).  *
 //*--------------------------------------------------------------------*
 //CA010    EXEC PGM=CSHB3200
