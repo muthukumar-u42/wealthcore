@@ -1,0 +1,360 @@
+{
+ "summary": {
+  "PASS": 41,
+  "FAIL": 0,
+  "PENDING": 8
+ },
+ "rows": [
+  {
+   "id": "GT-001",
+   "field": "avg price (4dp)",
+   "expected": "42.1728",
+   "actual": "42.172800",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "principal",
+   "expected": "52716.00",
+   "actual": "52716.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "commission",
+   "expected": "127.72",
+   "actual": "127.72",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "net",
+   "expected": "52843.72",
+   "actual": "52843.72",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "advA credit ADV10001",
+   "expected": "76.63",
+   "actual": "76.63",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "advB credit ADV10002",
+   "expected": "51.09",
+   "actual": "51.09",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "lot basis",
+   "expected": "52843.72",
+   "actual": "52843.72",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "lot basis per share",
+   "expected": "42.274976",
+   "actual": "42.274976",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "cash after settlement",
+   "expected": "7156.28",
+   "actual": "7156.28",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "STL+CSH journal batch",
+   "expected": "J260317STL00012",
+   "actual": "J260317STL00012",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "settled",
+   "expected": "ST",
+   "actual": "ST",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "advA_payout",
+   "expected": "30.65",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs ADV month-end payout (ADVB3000)"
+  },
+  {
+   "id": "GT-001",
+   "field": "advB_payout",
+   "expected": "17.88",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs ADV month-end payout (ADVB3000)"
+  },
+  {
+   "id": "GT-001",
+   "field": "payout_total",
+   "expected": "48.53",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs ADV month-end payout (ADVB3000)"
+  },
+  {
+   "id": "GT-002",
+   "field": "accrued interest",
+   "expected": "1341.67",
+   "actual": "1341.67",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-002",
+   "field": "principal",
+   "expected": "101375.00",
+   "actual": "101375.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-002",
+   "field": "commission",
+   "expected": "250.00",
+   "actual": "250.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-002",
+   "field": "net",
+   "expected": "102966.67",
+   "actual": "102966.67",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-002",
+   "field": "YTM % on confirm",
+   "expected": "4.9474",
+   "actual": "4.9474",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-09",
+   "field": "lot basis (principal+comm)",
+   "expected": "101625.00",
+   "actual": "101625.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-09",
+   "field": "DVP settled 2026-03-17",
+   "expected": "20260317",
+   "actual": "20260317",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "principal",
+   "expected": "94720.00",
+   "actual": "94720.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "commission",
+   "expected": "169.72",
+   "actual": "169.72",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "sec_fee",
+   "expected": "2.64",
+   "actual": "2.64",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "taf",
+   "expected": "0.14",
+   "actual": "0.14",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "net_proceeds",
+   "expected": "94547.50",
+   "actual": "94547.50",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "fifo_cost",
+   "expected": "79377.50",
+   "actual": "79377.50",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "fifo_lt_gain",
+   "expected": "11007.19",
+   "actual": "11007.19",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "fifo_st_gain",
+   "expected": "4162.81",
+   "actual": "4162.81",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-18",
+   "field": "fifo_total",
+   "expected": "15170.00",
+   "actual": "15170.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "fifo_lt_proceeds (L1)",
+   "expected": "59092.19",
+   "actual": "59092.19",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "fifo_st_proceeds (L2)",
+   "expected": "35455.31",
+   "actual": "35455.31",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-18",
+   "field": "hifo_cost",
+   "expected": "81819.00",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+  },
+  {
+   "id": "GS-18",
+   "field": "hifo_st_gain",
+   "expected": "8325.63",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+  },
+  {
+   "id": "GS-18",
+   "field": "hifo_lt_gain",
+   "expected": "4402.87",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+  },
+  {
+   "id": "GS-18",
+   "field": "hifo_total",
+   "expected": "12728.50",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+  },
+  {
+   "id": "GT-003",
+   "field": "close-out deadline",
+   "expected": "20260320",
+   "actual": "20260320",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-27",
+   "field": "original cancelled",
+   "expected": "CX",
+   "actual": "CX",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-27",
+   "field": "cancel record id / reversal ind",
+   "expected": "C",
+   "actual": "C",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-27",
+   "field": "cancel references original",
+   "expected": "WC20260316ORD0000398",
+   "actual": "WC20260316ORD0000398",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-27",
+   "field": "maker = checker rejected",
+   "expected": "True",
+   "actual": "True",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "buyin_principal",
+   "expected": "95280.00",
+   "actual": "95280.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "fail closed after buy-in settles",
+   "expected": "C",
+   "actual": "C",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-28",
+   "field": "error_loss (5900 + 5910)",
+   "expected": "562.78",
+   "actual": "562.78",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "lots reinstated: open qty",
+   "expected": "1100",
+   "actual": "1100.0000",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-003",
+   "field": "cancel reverses realized gain",
+   "expected": "0",
+   "actual": "0.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-26",
+   "field": "advA_clawback",
+   "expected": "-67.89",
+   "actual": null,
+   "status": "PENDING",
+   "note": "needs ADV production load (ADVB1100)"
+  },
+  {
+   "id": "GS-47",
+   "field": "trial balance sum Dr - sum Cr",
+   "expected": "0",
+   "actual": "0.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-47",
+   "field": "suspense 2900-00",
+   "expected": "0",
+   "actual": "0",
+   "status": "PASS"
+  }
+ ]
+}
