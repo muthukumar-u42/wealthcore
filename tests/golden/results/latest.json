@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 77,
+  "PASS": 82,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -430,6 +430,41 @@
    "field": "TRDSTRT breaks over 16 days",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-24",
+   "field": "March sweep accrual unrounded (6 dp)",
+   "expected": "13.159038",
+   "actual": "13.159038",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-24",
+   "field": "March sweep interest rounded once",
+   "expected": "13.16",
+   "actual": "13.16",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-24",
+   "field": "accrued days in March",
+   "expected": "31",
+   "actual": "31",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-25",
+   "field": "March margin interest (Act/360)",
+   "expected": "387.50",
+   "actual": "387.500000",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-25",
+   "field": "margin rate base + spread",
+   "expected": "9.00",
+   "actual": "9.000000",
    "status": "PASS"
   },
   {

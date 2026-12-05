@@ -18,6 +18,11 @@ MAP = {
                                         "acct_type": "AC-ACCT-TYPE", "status": "AC-STATUS",
                                         "lot_method": "AC-LOT-METHOD", "primary_advisor_id": "AC-PRIMARY-ADV",
                                         "branch": "AC-BRANCH"}),
+    # CSH balance as of the seed date (CB-LAST-MOVE-DATE); CSHSP001/002 read the latest row
+    "CSHBAL": ("wcl_csh.csh_balance", {"account_no": "CB-ACCOUNT-NO", "bus_date": "CB-LAST-MOVE-DATE",
+                                       "cash_bal": "CB-CASH-BAL", "margin_bal": "CB-MARGIN-DEBIT",
+                                       "short_bal": "CB-SHORT-BAL", "sweep_bal": "CB-SWEEP-BAL",
+                                       "pending_credit": "CB-PENDING-CREDIT", "pending_debit": "CB-PENDING-DEBIT"}),
 }
 
 

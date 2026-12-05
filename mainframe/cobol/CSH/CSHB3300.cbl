@@ -1,0 +1,95 @@
+      *================================================================*
+      * CSHB3300 - MONTHLY SWEEP INTEREST CREDIT                       *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JCSHMINT STEP CM010 (PREOPEN, FIRST BUSINESS DAY OF THE    *
+      * MONTH). EVERY OPEN SW ACCRUAL OF A CLOSED MONTH IS ROUNDED TO  *
+      * CENTS ONCE (HALF-UP) AND CREDITED TO THE SWEEP BALANCE (THE    *
+      * INTEREST STAYS INVESTED). MOVE TYPE SINT, BUCKET S; GL EVENT   *
+      * CSHSWINT (DR 1050 DUE FROM SWEEP BANKS / CR 2250 SWEEP INTEREST*
+      * PAYABLE TO CLIENTS). CSH-EX-2: AC00004417 MARCH 2026 13.159038 *
+      * -> 13.16 CREDITED 2026-04-01 (GS-24).                          *
+      * RESTART: FROM THE TOP (POSTED RECORDS ARE MARKED P).           *
+      * I-O: ACCRUAL, CSHBAL  OUT: MOVES(+1), GLPOSTIN(+1) (GLX.IN.CSH)*
+      * RULES : CSH-BR-003, CSH-BR-012, GLX-BR-010                      *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CSHB3300.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ACCR-FILE    ASSIGN TO ACCRUAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC
+               RECORD KEY IS CAF-KEY FILE STATUS IS WS-FS-CA.
+           SELECT BAL-FILE     ASSIGN TO CSHBAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS CBF-KEY FILE STATUS IS WS-FS-CB.
+           SELECT MOVE-FILE    ASSIGN TO MOVES
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT GLPOST-FILE  ASSIGN TO GLPOSTIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  ACCR-FILE.
+       01  CAF-REC.
+           05  CAF-KEY                  PIC X(18).
+           05  FILLER                   PIC X(132).
+       FD  BAL-FILE.
+       01  CBF-REC.
+           05  CBF-KEY                  PIC X(10).
+           05  FILLER                   PIC X(190).
+       FD  MOVE-FILE RECORDING MODE F.
+       01  MOVE-OUT                     PIC X(150).
+       FD  GLPOST-FILE RECORDING MODE F.
+       01  GLPOST-REC                   PIC X(250).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       01  WS-FS-CA                     PIC X(2).
+       01  WS-FS-CB                     PIC X(2).
+       COPY WCTRDREC.
+       COPY CSHCACCR.
+       COPY CSHCBALM.
+       COPY CSHCMOVE.
+       COPY GLXCPOST.
+       COPY WCSEQLNK.
+       COPY CSHWPOST.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'CSHB3300' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN I-O ACCR-FILE BAL-FILE
+           OPEN OUTPUT MOVE-FILE GLPOST-FILE REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-CA NOT = '00' OR WS-FS-CB NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON ACCRUAL OR CSHBAL'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'SW'       TO WS-PST-TYPE
+           MOVE 'CSHSWINT' TO WS-PST-EVENT
+           MOVE 'SINT'     TO WS-PST-MVTYPE
+           PERFORM 8100-HEADERS
+           PERFORM 4000-POST-ALL
+           PERFORM 8200-TRAILERS
+           CLOSE ACCR-FILE BAL-FILE MOVE-FILE GLPOST-FILE REJECT-FILE
+                 AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *> RULE CSH-BR-012 CREDITED ON THE FIRST BUSINESS DAY, REINVESTED
+       4500-APPLY-TO-BALANCE.
+           ADD WS-PST-AMT TO CB-SWEEP-BAL
+           MOVE WS-PST-AMT TO MV-AMOUNT
+           MOVE 'S' TO MV-BUCKET.
+       COPY CSHPPOST.
+       COPY WCPOSTP.
+       COPY WCPSTD.

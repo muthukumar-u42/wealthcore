@@ -11,6 +11,8 @@
       * RC 0 VERIFIED (PROMOTION MAY FOLLOW) / RC 8 MISMATCH (NO       *
       * PROMOTION; THE DAILY GENERATION IS KEPT FOR INVESTIGATION).    *
       * BAL WCL.CSH.BALANCE.KSDS    CB-CASH-BAL                        *
+      * ACR WCL.CSH.ACCRUAL.KSDS    CA-SEG-BAL-DAYS                    *
+      * RTT WCL.CSH.RATETIER.KSDS   RT-RATE                            *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -22,6 +24,16 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SBAL-KEY FILE STATUS IS WS-FS-S.
            SELECT BBAL-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SACR-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SACR-KEY FILE STATUS IS WS-FS-S.
+           SELECT BACR-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SRTT-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SRTT-KEY FILE STATUS IS WS-FS-S.
+           SELECT BRTT-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -38,6 +50,18 @@
            05  FILLER                   PIC X(190).
        FD  BBAL-FILE RECORDING MODE F.
        01  BBAL-REC                      PIC X(200).
+       FD  SACR-FILE.
+       01  SACR-REC.
+           05  SACR-KEY                  PIC X(18).
+           05  FILLER                   PIC X(132).
+       FD  BACR-FILE RECORDING MODE F.
+       01  BACR-REC                      PIC X(150).
+       FD  SRTT-FILE.
+       01  SRTT-REC.
+           05  SRTT-KEY                  PIC X(4).
+           05  FILLER                   PIC X(76).
+       FD  BRTT-FILE RECORDING MODE F.
+       01  BRTT-REC                      PIC X(80).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -63,6 +87,8 @@
        01  WS-RESULT                    PIC X(8).
        COPY WCBKCTL.
        COPY CSHCBALM.
+       COPY CSHCACCR.
+       COPY CSHCRATE.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -75,6 +101,10 @@
            EVALUATE WS-ABC
                WHEN 'BAL'
                    PERFORM 1BAL-COUNT
+               WHEN 'ACR'
+                   PERFORM 1ACR-COUNT
+               WHEN 'RTT'
+                   PERFORM 1RTT-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -117,6 +147,70 @@
                END-IF
            END-PERFORM
            CLOSE SBAL-FILE BBAL-FILE.
+      *----------------------------------------------------------------*
+       1ACR-COUNT.
+           MOVE 'WCL.CSH.ACCRUAL.KSDS' TO WS-CLUSTER
+           MOVE 'CA-SEG-BAL-DAYS' TO WS-HASH-NAME
+           OPEN INPUT SACR-FILE BACR-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SACR-FILE NEXT RECORD INTO CSH-ACCRUAL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD CA-SEG-BAL-DAYS TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BACR-FILE INTO CSH-ACCRUAL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD CA-SEG-BAL-DAYS TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SACR-FILE BACR-FILE.
+      *----------------------------------------------------------------*
+       1RTT-COUNT.
+           MOVE 'WCL.CSH.RATETIER.KSDS' TO WS-CLUSTER
+           MOVE 'RT-RATE' TO WS-HASH-NAME
+           OPEN INPUT SRTT-FILE BRTT-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SRTT-FILE NEXT RECORD INTO CSH-RATE-TIER-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD RT-RATE TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BRTT-FILE INTO CSH-RATE-TIER-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD RT-RATE TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SRTT-FILE BRTT-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

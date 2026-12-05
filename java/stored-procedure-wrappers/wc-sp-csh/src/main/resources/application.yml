@@ -1,0 +1,19 @@
+# wc-sp-csh - local profile: PostgreSQL 16 substitute for DB2 (database/postgres/setup.sh).
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0
+server:
+  port: ${WC_SP_CSH_PORT:8082}
+spring:
+  application:
+    name: wc-sp-csh
+  datasource:
+    url: ${WC_PG_URL:jdbc:postgresql://localhost:5433/wealthcore}
+    username: ${WC_PG_USER:wcl}
+    password: ${WC_PG_PASSWORD:wcl}
+wc:
+  sp:
+    csh-schema: ${WC_CSH_SCHEMA:wcl_csh}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

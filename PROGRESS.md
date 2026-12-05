@@ -6,7 +6,8 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
 - **Phase 1: DONE.** Golden path GT-001/002/003 through the local runtime; Java parent POM + shared libs + ORDSP001 wrapper.
 - **Phase 2: DONE (golden scope).** GLXB5300, FEEB1300, RECB1900/2400/3200, POSR2490, GS-30 restart, CA 7, DCLGENs, ORDSP001/003/004/005, CNS netting (GS-16), REC matcher family (RECB1100/2100/3400, RECU1110/1120), backup framework (22 JXXXZabc/PXXXZabc pairs, GS-33 + restore).
 - **Breadth phase (user, 2026-12-05 10:54 IST): in progress.** Build out REF, CLI, CPA, CUS, PRT, RSK, RPT, ADV (beyond payouts), CSH sweep/interest, FEE AUM billing, then Phase 3.
-- Golden: 77 PASS / 0 FAIL / 0 PENDING. Scenario tests: FEE 17/17, REC GLSB 12/12, REC TRDSTRT 16/16, GS-30 10/10, GS-33 12/12, DCLGEN compile 134/134.
+- Breadth done so far: CSH sweep + interest (CSHB3100/3200/3300/4200/4300, CSHU3210/3220, JCSHSWEP/JCSHACCR/JCSHMINT, CSHSP001/002 + wc-sp-csh).
+- Golden: 82 PASS / 0 FAIL / 0 PENDING (adds GS-24, GS-25). Scenario tests: FEE 17/17, REC GLSB 12/12, REC TRDSTRT 16/16, GS-30 10/10, GS-33 12/12, CSH interest 30/30, DCLGEN compile 134/134. Java: `mvn verify` green incl. CashSpContractIT 5/5 and OrderSpContractIT against PG.
 
 ### What exists
 | Area | Built |
@@ -41,10 +42,17 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - To add a cluster to backup: add an entry to `runtime/manifests/backup.yaml` (app/abc/cluster/dd/hash field), run `python3 runtime/tools/gen_backup.py`, then gen_vsam, gen_ca7, `wcbuild all`.
 - Restore: `wcrun job JWCZREST --sym APP=POS --sym ABC=LOT --sym DD=LOTMAST`. Test `python3 tests/batch/test_gs33_backup.py` (20-day rotation DLY10/WKY4/MTH1/YRL0 + loss/restore identical unload).
 - Runtime fixes: IDCAMS INFILE/OUTFILE DDs now resolve cluster type via the DD's DSN (was treating KSDS as PS); `_arg` accepts one nested paren (INDATASET(X.DLY(0))).
+(d) CSH sweep/interest (DONE):
+- CSHB3100 EOD sweep (JCSHSWEP 20:20): free credit > $0 invested (SWPI), cash debits funded by redemption (SWPR), non-program accounts redeemed (SWPX); AC-SWEEP-FLAG from CLIACCT. No GL (assumption: both are client free credits).
+- CSHB3200 sweep accrual (A365/366, tier rate on the whole balance) and CSHB4200 margin accrual (WC_BASE_RATE via REFU0400 + tier spread, A360), JCSHACCR 20:25. Shared: CSHU3210 tier resolver (WCL.CSH.RATETIER.KSDS), CSHU3220 balance-day segment engine (6 dp, segment closes on rate/basis change, rerun-safe RC 04), procedure copybook CSHPACCR (window = today .. next BD - 1, split at month end).
+- CSHB3300 sweep credit / CSHB4300 margin charge (JCSHMINT 06:55, when first_bd): round once half-up, moves SINT/MINT, GL CSHSWINT (1050/2250) and CSHMGINT (1250/4100) via GLX.IN.CSH -> JGLXPOST APP=CSH (GLXCSH). New COA 1050-00, 1250-00, 2250-00, 4100-00.
+- WCL.CSH.ACCRUAL.KSDS (CSHCACCR, key account+type+period) and RATETIER seeded from database/seed/golden/csh.yaml (conversion accruals 03-01..15, ERRATA E-11). Backups JCSHZACR/JCSHZRTT added.
+- CSHSP001 balances, CSHSP002 available to withdraw (1422 over, 1423 restricted via account status, ERRATA E-10); wc-sp-csh REST GET /api/cash/{acct}/balances, /available-to-withdraw; PG csh_balance seeded by gen_pg_seed.
+- Test `python3 tests/apps/csh/test_cshint.py` (runs 03-16..04-01, month-end split, leap year).
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. REF: security master maintenance (REFB2xxx add/change from feed, CUSIP check-digit util), price load (REFB3xxx), corporate-action calendar; REFSP* + wc-sp-ref.
 2. CLI: account open/maintain batch, KYC refresh, address/standing-instruction; CLISP001-009 + wc-sp-cli.
-3. CSH: daily sweep (money-market sweep in/out), interest accrual/posting; CSHSP*.
+3. CSH remainder: CSHB3400 FDIC bank allocation ($246,000 per bank, overflow MMF), CSHB4100 margin debit roll, money movement (CSHB5200 ACH, 5300 checks, 5400 journals, 5500 limits), CSHSP003/005 wire maker-checker (GS-31), CSHB7100 cash extract; CSHO5100 with the CICS simulator.
 4. FEE: AUM billing (quarterly in arrears, tiered schedule, FEE 2500 GL); unblocks the REC 2500 proof.
 5. ADV beyond payouts: advisor hierarchy, splits, production reports.
 6. CUS, CPA, PRT, RSK, RPT program families.
@@ -65,7 +73,7 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors. For example: 57 COBOL programs vs 584, 47 JCL vs 460, 27 PROCs vs 130, 3 sort cards vs 150, 28 clusters vs 112, 138 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors. For example: 66 COBOL programs + 6 SPs vs 584, 52 JCL vs 460, 29 PROCs vs 130, 3 sort cards vs 150, 30 clusters vs 112, 150 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 ## Environment setup (fresh box)
 ```bash
@@ -93,6 +101,8 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - GnuCOBOL: `A - lit + B` mis-evaluates (linted by wcbuild). With -std=ibm, WORKING-STORAGE starts as low-values, so MOVE SPACES before a STRING into a partial field.
 - GDG relative numbers are anchored per job (+1/+2 in one job do not collide). Journal GDGs keep 10 generations, so the golden runner parses the GLXB2000 spool.
 - "Booked" trade = TR-NET-AMOUNT≠0 and status not FL/CX. Do not select on the BK status, because later apps re-stamp the status.
+- GnuCOBOL 3.2 drops the decimals of `COMPUTE R = R + B * N` when N is binary (COMP): `R + 7156.28 * 15` gave 107344.00. Compute the product into a COMP-3 temp first, then ADD (CSHU3220).
+- gixpp mis-maps source lines (leaves an `EXEC SQL` line uncommented) when a second host-variable copybook is COPYed into WORKING-STORAGE; keep SP host variables inline (CSHSP001/002). It also failed on a host variable used twice plus a `' '` literal in one statement.
 - EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF`; the SP bridge exits with os._exit(0).
 
 ## Open issues

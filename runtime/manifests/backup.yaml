@@ -19,6 +19,8 @@ backups:
   - {app: POS, abc: PSM, cluster: WCL.POS.POSMAST.KSDS,  dd: POSMAST,  hash: PM-SD-QTY}
   - {app: POS, abc: RLF, cluster: WCL.POS.RELIEF.KSDS,   dd: RELIEF,   hash: RL-QTY}
   - {app: CSH, abc: BAL, cluster: WCL.CSH.BALANCE.KSDS,  dd: BALANCE,  hash: CB-CASH-BAL}
+  - {app: CSH, abc: ACR, cluster: WCL.CSH.ACCRUAL.KSDS,  dd: ACCRUAL,  hash: CA-SEG-BAL-DAYS}
+  - {app: CSH, abc: RTT, cluster: WCL.CSH.RATETIER.KSDS, dd: RATETIER, hash: RT-RATE}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}

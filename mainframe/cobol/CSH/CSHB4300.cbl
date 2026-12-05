@@ -1,0 +1,95 @@
+      *================================================================*
+      * CSHB4300 - MONTH-END MARGIN INTEREST CHARGE                    *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JCSHMINT STEP CM020 (PREOPEN, FIRST BUSINESS DAY OF THE    *
+      * MONTH). EVERY OPEN MI ACCRUAL OF A CLOSED MONTH IS ROUNDED TO  *
+      * CENTS ONCE (HALF-UP) AND CHARGED TO THE MARGIN BUCKET, SO NEXT *
+      * MONTH'S INTEREST ACCRUES ON IT (MONTHLY COMPOUNDING). MOVE     *
+      * TYPE MINT, BUCKET M; GL EVENT CSHMGINT (DR 1250 CUSTOMER MARGIN*
+      * DEBITS / CR 4100 MARGIN INTEREST REVENUE). CSH-EX-3: 50,000.00 *
+      * DEBIT, 8.25% + 0.75%, 31 DAYS ACT/360 -> 387.50 (GS-25).       *
+      * RESTART: FROM THE TOP (POSTED RECORDS ARE MARKED P).           *
+      * I-O: ACCRUAL, CSHBAL  OUT: MOVES(+1), GLPOSTIN(+1) (GLX.IN.CSH)*
+      * RULES : CSH-BR-003, CSH-BR-021, GLX-BR-010                      *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CSHB4300.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT ACCR-FILE    ASSIGN TO ACCRUAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC
+               RECORD KEY IS CAF-KEY FILE STATUS IS WS-FS-CA.
+           SELECT BAL-FILE     ASSIGN TO CSHBAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS CBF-KEY FILE STATUS IS WS-FS-CB.
+           SELECT MOVE-FILE    ASSIGN TO MOVES
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT GLPOST-FILE  ASSIGN TO GLPOSTIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  ACCR-FILE.
+       01  CAF-REC.
+           05  CAF-KEY                  PIC X(18).
+           05  FILLER                   PIC X(132).
+       FD  BAL-FILE.
+       01  CBF-REC.
+           05  CBF-KEY                  PIC X(10).
+           05  FILLER                   PIC X(190).
+       FD  MOVE-FILE RECORDING MODE F.
+       01  MOVE-OUT                     PIC X(150).
+       FD  GLPOST-FILE RECORDING MODE F.
+       01  GLPOST-REC                   PIC X(250).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       01  WS-FS-CA                     PIC X(2).
+       01  WS-FS-CB                     PIC X(2).
+       COPY WCTRDREC.
+       COPY CSHCACCR.
+       COPY CSHCBALM.
+       COPY CSHCMOVE.
+       COPY GLXCPOST.
+       COPY WCSEQLNK.
+       COPY CSHWPOST.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'CSHB4300' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN I-O ACCR-FILE BAL-FILE
+           OPEN OUTPUT MOVE-FILE GLPOST-FILE REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-CA NOT = '00' OR WS-FS-CB NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON ACCRUAL OR CSHBAL'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'MI'       TO WS-PST-TYPE
+           MOVE 'CSHMGINT' TO WS-PST-EVENT
+           MOVE 'MINT'     TO WS-PST-MVTYPE
+           PERFORM 8100-HEADERS
+           PERFORM 4000-POST-ALL
+           PERFORM 8200-TRAILERS
+           CLOSE ACCR-FILE BAL-FILE MOVE-FILE GLPOST-FILE REJECT-FILE
+                 AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *> RULE CSH-BR-021 CHARGED MONTHLY TO THE MARGIN BUCKET (COMPOUNDS)
+       4500-APPLY-TO-BALANCE.
+           ADD WS-PST-AMT TO CB-MARGIN-DEBIT
+           COMPUTE MV-AMOUNT = 0 - WS-PST-AMT
+           MOVE 'M' TO MV-BUCKET.
+       COPY CSHPPOST.
+       COPY WCPOSTP.
+       COPY WCPSTD.

@@ -16,7 +16,7 @@ import json
 import re
 import subprocess
 import sys
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -190,6 +190,20 @@ def assert_all(work: Path) -> Checker:
     c.same("REC-EX-1", "GT-002 DVP pass 1 exact groups", "1", m.group(1) if m else None)
     c.same("REC-EX-1", "TRDSTRT breaks over 16 days", "0",
            str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-RECON-ID"].strip() == "TRDSTRT")))
+    # GS-24 / CSH-EX-2: March sweep interest AC00004417 (JCSHACCR CSHB3200, Act/365, 6 dp, non-blended tier)
+    # 60,000.00 x 16 days (03-01..03-16, 15 conversion days + 03-16) + 7,156.28 x 15 days after GT-001 settles.
+    # The rounded amount is credited by JCSHMINT on 2026-04-01 (tests/apps/csh/test_cshint.py runs that day).
+    acc = {(r["CA-ACCOUNT-NO"].strip(), r["CA-TYPE"].strip(), str(int(r["CA-PERIOD"]))): r
+           for r in flat_cluster(ROOT, work, "WCL.CSH.ACCRUAL.KSDS")}
+    sw = acc.get(("AC00004417", "SW", "202603"), {})
+    c.eq("GS-24", "March sweep accrual unrounded (6 dp)", g["SWEEP"]["unrounded"], sw.get("CA-MTD-ACCR"), 6)
+    c.eq("GS-24", "March sweep interest rounded once", g["SWEEP"]["march_interest"],
+         None if not sw else D(sw["CA-MTD-ACCR"]).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    c.same("GS-24", "accrued days in March", "31", int(sw.get("CA-DAYS", -1)))
+    # GS-25 / CSH-EX-3: margin interest 50,000.00 debit, WC_BASE_RATE 8.25 + 0.75 tier, 31 days Act/360 (CSHB4200)
+    mi = acc.get(("AC00009020", "MI", "202603"), {})
+    c.eq("GS-25", "March margin interest (Act/360)", g["MARGIN"]["interest_31d"], mi.get("CA-MTD-ACCR"))
+    c.eq("GS-25", "margin rate base + spread", "9.00", mi.get("CA-SEG-RATE"))
     # GS-01 lifecycle close (RECB1900, REC-BR-022): closes on 03-31 once the ADV accrual is in
     g1 = trades.get("WC20260316ORD0000417", {})
     c.same("GS-01", "GT-001 lifecycle status", "CL", g1.get("TR-CURR-STATUS"))

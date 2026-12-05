@@ -1,0 +1,127 @@
+      *================================================================*
+      * CSHB3200 - DAILY SWEEP INTEREST ACCRUAL                        *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JCSHACCR STEP CA010 (EOD, AFTER THE SWEEP JCSHSWEP). EVERY *
+      * ACCOUNT WITH A SWEEP BALANCE ACCRUES CREDIT INTEREST AT THE    *
+      * TIER RATE FOR THE WHOLE BALANCE (CSHU3210, NON-BLENDED),       *
+      * ACTUAL/365 (366 IN LEAP YEARS), 6 DP (CSHU3220), FROM TODAY    *
+      * THROUGH THE DAY BEFORE THE NEXT BUSINESS DAY. THE MONTH TOTAL  *
+      * IS ROUNDED ONCE AND CREDITED BY CSHB3300 ON THE FIRST BUSINESS *
+      * DAY OF THE NEXT MONTH. RESTART: FROM THE TOP (DAYS ALREADY     *
+      * ACCRUED ARE SKIPPED, RESULT 04).                               *
+      * READ: CSHBAL, RATETIER  I-O: ACCRUAL  OUT: ACCROUT(+1)         *
+      * RULES : CSH-BR-011, CSH-BR-012                                  *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CSHB3200.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT BUSDT-FILE   ASSIGN TO BUSDT
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT BAL-FILE     ASSIGN TO CSHBAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS CBF-KEY FILE STATUS IS WS-FS-CB.
+           SELECT ACCR-FILE    ASSIGN TO ACCRUAL
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS CAF-KEY FILE STATUS IS WS-FS-CA.
+           SELECT ACCROUT-FILE ASSIGN TO ACCROUT
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  BUSDT-FILE RECORDING MODE F.
+       01  BUSDT-FREC                   PIC X(80).
+       FD  BAL-FILE.
+       01  CBF-REC.
+           05  CBF-KEY                  PIC X(10).
+           05  FILLER                   PIC X(190).
+       FD  ACCR-FILE.
+       01  CAF-REC.
+           05  CAF-KEY                  PIC X(18).
+           05  FILLER                   PIC X(132).
+       FD  ACCROUT-FILE RECORDING MODE F.
+       01  ACCROUT-REC                  PIC X(100).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       01  WS-FS-CB                     PIC X(2).
+       01  WS-FS-CA                     PIC X(2).
+       COPY WCTRDREC.
+       COPY WCBUSDT.
+       COPY CSHCBALM.
+       COPY CSHCACCR.
+       COPY CSHCACL.
+       COPY CSHCAOUT.
+       COPY CSHCRTL.
+       COPY CSHWACCR.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'CSHB3200' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN INPUT BUSDT-FILE
+           READ BUSDT-FILE INTO WC-BUSDT-REC
+               AT END MOVE SPACES TO WC-BUSDT-REC
+           END-READ
+           CLOSE BUSDT-FILE
+           OPEN INPUT BAL-FILE
+           OPEN I-O ACCR-FILE
+           OPEN OUTPUT ACCROUT-FILE REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-CB NOT = '00' OR WS-FS-CA NOT = '00'
+              OR BD-CURR-DATE NOT = RX-BUS-DATE
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON CSHBAL/ACCRUAL OR BUSDT MISMATCH'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'SW'   TO WS-ACC-TYPE
+           MOVE 'A365' TO WS-ACC-BASIS
+           PERFORM 3500-SET-WINDOW
+           PERFORM UNTIL END-OF-INPUT
+               READ BAL-FILE INTO CSH-BALANCE-REC
+                   AT END SET END-OF-INPUT TO TRUE
+               END-READ
+               IF NOT END-OF-INPUT
+                   ADD 1 TO WS-READ-CNT
+                   IF CB-SWEEP-BAL > 0
+                       PERFORM 2000-SWEEP-ACCOUNT
+                   END-IF
+               END-IF
+           END-PERFORM
+           MOVE WS-ACC-TOTAL TO WS-ED-MTD
+           DISPLAY 'CSHB3200 TOTAL ACCRUED ' WS-ED-MTD
+           CLOSE BAL-FILE ACCR-FILE ACCROUT-FILE REJECT-FILE
+                 AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *> RULE CSH-BR-011 WHOLE BALANCE EARNS THE RATE OF ITS TIER
+       2000-SWEEP-ACCOUNT.
+           INITIALIZE CSH-RATE-PARMS
+           MOVE 'SW'          TO RP-TYPE
+           MOVE RX-BUS-DATE   TO RP-AS-OF-DATE
+           MOVE CB-SWEEP-BAL  TO RP-BALANCE
+           CALL 'CSHU3210' USING CSH-RATE-PARMS
+           IF NOT RP-OK
+               MOVE 'CSH-BR-011'  TO ER-RULE-ID
+               MOVE 8             TO ER-SEVERITY
+               MOVE CB-ACCOUNT-NO TO ER-RECORD-KEY
+               STRING 'NO SWEEP RATE TIER, RESULT ' RP-RESULT
+                   DELIMITED BY SIZE INTO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           ELSE
+               MOVE CB-ACCOUNT-NO TO WS-ACC-ACCOUNT
+               MOVE CB-SWEEP-BAL  TO WS-ACC-BAL
+               MOVE RP-RATE       TO WS-ACC-RATE
+               PERFORM 3000-ACCRUE-ACCOUNT
+           END-IF.
+       COPY CSHPACCR.
+       COPY WCPSTD.

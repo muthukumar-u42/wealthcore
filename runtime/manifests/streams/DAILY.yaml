@@ -10,8 +10,11 @@ jobs:
   - {id: STLSETL,  job: JSTLSETL, time: "06:30:00"}
   - {id: CSHSETL,  job: JCSHSETL, time: "06:40:00", requires: [STLSETL]}
   - {id: GLXSTL1,  job: JGLXPOST, time: "06:50:00", requires: [CSHSETL], symbols: {APP: STL}}
+  # ---- first business day: last month's sweep interest credit + margin interest charge (CSH-BR-012/021)
+  - {id: CSHMINT,  job: JCSHMINT, time: "06:55:00", when: first_bd, requires: [CSHSETL]}
+  - {id: GLXCSH,   job: JGLXPOST, time: "07:00:00", when: first_bd, requires: [CSHMINT, GLXSTL1], symbols: {APP: CSH}}
   # ---- intraday batch capture
-  - {id: ORDCAPT,  job: JORDCAPT, time: "09:00:00", when: {file: orders.yaml}, requires: [GLXSTL1]}
+  - {id: ORDCAPT,  job: JORDCAPT, time: "09:00:00", when: {file: orders.yaml}, requires: [GLXSTL1, GLXCSH]}
   # ---- TRD-EOD 16:30 ET
   - {id: TRDEXLD,  job: JTRDEXLD, time: "16:30:00", when: {file: execs.yaml}, requires: [ORDCAPT, GLXSTL1]}
   - {id: TRDAVGP,  job: JTRDAVGP, time: "16:45:00", when: {file: execs.yaml}, requires: [TRDEXLD]}
@@ -35,11 +38,14 @@ jobs:
   - {id: RECTRDS,  job: JRECTRDS, time: "20:05:00", requires: [STLCNSP]}
   - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
+  # ---- CSH EOD 20:20 ET: sweep, then interest accruals on the swept balances (CSH-BR-010..021)
+  - {id: CSHSWEP,  job: JCSHSWEP, time: "20:20:00", requires: [GLXSTL2]}
+  - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHSWEP]}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
   - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}
   # ---- REC 20:45 ET: trade-record lifecycle close (REC-BR-022)
   - {id: RECGLSB,  job: JRECGLSB, time: "20:40:00", requires: [GLXTBAL]}
-  - {id: RECLIFE,  job: JRECLIFE, time: "20:45:00", requires: [GLXTBAL, RECGLSB]}
+  - {id: RECLIFE,  job: JRECLIFE, time: "20:45:00", requires: [GLXTBAL, RECGLSB, CSHACCR]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
   # ---- BACKUP-DAILY (07 section 5): after all EOD streams, before the date roll
   - {id: BKREFSEC, job: JREFZSEC, time: "23:30:00", requires: [RECLIFE]}
@@ -54,14 +60,16 @@ jobs:
   - {id: BKPOSPSM, job: JPOSZPSM, time: "23:34:00", requires: [RECLIFE]}
   - {id: BKPOSRLF, job: JPOSZRLF, time: "23:35:00", requires: [RECLIFE]}
   - {id: BKCSHBAL, job: JCSHZBAL, time: "23:35:00", requires: [RECLIFE]}
-  - {id: BKCUSLOC, job: JCUSZLOC, time: "23:36:00", requires: [RECLIFE]}
-  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:36:00", requires: [RECLIFE]}
-  - {id: BKGLXPST, job: JGLXZPST, time: "23:37:00", requires: [RECLIFE]}
-  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:37:00", requires: [RECLIFE]}
-  - {id: BKFEESCH, job: JFEEZSCH, time: "23:38:00", requires: [RECLIFE]}
-  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:38:00", requires: [RECLIFE]}
-  - {id: BKADVPRD, job: JADVZPRD, time: "23:39:00", requires: [RECLIFE]}
-  - {id: BKADVADM, job: JADVZADM, time: "23:39:00", requires: [RECLIFE]}
-  - {id: BKRECBRK, job: JRECZBRK, time: "23:40:00", requires: [RECLIFE]}
-  - {id: BKRECDEF, job: JRECZDEF, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKCSHACR, job: JCSHZACR, time: "23:36:00", requires: [RECLIFE]}
+  - {id: BKCSHRTT, job: JCSHZRTT, time: "23:36:00", requires: [RECLIFE]}
+  - {id: BKCUSLOC, job: JCUSZLOC, time: "23:37:00", requires: [RECLIFE]}
+  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:37:00", requires: [RECLIFE]}
+  - {id: BKGLXPST, job: JGLXZPST, time: "23:38:00", requires: [RECLIFE]}
+  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:38:00", requires: [RECLIFE]}
+  - {id: BKFEESCH, job: JFEEZSCH, time: "23:39:00", requires: [RECLIFE]}
+  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:39:00", requires: [RECLIFE]}
+  - {id: BKADVPRD, job: JADVZPRD, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKADVADM, job: JADVZADM, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKRECBRK, job: JRECZBRK, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKRECDEF, job: JRECZDEF, time: "23:41:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

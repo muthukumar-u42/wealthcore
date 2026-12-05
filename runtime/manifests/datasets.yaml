@@ -15,6 +15,8 @@ clusters:
   - {name: WCL.POS.LOTMAST.KSDS,   copybook: POSCLOTM, key: LM-KEY,         app: POS}
   - {name: WCL.POS.RELIEF.KSDS,    copybook: POSCRELF, key: RL-KEY,         app: POS}
   - {name: WCL.CSH.BALANCE.KSDS,   copybook: CSHCBALM, key: CB-ACCOUNT-NO,  app: CSH}
+  - {name: WCL.CSH.ACCRUAL.KSDS,   copybook: CSHCACCR, key: CA-KEY,         app: CSH}
+  - {name: WCL.CSH.RATETIER.KSDS,  copybook: CSHCRATE, key: RT-KEY,         app: CSH}
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
   - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
   - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
@@ -59,6 +61,9 @@ gdg:
   - {base: WCL.STL.JSTLCNSP.CNSRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSTDUP.LOTACT,    limit: 10, lrecl: 3000}
   - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHSWEP.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHMINT.MOVES,     limit: 13, lrecl: 150}
+  - {base: WCL.CSH.JCSHACCR.ACCROUT,   limit: 10, lrecl: 100}
   - {base: WCL.GLX.JGLXPOST.JOURNAL,   limit: 10, lrecl: 200}
   - {base: WCL.GLX.JGLXTBAL.TBALRPT,   limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVPAYC.PAYRPT,    limit: 10, lrecl: 133}
@@ -75,6 +80,7 @@ gdg:
   - {base: WCL.GLX.IN.STL,             limit: 10, lrecl: 250}
   - {base: WCL.GLX.IN.ADV,             limit: 10, lrecl: 250}
   - {base: WCL.GLX.IN.FEE,             limit: 10, lrecl: 250}
+  - {base: WCL.GLX.IN.CSH,             limit: 10, lrecl: 250}
   # reject files (one per job family)
   - {base: WCL.ORD.REJECTS,            limit: 10, lrecl: 400}
   - {base: WCL.TRD.REJECTS,            limit: 10, lrecl: 400}
@@ -140,6 +146,14 @@ gdg:
   - {base: WCL.CSH.JCSHZBAL.BALANCE.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.CSH.JCSHZBAL.BALANCE.MTH,          limit: 13, lrecl: 200}
   - {base: WCL.CSH.JCSHZBAL.BALANCE.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.CSH.JCSHZACR.ACCRUAL.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHZACR.ACCRUAL.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZACR.ACCRUAL.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.CSH.JCSHZACR.ACCRUAL.YRL,          limit: 7 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZRTT.RATETIER.DLY,         limit: 10, lrecl: 80}
+  - {base: WCL.CSH.JCSHZRTT.RATETIER.WKY,         limit: 8 , lrecl: 80}
+  - {base: WCL.CSH.JCSHZRTT.RATETIER.MTH,         limit: 13, lrecl: 80}
+  - {base: WCL.CSH.JCSHZRTT.RATETIER.YRL,         limit: 7 , lrecl: 80}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.DLY,         limit: 10, lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}

@@ -65,3 +65,32 @@ ORDSP005:
     - {name: p_created_ts,  type: "char(26)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+CSHSP001:
+  schema: wcl_csh
+  module: CSHSP001
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_account_no,  type: "char(10)",   mode: in}
+    - {name: p_as_of,       type: "char(8)",    mode: in}
+    - {name: p_bus_date,    type: "char(10)",   mode: out}
+    - {name: p_cash_bal,    type: "num(13,2)",  mode: out}
+    - {name: p_sweep_bal,   type: "num(13,2)",  mode: out}
+    - {name: p_margin_bal,  type: "num(13,2)",  mode: out}
+    - {name: p_short_bal,   type: "num(13,2)",  mode: out}
+    - {name: p_pending_cr,  type: "num(13,2)",  mode: out}
+    - {name: p_pending_dr,  type: "num(13,2)",  mode: out}
+    - {name: p_available,   type: "num(13,2)",  mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
+CSHSP002:
+  schema: wcl_csh
+  module: CSHSP002
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_account_no,  type: "char(10)",   mode: in}
+    - {name: p_amount,      type: "num(13,2)",  mode: in}
+    - {name: p_available,   type: "num(13,2)",  mode: out}
+    - {name: p_blocked,     type: "char(1)",    mode: out}
+    - {name: p_block_reason, type: "char(40)",  mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
