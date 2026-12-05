@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 74,
+  "PASS": 77,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -409,6 +409,27 @@
    "field": "STL-EX-2 trades closed CL by 03-31",
    "expected": "['CL', 'CL', 'CL']",
    "actual": "['CL', 'CL', 'CL']",
+   "status": "PASS"
+  },
+  {
+   "id": "REC-EX-1",
+   "field": "TFAC 2026-03-17 pass 3 match (CNS net = n trades)",
+   "expected": "350=4",
+   "actual": "350=4",
+   "status": "PASS"
+  },
+  {
+   "id": "REC-EX-1",
+   "field": "GT-002 DVP pass 1 exact groups",
+   "expected": "1",
+   "actual": "1",
+   "status": "PASS"
+  },
+  {
+   "id": "REC-EX-1",
+   "field": "TRDSTRT breaks over 16 days",
+   "expected": "0",
+   "actual": "0",
    "status": "PASS"
   },
   {

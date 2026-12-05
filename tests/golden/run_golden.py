@@ -180,6 +180,16 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-16", "CNS buys/sells counted", "2/2", f"{int(cp.get('CP-BUY-CNT', -1))}/{int(cp.get('CP-SELL-CNT', -1))}")
     other = [trades.get(f"WC20260316ORD000061{i}", {}) for i in (1, 2, 3)]
     c.same("GS-16", "STL-EX-2 trades closed CL by 03-31", ["CL"] * 3, [t.get("TR-CURR-STATUS") for t in other])
+    # REC-EX-1 / REC-BR-021: trade vs street (JRECTRDS, RECB1100) - GT-001 + STL-EX-2 match the TFAC CNS net
+    # 350 on pass 3 (one-to-many); GT-002 DVP matches its affirmed instruction on pass 1; no TRDSTRT breaks
+    ts = spool_text(work, "R260316JRECTRDS")
+    m = re.search(r"PASS 3 ONE-MANY TFAC\s+20260317\s+QTY (\S+) = (\d+) ITEMS", ts)
+    c.same("REC-EX-1", "TFAC 2026-03-17 pass 3 match (CNS net = n trades)", "350=4",
+           f"{m.group(1)}={m.group(2)}" if m else None)
+    m = re.search(r"TRDSTRT\s+PASS 1 GROUPS\s+(\d+)", ts)
+    c.same("REC-EX-1", "GT-002 DVP pass 1 exact groups", "1", m.group(1) if m else None)
+    c.same("REC-EX-1", "TRDSTRT breaks over 16 days", "0",
+           str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-RECON-ID"].strip() == "TRDSTRT")))
     # GS-01 lifecycle close (RECB1900, REC-BR-022): closes on 03-31 once the ADV accrual is in
     g1 = trades.get("WC20260316ORD0000417", {})
     c.same("GS-01", "GT-001 lifecycle status", "CL", g1.get("TR-CURR-STATUS"))
