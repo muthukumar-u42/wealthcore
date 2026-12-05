@@ -75,6 +75,8 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - DDL 90_cli_ext.sql: fee_schedule_id, unique account_no, view cli_account_sync and function cli_rst_codes (keeps COBOL SQL free of nested commas). CLISP002 now stores fee_schedule_id. gen_pg_seed maps AC-ADV-FEE-SCHED.
 - Test `python3 tests/apps/cli/test_cliasyn.py` (needs local PG + DATASRC): batch-opened AC00019991 appears in PG with RST-CIP, SP-opened AC50009991 appears in VSAM, AC00004417 STATUS CLOSING vs OPEN is reported and left unrepaired, rerun inserts nothing / same BREAK / RC 4.
 - GixSQL notes (also in Conventions): cursor names must be hyphen-free (PG DECLARE); under -std=ibm the generated cursor-init flag starts as LOW-VALUES and must be set to SPACE or DECLARE is skipped (-111); do not CLOSE a cursor before COMMIT (a failed CLOSE aborts the PG transaction and GixSQL's COMMIT then rolls back); executor sets GIXSQL_AUTOCOMMIT=OFF so DECLARE CURSOR has a transaction (SP bridge already did this).
+### Increment log (feature-by-feature, newest last)
+- CSH FDIC allocation (DONE): CSHB3400 / JCSHFDIC 20:27 after JCSHSWEP (CF010 alloc -> ALOCRAW, CF020 SORT CSHSBALC -> BANKALOC). Sweep summed per client + ownership category (IRA / SGL / JNT / CORP / TRST), active program banks (WCL.CSH.PGMBANK.KSDS, CSHCBANK, seeded 2 active + 1 suspended in csh.yaml) filled in PB-SEQ order up to $246,000, excess to MMF-OVFL (uninsured). RC 4 unknown account, RC 8 control (alloc != sweep, no bank). Backup JCSHZPBK. Test tests/apps/csh/test_cshfdic.py.
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
 2. (DONE core + account sync) CLI, see (f) and (g). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them. The VSAM/PG master split is closed for accounts by JCLIASYN.
@@ -99,14 +101,14 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors: 81 COBOL batch/subroutine programs + 10 SPs vs 584, 64 JCL vs 460, 41 PROCs vs 130, 7 sort cards vs 150, 34 clusters vs 112, 179 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 82 COBOL batch/subroutine programs + 10 SPs vs 584, 66 JCL vs 460, 43 PROCs vs 130, 8 sort cards vs 150, 35 clusters vs 112, 186 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 **Resume checklist for the next run (start here):**
 1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
 2. `python3 runtime/wcbuild.py all` ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
-5. Next app = item 3 in NEXT (CSH remainder: FDIC allocation, margin roll, money movement, CSHSP003/005 wire maker-checker GS-31), then FEE AUM billing (unblocks REC 2500), ADV, then CUS/CPA/PRT/RSK/RPT. Per app: COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml + SPs + Java wrapper + golden/scenario test; commit+push per app.
+5. Next app = CSH margin debit roll CSHB4100, then money movement (CSHSP003/005 wire maker-checker GS-31, CSHB5400 journals, CSHB5200 ACH), then FEE AUM billing, ADV, CUS/CPA/PRT/RSK/RPT, remaining SPs.
 
 ## Environment setup (fresh box)
 ```bash

@@ -47,6 +47,7 @@ jobs:
   # ---- CSH EOD 20:20 ET: sweep, then interest accruals on the swept balances (CSH-BR-010..021)
   - {id: CSHSWEP,  job: JCSHSWEP, time: "20:20:00", requires: [GLXSTL2]}
   - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHSWEP]}
+  - {id: CSHFDIC,  job: JCSHFDIC, time: "20:27:00", requires: [CSHSWEP]}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
   - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}
   # ---- REC 20:45 ET: trade-record lifecycle close (REC-BR-022)
@@ -79,14 +80,15 @@ jobs:
   - {id: BKCSHBAL, job: JCSHZBAL, time: "23:37:00", requires: [RECLIFE]}
   - {id: BKCSHACR, job: JCSHZACR, time: "23:38:00", requires: [RECLIFE]}
   - {id: BKCSHRTT, job: JCSHZRTT, time: "23:38:00", requires: [RECLIFE]}
+  - {id: BKCSHPBK, job: JCSHZPBK, time: "23:39:00", requires: [RECLIFE]}
   - {id: BKCUSLOC, job: JCUSZLOC, time: "23:39:00", requires: [RECLIFE]}
-  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:39:00", requires: [RECLIFE]}
+  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:40:00", requires: [RECLIFE]}
   - {id: BKGLXPST, job: JGLXZPST, time: "23:40:00", requires: [RECLIFE]}
-  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:41:00", requires: [RECLIFE]}
   - {id: BKFEESCH, job: JFEEZSCH, time: "23:41:00", requires: [RECLIFE]}
-  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:42:00", requires: [RECLIFE]}
   - {id: BKADVPRD, job: JADVZPRD, time: "23:42:00", requires: [RECLIFE]}
-  - {id: BKADVADM, job: JADVZADM, time: "23:42:00", requires: [RECLIFE]}
+  - {id: BKADVADM, job: JADVZADM, time: "23:43:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:43:00", requires: [RECLIFE]}
-  - {id: BKRECDEF, job: JRECZDEF, time: "23:43:00", requires: [RECLIFE]}
+  - {id: BKRECDEF, job: JRECZDEF, time: "23:44:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

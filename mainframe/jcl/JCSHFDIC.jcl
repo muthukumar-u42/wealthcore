@@ -1,0 +1,10 @@
+//JCSHFDIC JOB (WCL),'SWEEP FDIC ALLOCATION',CLASS=A,MSGCLASS=X
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* JCSHFDIC - SWEEP BANK ALLOCATION (CSHB3400, CSH-BR-013): $246,000  *
+//*            PER BANK PER DEPOSITOR AND OWNERSHIP CATEGORY, EXCESS   *
+//*            TO THE OVERFLOW MMF. FULL SNAPSHOT -> BANKALOC(+1).     *
+//* SCHEDULE : CSH-EOD AFTER JCSHSWEP (SWEPT BALANCES)                 *
+//* RESTART  : FROM THE TOP. RC 4 UNKNOWN ACCOUNT, RC 8 CONTROL BREAK  *
+//*--------------------------------------------------------------------*
+//FDIC     EXEC PCSHFDIC

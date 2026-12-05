@@ -13,6 +13,15 @@ RATETIER:
     - {RT-TYPE: MI, RT-TIER-SEQ: 2, RT-FLOOR: 25000.00,  RT-RATE: 0.75,  RT-DESCRIPTION: "MARGIN DEBIT 25,000 - 99,999: BASE + 0.75"}
     - {RT-TYPE: MI, RT-TIER-SEQ: 3, RT-FLOOR: 100000.00, RT-RATE: 0.25,  RT-DESCRIPTION: "MARGIN DEBIT 100,000 - 499,999: BASE + 0.25"}
     - {RT-TYPE: MI, RT-TIER-SEQ: 4, RT-FLOOR: 500000.00, RT-RATE: -0.50, RT-DESCRIPTION: "MARGIN DEBIT >= 500,000: BASE - 0.50"}
+# CSH-BR-013 sweep program banks (filled in PB-SEQ order up to PB-CAP each; status A only).
+PGMBANK:
+  copybook: CSHCBANK
+  cluster: WCL.CSH.PGMBANK.KSDS
+  defaults: {PB-CAP: 246000.00, PB-STATUS: A}
+  records:
+    - {PB-SEQ: 1, PB-BANK-ID: BNKHUDSN, PB-NAME: "HUDSON VALLEY TRUST BANK (SYNTHETIC)"}
+    - {PB-SEQ: 2, PB-BANK-ID: BNKPRARI, PB-NAME: "PRAIRIE NATIONAL BANK (SYNTHETIC)"}
+    - {PB-SEQ: 3, PB-BANK-ID: BNKCOAST, PB-NAME: "COASTAL SAVINGS BANK (SYNTHETIC)", PB-STATUS: S}
 # Conversion accruals for 2026-03-01..15 (the local estate starts on 2026-03-16): balance x 15 days at the
 # tier rate, so March accrues a full month (CSH-EX-2: 60,000.00 x 16 days + 7,156.28 x 15 days).
 ACCRUAL:
