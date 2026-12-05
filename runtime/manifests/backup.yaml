@@ -11,6 +11,8 @@ backups:
   - {app: REF, abc: PRM, cluster: WCL.REF.PARAM.KSDS,    dd: PARAM,    hash: PM-VALUE}
   - {app: REF, abc: CAL, cluster: WCL.REF.CALENDAR.KSDS, dd: CALENDAR, hash: ""}
   - {app: REF, abc: BND, cluster: WCL.REF.BONDTERM.KSDS, dd: BONDTERM, hash: ""}
+  - {app: REF, abc: PRC, cluster: WCL.REF.PRICEDLY.KSDS, dd: PRICEDLY, hash: PR-PRICE}
+  - {app: REF, abc: CAC, cluster: WCL.REF.CACAL.KSDS,    dd: CACAL,    hash: CC-RATIO-NEW}
   - {app: CLI, abc: ACT, cluster: WCL.CLI.ACCOUNT.KSDS,  dd: ACCOUNT,  hash: AC-HH-AUM}
   - {app: TRD, abc: TRM, cluster: WCL.TRD.TRDMAST.KSDS,  dd: TRDMAST,  hash: TR-NET-AMOUNT}
   - {app: STL, abc: FAL, cluster: WCL.STL.FAILS.KSDS,    dd: FAILS,    hash: SF-QTY}

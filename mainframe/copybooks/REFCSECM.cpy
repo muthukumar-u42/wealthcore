@@ -42,4 +42,10 @@
            05  SM-EASY-TO-BORROW        PIC X(1).
            05  SM-FRACTIONAL-OK         PIC X(1).
            05  SM-MATURITY-DATE         PIC 9(8).
-           05  FILLER                   PIC X(992).
+      *    PRICE QUALITY (REFB2200 / REFB2300): OK, PR PENDING REVIEW,
+      *    ST STALE (>= 5 BD UNCHANGED), FV FAIR-VALUE REVIEW (>= 10)
+           05  SM-PRICE-STATUS          PIC X(2).
+           05  SM-STALE-DAYS            PIC 9(3).
+           05  SM-INACTIVE-DATE         PIC 9(8).
+           05  SM-LAST-MAINT-DATE       PIC 9(8).
+           05  FILLER                   PIC X(971).

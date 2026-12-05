@@ -67,6 +67,8 @@ def call(proc: str, args: dict) -> dict:
     spec = MANIFEST[proc]
     # the module owns one unit of work: nothing is visible unless it COMMITs
     os.environ.setdefault("GIXSQL_AUTOCOMMIT", "OFF")
+    # dynamic CALLs from an SP (e.g. REFSP015 -> REFU0150) resolve in bin/
+    os.environ.setdefault("COB_LIBRARY_PATH", str(ROOT / "bin"))
     libcob = ctypes.CDLL("libcob.so.4", mode=ctypes.RTLD_GLOBAL)
     libcob.cob_init(0, None)
     mod = ctypes.CDLL(str(ROOT / "bin" / f"{spec['module']}.so"), mode=ctypes.RTLD_GLOBAL)

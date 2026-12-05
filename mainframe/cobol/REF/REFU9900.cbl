@@ -14,6 +14,8 @@
       * PRM WCL.REF.PARAM.KSDS      PM-VALUE                           *
       * CAL WCL.REF.CALENDAR.KSDS   (COUNT ONLY)                       *
       * BND WCL.REF.BONDTERM.KSDS   (COUNT ONLY)                       *
+      * PRC WCL.REF.PRICEDLY.KSDS   PR-PRICE                           *
+      * CAC WCL.REF.CACAL.KSDS      CC-RATIO-NEW                       *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -40,6 +42,16 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SBND-KEY FILE STATUS IS WS-FS-S.
            SELECT BBND-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SPRC-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SPRC-KEY FILE STATUS IS WS-FS-S.
+           SELECT BPRC-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SCAC-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SCAC-KEY FILE STATUS IS WS-FS-S.
+           SELECT BCAC-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -74,6 +86,18 @@
            05  FILLER                   PIC X(188).
        FD  BBND-FILE RECORDING MODE F.
        01  BBND-REC                      PIC X(200).
+       FD  SPRC-FILE.
+       01  SPRC-REC.
+           05  SPRC-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
+       FD  BPRC-FILE RECORDING MODE F.
+       01  BPRC-REC                      PIC X(200).
+       FD  SCAC-FILE.
+       01  SCAC-REC.
+           05  SCAC-KEY                  PIC X(24).
+           05  FILLER                   PIC X(126).
+       FD  BCAC-FILE RECORDING MODE F.
+       01  BCAC-REC                      PIC X(150).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -102,6 +126,8 @@
        COPY REFCPARM.
        COPY REFCCAL.
        COPY REFCBOND.
+       COPY REFCPRIC.
+       COPY REFCCACL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -120,6 +146,10 @@
                    PERFORM 1CAL-COUNT
                WHEN 'BND'
                    PERFORM 1BND-COUNT
+               WHEN 'PRC'
+                   PERFORM 1PRC-COUNT
+               WHEN 'CAC'
+                   PERFORM 1CAC-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -254,6 +284,70 @@
                END-IF
            END-PERFORM
            CLOSE SBND-FILE BBND-FILE.
+      *----------------------------------------------------------------*
+       1PRC-COUNT.
+           MOVE 'WCL.REF.PRICEDLY.KSDS' TO WS-CLUSTER
+           MOVE 'PR-PRICE' TO WS-HASH-NAME
+           OPEN INPUT SPRC-FILE BPRC-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SPRC-FILE NEXT RECORD INTO REF-PRICE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD PR-PRICE TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BPRC-FILE INTO REF-PRICE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD PR-PRICE TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SPRC-FILE BPRC-FILE.
+      *----------------------------------------------------------------*
+       1CAC-COUNT.
+           MOVE 'WCL.REF.CACAL.KSDS' TO WS-CLUSTER
+           MOVE 'CC-RATIO-NEW' TO WS-HASH-NAME
+           OPEN INPUT SCAC-FILE BCAC-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SCAC-FILE NEXT RECORD INTO REF-CACAL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD CC-RATIO-NEW TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BCAC-FILE INTO REF-CACAL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD CC-RATIO-NEW TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SCAC-FILE BCAC-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

@@ -190,6 +190,20 @@ def assert_all(work: Path) -> Checker:
     c.same("REC-EX-1", "GT-002 DVP pass 1 exact groups", "1", m.group(1) if m else None)
     c.same("REC-EX-1", "TRDSTRT breaks over 16 days", "0",
            str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-RECON-ID"].strip() == "TRDSTRT")))
+    # GS-05 / REF-EX-5: TOLX class-3 equity 50.00 -> 58.10 (+16.2%) on 03-17 -> PENDING-REVIEW (JREFPRCL)
+    sec = {r["SM-SECURITY-ID"].strip(): r for r in flat_cluster(ROOT, work, "WCL.REF.SECMAST.KSDS")}
+    prc = {(r["PR-SECURITY-ID"].strip(), str(int(r["PR-PRICE-DATE"]))): r
+           for r in flat_cluster(ROOT, work, "WCL.REF.PRICEDLY.KSDS")}
+    tp = prc.get(("TOLX", "20260317"), {})
+    c.same("GS-05", "TOLX 03-17 price status", "PR", (tp.get("PR-STATUS") or "").strip())
+    c.eq("GS-05", "TOLX day-over-day change %", "16.2000", tp.get("PR-CHANGE-PCT"), 4)
+    c.eq("GS-05", "valuation keeps the prior price", "50.00", sec.get("TOLX", {}).get("SM-LAST-PRICE"))
+    # REF-BR-001/002: the 03-17 vendor refresh re-sends the golden CUSIPs; all must pass the check digit
+    for sid, cus in g["CUSIP"].items():
+        s_ = sec.get(sid, {})
+        c.same("REF-BR-001", f"{sid} CUSIP {cus} accepted by REFB1100", "20260317|" + cus,
+               f"{int(s_.get('SM-LAST-MAINT-DATE') or 0)}|{(s_.get('SM-CUSIP') or '').strip()}")
+    c.same("REF-BR-001", "bad check digit 99Z9NW107 rejected", "absent", "present" if "NWVA" in sec else "absent")
     # GS-24 / CSH-EX-2: March sweep interest AC00004417 (JCSHACCR CSHB3200, Act/365, 6 dp, non-blended tier)
     # 60,000.00 x 16 days (03-01..03-16, 15 conversion days + 03-16) + 7,156.28 x 15 days after GT-001 settles.
     # The rounded amount is credited by JCSHMINT on 2026-04-01 (tests/apps/csh/test_cshint.py runs that day).

@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 82,
+  "PASS": 90,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -430,6 +430,62 @@
    "field": "TRDSTRT breaks over 16 days",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-05",
+   "field": "TOLX 03-17 price status",
+   "expected": "PR",
+   "actual": "PR",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-05",
+   "field": "TOLX day-over-day change %",
+   "expected": "16.2000",
+   "actual": "16.2000",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-05",
+   "field": "valuation keeps the prior price",
+   "expected": "50.00",
+   "actual": "50.000000",
+   "status": "PASS"
+  },
+  {
+   "id": "REF-BR-001",
+   "field": "TFAC CUSIP 99Z1TF107 accepted by REFB1100",
+   "expected": "20260317|99Z1TF107",
+   "actual": "20260317|99Z1TF107",
+   "status": "PASS"
+  },
+  {
+   "id": "REF-BR-001",
+   "field": "BLPK CUSIP 99Z2BL101 accepted by REFB1100",
+   "expected": "20260317|99Z2BL101",
+   "actual": "20260317|99Z2BL101",
+   "status": "PASS"
+  },
+  {
+   "id": "REF-BR-001",
+   "field": "NWND31 CUSIP 99Z3NWAA0 accepted by REFB1100",
+   "expected": "20260317|99Z3NWAA0",
+   "actual": "20260317|99Z3NWAA0",
+   "status": "PASS"
+  },
+  {
+   "id": "REF-BR-001",
+   "field": "QRVX CUSIP 99Z4QR108 accepted by REFB1100",
+   "expected": "20260317|99Z4QR108",
+   "actual": "20260317|99Z4QR108",
+   "status": "PASS"
+  },
+  {
+   "id": "REF-BR-001",
+   "field": "bad check digit 99Z9NW107 rejected",
+   "expected": "absent",
+   "actual": "absent",
    "status": "PASS"
   },
   {

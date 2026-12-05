@@ -23,6 +23,10 @@ jobs:
   - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXLP, FEEDISC, GLXSTL1]}
   - {id: GLXTRD,   job: JGLXPOST, time: "17:30:00", requires: [TRDCONF], symbols: {APP: TRD}}
   - {id: GLXFEE,   job: JGLXPOST, time: "17:35:00", requires: [GLXTRD, FEEDISC], symbols: {APP: FEE}}
+  # ---- REF reference data: corporate-action calendar, vendor security master, EOD prices
+  - {id: REFCACL,  job: JREFCACL, time: "16:00:00"}
+  - {id: REFSECL,  job: JREFSECL, time: "17:20:00", when: {file: secmast.yaml}}
+  - {id: REFPRCL,  job: JREFPRCL, time: "17:50:00", when: {file: prices.yaml}, requires: [REFSECL, REFCACL]}
   # ---- STL-EOD 18:00 ET
   - {id: STLINST,  job: JSTLINST, time: "18:00:00", requires: [GLXFEE]}
   - {id: STLFAIL,  job: JSTLFAIL, time: "18:10:00", requires: [STLINST]}
@@ -52,24 +56,26 @@ jobs:
   - {id: BKREFPRM, job: JREFZPRM, time: "23:30:00", requires: [RECLIFE]}
   - {id: BKREFCAL, job: JREFZCAL, time: "23:31:00", requires: [RECLIFE]}
   - {id: BKREFBND, job: JREFZBND, time: "23:31:00", requires: [RECLIFE]}
-  - {id: BKCLIACT, job: JCLIZACT, time: "23:32:00", requires: [RECLIFE]}
-  - {id: BKTRDTRM, job: JTRDZTRM, time: "23:32:00", requires: [RECLIFE]}
-  - {id: BKSTLFAL, job: JSTLZFAL, time: "23:33:00", requires: [RECLIFE]}
-  - {id: BKSTLCNS, job: JSTLZCNS, time: "23:33:00", requires: [RECLIFE]}
-  - {id: BKPOSLOT, job: JPOSZLOT, time: "23:34:00", requires: [RECLIFE]}
-  - {id: BKPOSPSM, job: JPOSZPSM, time: "23:34:00", requires: [RECLIFE]}
-  - {id: BKPOSRLF, job: JPOSZRLF, time: "23:35:00", requires: [RECLIFE]}
-  - {id: BKCSHBAL, job: JCSHZBAL, time: "23:35:00", requires: [RECLIFE]}
-  - {id: BKCSHACR, job: JCSHZACR, time: "23:36:00", requires: [RECLIFE]}
-  - {id: BKCSHRTT, job: JCSHZRTT, time: "23:36:00", requires: [RECLIFE]}
-  - {id: BKCUSLOC, job: JCUSZLOC, time: "23:37:00", requires: [RECLIFE]}
-  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:37:00", requires: [RECLIFE]}
-  - {id: BKGLXPST, job: JGLXZPST, time: "23:38:00", requires: [RECLIFE]}
-  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:38:00", requires: [RECLIFE]}
-  - {id: BKFEESCH, job: JFEEZSCH, time: "23:39:00", requires: [RECLIFE]}
-  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:39:00", requires: [RECLIFE]}
-  - {id: BKADVPRD, job: JADVZPRD, time: "23:40:00", requires: [RECLIFE]}
-  - {id: BKADVADM, job: JADVZADM, time: "23:40:00", requires: [RECLIFE]}
-  - {id: BKRECBRK, job: JRECZBRK, time: "23:41:00", requires: [RECLIFE]}
-  - {id: BKRECDEF, job: JRECZDEF, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKREFPRC, job: JREFZPRC, time: "23:32:00", requires: [RECLIFE]}
+  - {id: BKREFCAC, job: JREFZCAC, time: "23:32:00", requires: [RECLIFE]}
+  - {id: BKCLIACT, job: JCLIZACT, time: "23:33:00", requires: [RECLIFE]}
+  - {id: BKTRDTRM, job: JTRDZTRM, time: "23:33:00", requires: [RECLIFE]}
+  - {id: BKSTLFAL, job: JSTLZFAL, time: "23:34:00", requires: [RECLIFE]}
+  - {id: BKSTLCNS, job: JSTLZCNS, time: "23:34:00", requires: [RECLIFE]}
+  - {id: BKPOSLOT, job: JPOSZLOT, time: "23:35:00", requires: [RECLIFE]}
+  - {id: BKPOSPSM, job: JPOSZPSM, time: "23:35:00", requires: [RECLIFE]}
+  - {id: BKPOSRLF, job: JPOSZRLF, time: "23:36:00", requires: [RECLIFE]}
+  - {id: BKCSHBAL, job: JCSHZBAL, time: "23:36:00", requires: [RECLIFE]}
+  - {id: BKCSHACR, job: JCSHZACR, time: "23:37:00", requires: [RECLIFE]}
+  - {id: BKCSHRTT, job: JCSHZRTT, time: "23:37:00", requires: [RECLIFE]}
+  - {id: BKCUSLOC, job: JCUSZLOC, time: "23:38:00", requires: [RECLIFE]}
+  - {id: BKGLXBAL, job: JGLXZBAL, time: "23:38:00", requires: [RECLIFE]}
+  - {id: BKGLXPST, job: JGLXZPST, time: "23:39:00", requires: [RECLIFE]}
+  - {id: BKGLXCOA, job: JGLXZCOA, time: "23:39:00", requires: [RECLIFE]}
+  - {id: BKFEESCH, job: JFEEZSCH, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:40:00", requires: [RECLIFE]}
+  - {id: BKADVPRD, job: JADVZPRD, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKADVADM, job: JADVZADM, time: "23:41:00", requires: [RECLIFE]}
+  - {id: BKRECBRK, job: JRECZBRK, time: "23:42:00", requires: [RECLIFE]}
+  - {id: BKRECDEF, job: JRECZDEF, time: "23:42:00", requires: [RECLIFE]}
   # END GENERATED BACKUP-DAILY

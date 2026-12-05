@@ -33,6 +33,7 @@
     <module>shared-libraries/wc-sp-client</module>
     <module>stored-procedure-wrappers/wc-sp-ord</module>
     <module>stored-procedure-wrappers/wc-sp-csh</module>
+    <module>stored-procedure-wrappers/wc-sp-ref</module>
   </modules>
 
   <dependencyManagement>

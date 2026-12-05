@@ -13,7 +13,12 @@ MAP = {
     "REFSEC": ("wcl_ref.ref_security", {"security_id": "SM-SECURITY-ID", "cusip": "SM-CUSIP", "isin": "SM-ISIN",
                                         "symbol": "SM-SYMBOL", "description": "SM-DESCRIPTION",
                                         "asset_class": "SM-ASSET-CLASS", "exchange_mic": "SM-EXCHANGE-MIC",
-                                        "status": "SM-STATUS", "price_mult": "SM-PRICE-MULT"}),
+                                        "status": "SM-STATUS", "price_mult": "SM-PRICE-MULT",
+                                        "sub_type": "SM-SUB-TYPE", "issuer_id": "SM-ISSUER-ID",
+                                        "country": "SM-COUNTRY", "currency": "SM-CURRENCY",
+                                        "lot_size": "SM-LOT-SIZE", "risk_class": "SM-RISK-CLASS",
+                                        "marginable_flag": "SM-MARGINABLE", "dtc_eligible": "SM-DTC-ELIGIBLE",
+                                        "restricted_flag": "SM-RESTRICTED"}),
     "CLIACCT": ("wcl_cli.cli_account", {"account_no": "AC-ACCOUNT-NO", "client_id": "AC-CLIENT-ID",
                                         "acct_type": "AC-ACCT-TYPE", "status": "AC-STATUS",
                                         "lot_method": "AC-LOT-METHOD", "primary_advisor_id": "AC-PRIMARY-ADV",
@@ -44,7 +49,10 @@ def main():
             if sec == "CLIACCT":
                 rec.setdefault("AC-STATUS", "OPEN")
             vals = [lit(rec.get(f)) for f in cols.values()]
-            out.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join(vals)}) ON CONFLICT DO NOTHING;")
+            # the YAML seed is authoritative: re-running setup.sh refreshes the seeded rows
+            upd = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols)
+            out.append(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join(vals)}) "
+                       f"ON CONFLICT ON CONSTRAINT {table.split('.')[1]}_pk DO UPDATE SET {upd};")
     p = ROOT / "database/postgres/seed/01_golden.sql"
     p.write_text("\n".join(out) + "\n")
     print(f"{len(out) - 3} rows -> {p}")

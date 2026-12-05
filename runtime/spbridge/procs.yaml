@@ -94,3 +94,34 @@ CSHSP002:
     - {name: p_block_reason, type: "char(40)",  mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP011:
+  schema: wcl_ref
+  module: REFSP011
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_key_type,    type: "char(1)",    mode: in}
+    - {name: p_key_value,   type: "char(12)",   mode: in}
+    - {name: p_security_id, type: "char(12)",   mode: out}
+    - {name: p_cusip,       type: "char(9)",    mode: out}
+    - {name: p_isin,        type: "char(12)",   mode: out}
+    - {name: p_symbol,      type: "char(10)",   mode: out}
+    - {name: p_description, type: "char(60)",   mode: out}
+    - {name: p_asset_class, type: "char(2)",    mode: out}
+    - {name: p_status,      type: "char(8)",    mode: out}
+    - {name: p_risk_class,  type: "num(1,0)",   mode: out}
+    - {name: p_marginable,  type: "char(1)",    mode: out}
+    - {name: p_tradable,    type: "char(1)",    mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP015:
+  schema: wcl_ref
+  module: REFSP015
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_cusip_in,    type: "char(9)",    mode: in}
+    - {name: p_check_digit, type: "char(1)",    mode: out}
+    - {name: p_valid,       type: "char(1)",    mode: out}
+    - {name: p_cusip,       type: "char(9)",    mode: out}
+    - {name: p_isin,        type: "char(12)",   mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}

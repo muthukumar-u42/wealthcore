@@ -1,0 +1,74 @@
+/* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0 - synthetic data */
+package com.terrafortuna.wealthcore.spref;
+
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import com.terrafortuna.wealthcore.common.SpResultCode;
+import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CusipCheck;
+import com.terrafortuna.wealthcore.spclient.RefSpClient;
+import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
+import com.terrafortuna.wealthcore.spclient.SecurityInfo;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(RefController.class)
+class RefControllerTest {
+    @Autowired
+    MockMvc mvc;
+    @MockBean
+    RefSpClient sp;
+
+    @Test
+    void symbolLookupReturnsTradableSecurity() throws Exception {
+        when(sp.lookup(anyString(), eq(KeyType.SYMBOL), eq("TFAC"))).thenReturn(new SecurityInfo("TFAC",
+                "99Z1TF107", "US99Z1TF1078", "TFAC", "TERRAFORTUNA ACME CORP COM (SYNTHETIC)", "EQ", "ACTIVE", 3,
+                true, true, new SpResultCode("0000", "SECURITY TFAC ACTIVE")));
+        mvc.perform(get("/api/ref/securities/TFAC").param("by", "symbol"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cusip").value("99Z1TF107"))
+                .andExpect(jsonPath("$.tradable").value(true))
+                .andExpect(jsonPath("$.riskClass").value(3));
+    }
+
+    @Test
+    void unknownSecurityIs404() throws Exception {
+        when(sp.lookup(anyString(), eq(KeyType.SECURITY_ID), eq("NOPE"))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1404", "SECURITY NOPE NOT FOUND")));
+        mvc.perform(get("/api/ref/securities/NOPE")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.resultCode").value("1404"));
+    }
+
+    @Test
+    void badLookupKeyIs400() throws Exception {
+        mvc.perform(get("/api/ref/securities/TFAC").param("by", "isin")).andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void cusipMismatchIs422WithExpectedDigit() throws Exception {
+        when(sp.validateCusip(anyString(), eq("99Z9NW107"))).thenReturn(new CusipCheck("99Z9NW107", "9", false,
+                "99Z9NW109", "US99Z9NW1091",
+                new SpResultCode("1001", "REF-BR-001 CHECK DIGIT MISMATCH: EXPECTED 9")));
+        mvc.perform(get("/api/ref/cusip/99Z9NW107/validation"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.checkDigit").value("9"))
+                .andExpect(jsonPath("$.valid").value(false));
+    }
+
+    @Test
+    void validCusipIs200WithIsin() throws Exception {
+        when(sp.validateCusip(anyString(), eq("99Z1TF107"))).thenReturn(new CusipCheck("99Z1TF107", "7", true,
+                "99Z1TF107", "US99Z1TF1078", new SpResultCode("0000", "CUSIP 99Z1TF107 VALID")));
+        mvc.perform(get("/api/ref/cusip/99Z1TF107/validation"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.isin").value("US99Z1TF1078"));
+    }
+}

@@ -8,6 +8,8 @@ clusters:
   - {name: WCL.REF.SECMAST.KSDS,   copybook: REFCSECM, key: SM-SECURITY-ID, app: REF}
   - {name: WCL.REF.BONDTERM.KSDS,  copybook: REFCBOND, key: BT-SECURITY-ID, app: REF}
   - {name: WCL.REF.PARAM.KSDS,     copybook: REFCPARM, key: PM-KEY,         app: REF}
+  - {name: WCL.REF.PRICEDLY.KSDS,  copybook: REFCPRIC, key: PR-KEY,         app: REF}
+  - {name: WCL.REF.CACAL.KSDS,     copybook: REFCCACL, key: CC-KEY,         app: REF}
   - {name: WCL.CLI.ACCOUNT.KSDS,   copybook: CLICACCT, key: AC-ACCOUNT-NO,  app: CLI}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
   - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
@@ -37,6 +39,7 @@ clusters:
 sequential:
   - {name: WCL.REF.BUSDT,     lrecl: 80,  app: REF}
   - {name: WCL.TRD.AUDHIST,   lrecl: 150, app: TRD}
+  - {name: WCL.REF.PRCEXCP,   lrecl: 150, app: REF}
 gdg:
   # inbound landed files
   - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
@@ -44,6 +47,13 @@ gdg:
   - {base: WCL.TRD.IN.CXLREQ,          limit: 10, lrecl: 200}
   - {base: WCL.STL.IN.BUYIN,           limit: 10, lrecl: 150}
   - {base: WCL.FEE.IN.WAIVER,          limit: 10, lrecl: 150}
+  - {base: WCL.REF.IN.SECMAST,         limit: 10, lrecl: 800}
+  - {base: WCL.REF.IN.PRICES,          limit: 10, lrecl: 200}
+  - {base: WCL.REF.IN.CORPACT,         limit: 10, lrecl: 150}
+  - {base: WCL.REF.JREFSECL.SECDELTA,  limit: 10, lrecl: 800}
+  - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
+  - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
+  - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}
   # stage outputs
   - {base: WCL.ORD.JORDCAPT.ORDOUT,    limit: 10, lrecl: 3000}
   - {base: WCL.ORD.JORDCAPT.ROUTED,    limit: 10, lrecl: 3000}
@@ -114,6 +124,14 @@ gdg:
   - {base: WCL.REF.JREFZBND.BONDTERM.WKY,         limit: 8 , lrecl: 200}
   - {base: WCL.REF.JREFZBND.BONDTERM.MTH,         limit: 13, lrecl: 200}
   - {base: WCL.REF.JREFZBND.BONDTERM.YRL,         limit: 7 , lrecl: 200}
+  - {base: WCL.REF.JREFZPRC.PRICEDLY.DLY,         limit: 10, lrecl: 200}
+  - {base: WCL.REF.JREFZPRC.PRICEDLY.WKY,         limit: 8 , lrecl: 200}
+  - {base: WCL.REF.JREFZPRC.PRICEDLY.MTH,         limit: 13, lrecl: 200}
+  - {base: WCL.REF.JREFZPRC.PRICEDLY.YRL,         limit: 7 , lrecl: 200}
+  - {base: WCL.REF.JREFZCAC.CACAL.DLY,            limit: 10, lrecl: 150}
+  - {base: WCL.REF.JREFZCAC.CACAL.WKY,            limit: 8 , lrecl: 150}
+  - {base: WCL.REF.JREFZCAC.CACAL.MTH,            limit: 13, lrecl: 150}
+  - {base: WCL.REF.JREFZCAC.CACAL.YRL,            limit: 7 , lrecl: 150}
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.DLY,          limit: 10, lrecl: 600}
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.WKY,          limit: 8 , lrecl: 600}
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.MTH,          limit: 13, lrecl: 600}

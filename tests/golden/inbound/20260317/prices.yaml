@@ -1,0 +1,14 @@
+# Golden EOD prices 2026-03-17 (landed by WCLAND into WCL.REF.IN.PRICES). All data synthetic.
+# GS-05 / REF-EX-5: TOLX (risk class 3 equity) approved close 50.00, official close today 58.10
+# -> +16.2000% beyond the 15% limit: PENDING-REVIEW, valuation keeps 50.00. The consolidated
+# last (58.05) is within 1% of the close, so no cross-source exception. Golden trading
+# securities are not quoted here; they are carried forward at their REF last price.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+file_id: PRICEIN
+copybook: REFCPRIN
+record_type: {field: PI-REC-TYPE, value: PI}
+hash_field: PI-PRICE
+key_field: PI-SECURITY-ID
+records:
+  - {PI-SECURITY-ID: TOLX, PI-SOURCE: XCLS, PI-PRICE-DATE: 20260317, PI-PRICE: 58.10, PI-VOLUME: 1200000}
+  - {PI-SECURITY-ID: TOLX, PI-SOURCE: CONS, PI-PRICE-DATE: 20260317, PI-PRICE: 58.05, PI-VOLUME: 1200000}

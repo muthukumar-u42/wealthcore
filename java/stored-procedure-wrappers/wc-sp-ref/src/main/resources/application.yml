@@ -1,0 +1,19 @@
+# wc-sp-ref - local profile: PostgreSQL 16 substitute for DB2 (database/postgres/setup.sh).
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0
+server:
+  port: ${WC_SP_REF_PORT:8083}
+spring:
+  application:
+    name: wc-sp-ref
+  datasource:
+    url: ${WC_PG_URL:jdbc:postgresql://localhost:5433/wealthcore}
+    username: ${WC_PG_USER:wcl}
+    password: ${WC_PG_PASSWORD:wcl}
+wc:
+  sp:
+    ref-schema: ${WC_REF_SCHEMA:wcl_ref}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -9,6 +9,7 @@ dependency order; a job whose predecessor failed is held (not run) and the
 stream reports it, as CA-7 would leave it in the request queue.
 """
 from __future__ import annotations
+import os
 from pathlib import Path
 import yaml
 
@@ -24,7 +25,9 @@ def _applies(job: dict, bdate: str, busdt_flags: dict, root: Path | None = None)
     if isinstance(when, dict) and "dates" in when:
         return bdate in [str(d) for d in when["dates"]]
     if isinstance(when, dict) and "file" in when:
-        inbox = busdt_flags.get("inbox") or (root / "tests/golden/inbound" / bdate if root else None)
+        # same inbox root as wcrun's &INBOX symbol (WC_INBOX_ROOT overrides the golden feeds)
+        inbox_root = os.environ.get("WC_INBOX_ROOT") or (str(root / "tests/golden/inbound") if root else None)
+        inbox = busdt_flags.get("inbox") or (Path(inbox_root) / bdate if inbox_root else None)
         return bool(inbox) and (Path(inbox) / when["file"]).exists()
     return False
 
