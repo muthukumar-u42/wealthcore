@@ -26,6 +26,8 @@
        01  WS-OLD-DATE                  PIC 9(8) VALUE 0.
        01  WS-NEW-DATE                  PIC 9(8) VALUE 0.
        01  WS-PRIOR-MM                  PIC 9(2).
+       01  WS-EPOCH-X                   PIC X(20).
+       01  WS-EPOCH                     PIC 9(8).
        COPY WCBUSDT.
        COPY WCCALLNK.
        PROCEDURE DIVISION.
@@ -110,16 +112,37 @@
            ELSE
                MOVE 'N' TO BD-FIRST-BD-MONTH-FLAG
            END-IF
-      *    CYCLE DAY = BUSINESS DAYS SINCE 2026-01-01 (BACKUP ROTATION)
+      *> RULE BO-BK-04 CYCLE DAY = BUSINESS DAY NUMBER SINCE THE ESTATE
+      *> EPOCH (2026-01-02 = DAY 1; WC_BK_EPOCH OVERRIDES IT FOR TESTS,
+      *> E.G. GS-33 USES 20260302). WEEK CYCLE 1-5, MONTH CYCLE = WEEKLY
+      *> CYCLE 1-4 WITHIN THE MONTHLY CYCLE, YEAR CYCLE = MONTHLY CYCLE
+      *> 1-13 WITHIN THE YEARLY CYCLE (C-07). COUNTERS RUN ACROSS
+      *> CALENDAR MONTHS AND YEARS.
+           MOVE SPACES TO WS-EPOCH-X
+           ACCEPT WS-EPOCH-X FROM ENVIRONMENT 'WC_BK_EPOCH'
+           IF WS-EPOCH-X(1:8) IS NUMERIC
+               MOVE WS-EPOCH-X(1:8) TO WS-EPOCH
+           ELSE
+               MOVE 20260102 TO WS-EPOCH
+           END-IF
            MOVE 'CNT ' TO CL-FUNCTION
-           MOVE 20260101 TO CL-DATE-IN
+           MOVE WS-EPOCH TO CL-DATE-IN
            MOVE WS-NEW-DATE TO CL-DATE-IN-2
            CALL 'REFU0010' USING WC-CAL-PARMS
-           COMPUTE BD-CYCLE-DAY = CL-COUNT-OUT + 1
-           COMPUTE BD-WEEK-CYCLE =
-               FUNCTION MOD(BD-CYCLE-DAY - 1, 5) + 1
-           MOVE BD-CURR-DATE(5:2) TO BD-MONTH-CYCLE
-           MOVE BD-CURR-DATE(3:2) TO BD-YEAR-CYCLE
+           IF WS-NEW-DATE < WS-EPOCH
+               MOVE 0 TO BD-CYCLE-DAY BD-WEEK-CYCLE BD-MONTH-CYCLE
+                         BD-YEAR-CYCLE
+           ELSE
+               COMPUTE BD-CYCLE-DAY = CL-COUNT-OUT + 1
+               COMPUTE BD-WEEK-CYCLE =
+                   FUNCTION MOD(BD-CYCLE-DAY - 1, 5) + 1
+               COMPUTE BD-MONTH-CYCLE =
+                   FUNCTION MOD(FUNCTION INTEGER-PART(
+                       (BD-CYCLE-DAY - 1) / 5), 4) + 1
+               COMPUTE BD-YEAR-CYCLE =
+                   FUNCTION MOD(FUNCTION INTEGER-PART(
+                       (BD-CYCLE-DAY - 1) / 20), 13) + 1
+           END-IF
            IF BD-EARLY-CLOSE
                MOVE 1300 TO BD-EOD-CUTOFF-HHMM
            ELSE

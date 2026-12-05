@@ -30,6 +30,7 @@ clusters:
   - {name: WCL.REC.BREAK.KSDS,     copybook: RECCBRK,  key: BK-BREAK-ID,    app: REC}
   - {name: WCL.REC.DEFN.KSDS,      copybook: RECCDEFN, key: RD-RECON-ID,    app: REC}
   - {name: WCL.WC.RUNCTL.KSDS,     copybook: WCRUNCTL, key: RC-RUN-ID,      app: WC}
+  - {name: WCL.WC.BKCTL.KSDS,      copybook: WCBKCTL,  key: BC-KEY,         app: WC}
   - {name: WCL.WC.SEQCTL.KSDS,     copybook: WCSEQCTL, key: SQ-KEY,         app: WC}
 sequential:
   - {name: WCL.REF.BUSDT,     lrecl: 80,  app: REF}
@@ -87,3 +88,96 @@ gdg:
   # backups (07 §5: daily 10, weekly 4, monthly 1)
   - {base: WCL.BKP.DAILY.TRDMAST,      limit: 10, lrecl: 3000}
   - {base: WCL.BKP.DAILY.LOTMAST,      limit: 10, lrecl: 250}
+  # BEGIN GENERATED BACKUP GDGS (gen_backup.py)
+  - {base: WCL.REF.REJECTS,                 limit: 10, lrecl: 400}
+  - {base: WCL.CLI.REJECTS,                 limit: 10, lrecl: 400}
+  - {base: WCL.CUS.REJECTS,                 limit: 10, lrecl: 400}
+  - {base: WCL.REF.JREFZSEC.SECMAST.DLY,          limit: 10, lrecl: 1200}
+  - {base: WCL.REF.JREFZSEC.SECMAST.WKY,          limit: 8 , lrecl: 1200}
+  - {base: WCL.REF.JREFZSEC.SECMAST.MTH,          limit: 13, lrecl: 1200}
+  - {base: WCL.REF.JREFZSEC.SECMAST.YRL,          limit: 7 , lrecl: 1200}
+  - {base: WCL.REF.JREFZPRM.PARAM.DLY,            limit: 10, lrecl: 120}
+  - {base: WCL.REF.JREFZPRM.PARAM.WKY,            limit: 8 , lrecl: 120}
+  - {base: WCL.REF.JREFZPRM.PARAM.MTH,            limit: 13, lrecl: 120}
+  - {base: WCL.REF.JREFZPRM.PARAM.YRL,            limit: 7 , lrecl: 120}
+  - {base: WCL.REF.JREFZCAL.CALENDAR.DLY,         limit: 10, lrecl: 80}
+  - {base: WCL.REF.JREFZCAL.CALENDAR.WKY,         limit: 8 , lrecl: 80}
+  - {base: WCL.REF.JREFZCAL.CALENDAR.MTH,         limit: 13, lrecl: 80}
+  - {base: WCL.REF.JREFZCAL.CALENDAR.YRL,         limit: 7 , lrecl: 80}
+  - {base: WCL.REF.JREFZBND.BONDTERM.DLY,         limit: 10, lrecl: 200}
+  - {base: WCL.REF.JREFZBND.BONDTERM.WKY,         limit: 8 , lrecl: 200}
+  - {base: WCL.REF.JREFZBND.BONDTERM.MTH,         limit: 13, lrecl: 200}
+  - {base: WCL.REF.JREFZBND.BONDTERM.YRL,         limit: 7 , lrecl: 200}
+  - {base: WCL.CLI.JCLIZACT.ACCOUNT.DLY,          limit: 10, lrecl: 600}
+  - {base: WCL.CLI.JCLIZACT.ACCOUNT.WKY,          limit: 8 , lrecl: 600}
+  - {base: WCL.CLI.JCLIZACT.ACCOUNT.MTH,          limit: 13, lrecl: 600}
+  - {base: WCL.CLI.JCLIZACT.ACCOUNT.YRL,          limit: 7 , lrecl: 600}
+  - {base: WCL.TRD.JTRDZTRM.TRDMAST.DLY,          limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDZTRM.TRDMAST.WKY,          limit: 8 , lrecl: 3000}
+  - {base: WCL.TRD.JTRDZTRM.TRDMAST.MTH,          limit: 13, lrecl: 3000}
+  - {base: WCL.TRD.JTRDZTRM.TRDMAST.YRL,          limit: 7 , lrecl: 3000}
+  - {base: WCL.STL.JSTLZFAL.FAILS.DLY,            limit: 10, lrecl: 200}
+  - {base: WCL.STL.JSTLZFAL.FAILS.WKY,            limit: 8 , lrecl: 200}
+  - {base: WCL.STL.JSTLZFAL.FAILS.MTH,            limit: 13, lrecl: 200}
+  - {base: WCL.STL.JSTLZFAL.FAILS.YRL,            limit: 7 , lrecl: 200}
+  - {base: WCL.STL.JSTLZCNS.CNSPROJ.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.STL.JSTLZCNS.CNSPROJ.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.STL.JSTLZCNS.CNSPROJ.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.STL.JSTLZCNS.CNSPROJ.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.POS.JPOSZLOT.LOTMAST.DLY,          limit: 10, lrecl: 250}
+  - {base: WCL.POS.JPOSZLOT.LOTMAST.WKY,          limit: 8 , lrecl: 250}
+  - {base: WCL.POS.JPOSZLOT.LOTMAST.MTH,          limit: 13, lrecl: 250}
+  - {base: WCL.POS.JPOSZLOT.LOTMAST.YRL,          limit: 7 , lrecl: 250}
+  - {base: WCL.POS.JPOSZPSM.POSMAST.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.POS.JPOSZPSM.POSMAST.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.POS.JPOSZPSM.POSMAST.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.POS.JPOSZPSM.POSMAST.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.POS.JPOSZRLF.RELIEF.DLY,           limit: 10, lrecl: 200}
+  - {base: WCL.POS.JPOSZRLF.RELIEF.WKY,           limit: 8 , lrecl: 200}
+  - {base: WCL.POS.JPOSZRLF.RELIEF.MTH,           limit: 13, lrecl: 200}
+  - {base: WCL.POS.JPOSZRLF.RELIEF.YRL,           limit: 7 , lrecl: 200}
+  - {base: WCL.CSH.JCSHZBAL.BALANCE.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHZBAL.BALANCE.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.CSH.JCSHZBAL.BALANCE.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.CSH.JCSHZBAL.BALANCE.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.CUS.JCUSZLOC.LOCATION.DLY,         limit: 10, lrecl: 120}
+  - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
+  - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}
+  - {base: WCL.CUS.JCUSZLOC.LOCATION.YRL,         limit: 7 , lrecl: 120}
+  - {base: WCL.GLX.JGLXZBAL.BALANCE.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.GLX.JGLXZBAL.BALANCE.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.GLX.JGLXZBAL.BALANCE.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.GLX.JGLXZBAL.BALANCE.YRL,          limit: 7 , lrecl: 150}
+  - {base: WCL.GLX.JGLXZPST.POSTED.DLY,           limit: 10, lrecl: 80}
+  - {base: WCL.GLX.JGLXZPST.POSTED.WKY,           limit: 8 , lrecl: 80}
+  - {base: WCL.GLX.JGLXZPST.POSTED.MTH,           limit: 13, lrecl: 80}
+  - {base: WCL.GLX.JGLXZPST.POSTED.YRL,           limit: 7 , lrecl: 80}
+  - {base: WCL.GLX.JGLXZCOA.COA.DLY,              limit: 10, lrecl: 150}
+  - {base: WCL.GLX.JGLXZCOA.COA.WKY,              limit: 8 , lrecl: 150}
+  - {base: WCL.GLX.JGLXZCOA.COA.MTH,              limit: 13, lrecl: 150}
+  - {base: WCL.GLX.JGLXZCOA.COA.YRL,              limit: 7 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZSCH.SCHED.DLY,            limit: 10, lrecl: 200}
+  - {base: WCL.FEE.JFEEZSCH.SCHED.WKY,            limit: 8 , lrecl: 200}
+  - {base: WCL.FEE.JFEEZSCH.SCHED.MTH,            limit: 13, lrecl: 200}
+  - {base: WCL.FEE.JFEEZSCH.SCHED.YRL,            limit: 7 , lrecl: 200}
+  - {base: WCL.FEE.JFEEZWVR.WAIVER.DLY,           limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEZWVR.WAIVER.WKY,           limit: 8 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZWVR.WAIVER.MTH,           limit: 13, lrecl: 150}
+  - {base: WCL.FEE.JFEEZWVR.WAIVER.YRL,           limit: 7 , lrecl: 150}
+  - {base: WCL.ADV.JADVZPRD.PROD.DLY,             limit: 10, lrecl: 155}
+  - {base: WCL.ADV.JADVZPRD.PROD.WKY,             limit: 8 , lrecl: 155}
+  - {base: WCL.ADV.JADVZPRD.PROD.MTH,             limit: 13, lrecl: 155}
+  - {base: WCL.ADV.JADVZPRD.PROD.YRL,             limit: 7 , lrecl: 155}
+  - {base: WCL.ADV.JADVZADM.ADVMAST.DLY,          limit: 10, lrecl: 400}
+  - {base: WCL.ADV.JADVZADM.ADVMAST.WKY,          limit: 8 , lrecl: 400}
+  - {base: WCL.ADV.JADVZADM.ADVMAST.MTH,          limit: 13, lrecl: 400}
+  - {base: WCL.ADV.JADVZADM.ADVMAST.YRL,          limit: 7 , lrecl: 400}
+  - {base: WCL.REC.JRECZBRK.BREAK.DLY,            limit: 10, lrecl: 250}
+  - {base: WCL.REC.JRECZBRK.BREAK.WKY,            limit: 8 , lrecl: 250}
+  - {base: WCL.REC.JRECZBRK.BREAK.MTH,            limit: 13, lrecl: 250}
+  - {base: WCL.REC.JRECZBRK.BREAK.YRL,            limit: 7 , lrecl: 250}
+  - {base: WCL.REC.JRECZDEF.DEFN.DLY,             limit: 10, lrecl: 200}
+  - {base: WCL.REC.JRECZDEF.DEFN.WKY,             limit: 8 , lrecl: 200}
+  - {base: WCL.REC.JRECZDEF.DEFN.MTH,             limit: 13, lrecl: 200}
+  - {base: WCL.REC.JRECZDEF.DEFN.YRL,             limit: 7 , lrecl: 200}
+  # END GENERATED BACKUP GDGS

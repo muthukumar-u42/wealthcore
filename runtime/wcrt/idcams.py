@@ -35,7 +35,8 @@ def _commands(text: str) -> list[str]:
 
 
 def _arg(cmd: str, kw: str) -> str | None:
-    m = re.search(rf"\b{kw}\s*\(([^()]*)\)", cmd)
+    # one level of nesting so INDATASET(WCL.X.Y.DLY(0)) keeps its GDG reference
+    m = re.search(rf"\b{kw}\s*\(((?:[^()]|\([^()]*\))*)\)", cmd)
     return m.group(1).strip() if m else None
 
 
@@ -85,8 +86,15 @@ def run_idcams(text: str, cat: Catalog, vsam, dd_paths: dict, log: list[str]) ->
                 ddsn, dinfo = cat.resolve(dst) if dst else (None, dd_paths.get("__info__" + _arg(cmd, "OUTFILE"), {}))
                 sp = sp or cat.path(sdsn)
                 dp = dp or cat.path(ddsn)
-                sk = cat.get(sinfo.get("base", sdsn) if sinfo.get("type") == "GEN" else sdsn) if sdsn else sinfo
-                dk = cat.get(dinfo.get("base", ddsn) if dinfo.get("type") == "GEN" else ddsn) if ddsn else dinfo
+                def _ent(dsn, info):
+                    # INDATASET/OUTDATASET resolve through the catalog; INFILE/OUTFILE
+                    # DDs carry the allocated DSN (cluster) or GDG base in their info
+                    if dsn:
+                        return cat.get(info.get("base", dsn) if info.get("type") == "GEN" else dsn)
+                    name = info.get("base") or info.get("dsn")
+                    return (cat.get(name) or info) if name else info
+                sk = _ent(sdsn, sinfo)
+                dk = _ent(ddsn, dinfo)
                 skind = (sk or {}).get("type", "PS"); dkind = (dk or {}).get("type", "PS")
                 skind = "KSDS" if skind == "KSDS" else "PS"; dkind = "KSDS" if dkind == "KSDS" else "PS"
                 ref = sk if skind == "KSDS" else dk

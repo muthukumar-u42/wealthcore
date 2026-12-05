@@ -1,0 +1,31 @@
+# WealthCore backup inventory (07 §5, BO-BK-01..04, AC-08). Source of truth for
+# runtime/tools/gen_backup.py, which renders per cluster the job/PROC pair
+# J<APP>Z<ABC> / P<APP>Z<ABC>, the four archive GDG levels
+# WCL.<APP>.J<APP>Z<ABC>.<DDNAME>.{DLY,WKY,MTH,YRL} (limits 10/8/13/7), and per
+# application the backup verifier <APP>U9900 (count + control hash, BO-BK-02).
+# hash: the business control field summed by the verifier (blank = count only).
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+levels: {DLY: 10, WKY: 8, MTH: 13, YRL: 7}
+backups:
+  - {app: REF, abc: SEC, cluster: WCL.REF.SECMAST.KSDS,  dd: SECMAST,  hash: SM-LAST-PRICE}
+  - {app: REF, abc: PRM, cluster: WCL.REF.PARAM.KSDS,    dd: PARAM,    hash: PM-VALUE}
+  - {app: REF, abc: CAL, cluster: WCL.REF.CALENDAR.KSDS, dd: CALENDAR, hash: ""}
+  - {app: REF, abc: BND, cluster: WCL.REF.BONDTERM.KSDS, dd: BONDTERM, hash: ""}
+  - {app: CLI, abc: ACT, cluster: WCL.CLI.ACCOUNT.KSDS,  dd: ACCOUNT,  hash: AC-HH-AUM}
+  - {app: TRD, abc: TRM, cluster: WCL.TRD.TRDMAST.KSDS,  dd: TRDMAST,  hash: TR-NET-AMOUNT}
+  - {app: STL, abc: FAL, cluster: WCL.STL.FAILS.KSDS,    dd: FAILS,    hash: SF-QTY}
+  - {app: STL, abc: CNS, cluster: WCL.STL.CNSPROJ.KSDS,  dd: CNSPROJ,  hash: CP-NET-QTY}
+  - {app: POS, abc: LOT, cluster: WCL.POS.LOTMAST.KSDS,  dd: LOTMAST,  hash: LM-QTY-OPEN}
+  - {app: POS, abc: PSM, cluster: WCL.POS.POSMAST.KSDS,  dd: POSMAST,  hash: PM-SD-QTY}
+  - {app: POS, abc: RLF, cluster: WCL.POS.RELIEF.KSDS,   dd: RELIEF,   hash: RL-QTY}
+  - {app: CSH, abc: BAL, cluster: WCL.CSH.BALANCE.KSDS,  dd: BALANCE,  hash: CB-CASH-BAL}
+  - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
+  - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
+  - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
+  - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
+  - {app: FEE, abc: SCH, cluster: WCL.FEE.SCHED.KSDS,    dd: SCHED,    hash: FS-MIN}
+  - {app: FEE, abc: WVR, cluster: WCL.FEE.WAIVER.KSDS,   dd: WAIVER,   hash: FW-DISCOUNT-AMT}
+  - {app: ADV, abc: PRD, cluster: WCL.ADV.PROD.KSDS,     dd: PROD,     hash: PD-PAYOUT}
+  - {app: ADV, abc: ADM, cluster: WCL.ADV.ADVMAST.KSDS,  dd: ADVMAST,  hash: AM-T12-PROD}
+  - {app: REC, abc: BRK, cluster: WCL.REC.BREAK.KSDS,    dd: BREAK,    hash: BK-DIFF}
+  - {app: REC, abc: DEF, cluster: WCL.REC.DEFN.KSDS,     dd: DEFN,     hash: ""}

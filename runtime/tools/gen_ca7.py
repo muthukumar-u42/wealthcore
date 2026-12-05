@@ -47,7 +47,7 @@ STREAMS = [
     ("YEAR-END", "YEAR-END FLAG", "JGLXYEND JRPTTAXB JRPTTAXD JRPTTAXI JRPTTAXC JADVDEFC"),
 ]
 SYSTEM = lambda job: "WC" + job[1:4]  # noqa: E731
-INIT_ONLY = {"JWCLINIT"}  # environment build job, not scheduled
+INIT_ONLY = {"JWCLINIT", "JWCZREST"}  # build + on-request jobs, not scheduled
 
 
 MEMBERS = dict(zip([s[0] for s in STREAMS], (
@@ -68,6 +68,8 @@ def stream_of(job: str, sid: str) -> str:
             if job == "JADVACCR":
                 return "MONTH-END"
             return name
+    if re.match(r"^J[A-Z]{3}Z[A-Z]{3}$", job):
+        return "BACKUP-DAILY"
     return "GLX-EOD" if job.startswith("JGLX") else "PREOPEN"
 
 
