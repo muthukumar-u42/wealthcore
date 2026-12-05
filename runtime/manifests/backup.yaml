@@ -26,6 +26,7 @@ backups:
   - {app: CSH, abc: ACR, cluster: WCL.CSH.ACCRUAL.KSDS,  dd: ACCRUAL,  hash: CA-SEG-BAL-DAYS}
   - {app: CSH, abc: RTT, cluster: WCL.CSH.RATETIER.KSDS, dd: RATETIER, hash: RT-RATE}
   - {app: CSH, abc: PBK, cluster: WCL.CSH.PGMBANK.KSDS,  dd: PGMBANK,  hash: PB-CAP}
+  - {app: CSH, abc: JRN, cluster: WCL.CSH.JOURNAL.KSDS,  dd: JOURNAL,  hash: JL-AMOUNT}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}

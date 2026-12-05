@@ -22,6 +22,7 @@ clusters:
   - {name: WCL.CSH.ACCRUAL.KSDS,   copybook: CSHCACCR, key: CA-KEY,         app: CSH}
   - {name: WCL.CSH.RATETIER.KSDS,  copybook: CSHCRATE, key: RT-KEY,         app: CSH}
   - {name: WCL.CSH.PGMBANK.KSDS,   copybook: CSHCBANK, key: PB-KEY,         app: CSH}
+  - {name: WCL.CSH.JOURNAL.KSDS,   copybook: CSHCJLOG, key: JL-REQUEST-ID,  app: CSH}
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
   - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
   - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
@@ -83,6 +84,8 @@ gdg:
   - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHSWEP.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHMRGN.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.IN.JOURNAL,         limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHJRNL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHMINT.MOVES,     limit: 13, lrecl: 150}
   - {base: WCL.CSH.JCSHACCR.ACCROUT,   limit: 10, lrecl: 100}
   - {base: WCL.CSH.JCSHFDIC.ALOCRAW,   limit: 5,  lrecl: 100}
@@ -197,6 +200,10 @@ gdg:
   - {base: WCL.CSH.JCSHZPBK.PGMBANK.WKY,          limit: 8 , lrecl: 80}
   - {base: WCL.CSH.JCSHZPBK.PGMBANK.MTH,          limit: 13, lrecl: 80}
   - {base: WCL.CSH.JCSHZPBK.PGMBANK.YRL,          limit: 7 , lrecl: 80}
+  - {base: WCL.CSH.JCSHZJRN.JOURNAL.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHZJRN.JOURNAL.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZJRN.JOURNAL.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.CSH.JCSHZJRN.JOURNAL.YRL,          limit: 7 , lrecl: 150}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.DLY,         limit: 10, lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}

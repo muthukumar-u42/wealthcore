@@ -1,0 +1,12 @@
+//JCSHJRNL JOB (WCL),'CASH JOURNALS',CLASS=A,MSGCLASS=X
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* JCSHJRNL - CASH JOURNALS BETWEEN ACCOUNTS (CSHB5400, CSH-BR-034):  *
+//*            SAME OWNER AUTO-APPROVED, THIRD PARTY LOA + MAKER-      *
+//*            CHECKER, IRA CONTRIBUTION / DISTRIBUTION CODES + LIMIT. *
+//* SCHEDULE : CSH-EOD 20:10 ET WHEN journal.yaml IS LANDED, BEFORE    *
+//*            JCSHSWEP SO JOURNAL CREDITS ARE SWEPT THE SAME NIGHT.   *
+//* RESTART  : FROM THE TOP (LOGGED REQUEST IDS ARE SKIPPED).          *
+//*            RC 4 = AT LEAST ONE REQUEST REJECTED (SEE REJECTS).     *
+//*--------------------------------------------------------------------*
+//JRNL     EXEC PCSHJRNL
