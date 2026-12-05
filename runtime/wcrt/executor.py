@@ -226,7 +226,10 @@ class Executor:
         env.update({f"DD_{k}": v for k, v in paths.items()})
         env.update({"COB_LIBRARY_PATH": str(self.bin), "WC_BDATE": self.bdate, "WC_JOB": job.name,
                     "WC_STEP": st.name, "WC_RUN_ID": run_id, "WC_PARM": st.parm, "WC_TIMESTAMP": ts,
-                    "COB_SET_TRACE": "N"})
+                    "COB_SET_TRACE": "N",
+                    # batch EXEC SQL (CLIB4200): DECLARE CURSOR and a final COMMIT
+                    # need a real transaction; the SP bridge already sets this.
+                    "GIXSQL_AUTOCOMMIT": env.get("GIXSQL_AUTOCOMMIT", "OFF")})
         env.update(env_extra)
         lines: list[str] = []
         pgm = st.pgm.upper()

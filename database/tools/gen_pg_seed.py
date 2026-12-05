@@ -25,6 +25,8 @@ MAP = {
                                         "branch": "AC-BRANCH", "open_date": "AC-OPEN-DATE",
                                         "sweep_flag": "AC-SWEEP-FLAG",
                                         "acct_check": lambda r: luhn8(r["AC-ACCOUNT-NO"]),
+                                        "fee_schedule_id": lambda r: (
+                                            str(r.get("AC-ADV-FEE-SCHED") or "").strip() or None),
                                         "margin_agreement_date": lambda r: "2020-01-15"
                                         if r.get("AC-MARGIN-AGREEMENT") == "Y" else None}),
     # CLI client master + investment profile (profile id = client id; CLISP002 reads both)

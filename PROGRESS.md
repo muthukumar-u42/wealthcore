@@ -1,6 +1,6 @@
 # WealthCore build progress
 
-Last updated: 2026-12-05 ~12:30 IST (end of REF + CLI chunk). Remote: `origin` = https://github.com/muthukumar-u42/wealthcore.git (branch main). Before pushing, run `git merge origin/main`, then `git push origin main` after each completed chunk. Never force-push.
+Last updated: 2026-12-05 ~12:45 IST (CLIB4200 VSAM<->PG account sync). Remote: `origin` = https://github.com/muthukumar-u42/wealthcore.git (branch main). Before pushing, run `git merge origin/main`, then `git push origin main` after each completed chunk. Never force-push.
 
 ## Status
 - **Phase 1: DONE.** Golden path GT-001/002/003 through the local runtime; Java parent POM + shared libs + ORDSP001 wrapper.
@@ -70,9 +70,14 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - Golden: climaint feeds 20260318 (12 requests: MARCHETTI -> CL00010001/AC00010001-6, OKONKWO PEP/W-8, DRAKOVIC watch hit, PATEL margin 1005, digit 1001, dup 1007, minor 1003, PO box 1002) and 20260319 (AD T, ED, UP digits). Test `python3 tests/apps/cli/test_cli.py` (03-16..04-20: CIP expiry close 04-16, token-set hit, KYC-OVRD, W-9 BKUP, W-8 expired NRA, FP not re-alerted).
 - CLI assumptions: SRS WCP.CLI.CLIMAST.KSDS -> WCL.CLI.CLIMAST.KSDS; existing WCL.CLI.ACCOUNT.KSDS kept (not renamed ACCTMAST); CLIB1100 is the batch twin of CL02/CL04 + CLISP001/002/009; CLI-DAILY (SRS 00:30) modelled at 21:00 before the date roll; status RESTRICTED stored as 'RESTRICT' (X(8)), RST-LEGAL as 'RST-LEGL'; SP stand-ins read adv_advisor/fee_schedule directly (ADVSP005/FEESP002 not built); CIP pending age not in PG so CLISP002 accepts PEND/DOC without the 30-day check; batch-opened accounts are not pushed to PG (PG = seed + SP opens only; no CDC/unload yet); SP-opened accounts are not in VSAM (no reverse sync).
 - CLI still missing vs SRS: CLIO online (CL01-CL06, CICS), CLISP001 client create, 003 update, 004 restriction, 005 client inquiry, 007 household, 008 KYC status, 009 close; batch CLIB2500 (EDD workflow ageing), 3100/3200/3300 (address/SSI/household maintenance), 4100 (statement address extract), 5100-5300 (dormancy/escheat, JCLIDORM), JCLIACXT account extract; copybooks CLICPROF/CLICREST/CLICKYC/CLICSPLK; VSAM HHOLD/PROFILE/RESTRICT/SSI/KYCLOG (profile + restrictions currently live inside CLICCLNT/CLICACCT).
+(g) CLI account sync (DONE, this run):
+- CLIB4200 / JCLIASYN 21:20 after JCLITAXD, before backups (so SP-opened accounts land on the nightly VSAM copy). Two-way: VSAM-only -> INSERT cli_account + active cli_restriction; PG-only -> WRITE the KSDS (Luhn digit if missing); both sides -> BREAK on STATUS / ADVISOR / FEE-SCHED / RESTRICT (never auto-repair). Idempotent rerun. RC 0 in sync after inserts, RC 4 differences remain, RC 8 SQL/VSAM/control failure. SYNCRPT GDG WCL.CLI.JCLIASYN.SYNCRPT. No-ops RC 0 when DATASRC is unset (golden stays VSAM-only).
+- DDL 90_cli_ext.sql: fee_schedule_id, unique account_no, view cli_account_sync and function cli_rst_codes (keeps COBOL SQL free of nested commas). CLISP002 now stores fee_schedule_id. gen_pg_seed maps AC-ADV-FEE-SCHED.
+- Test `python3 tests/apps/cli/test_cliasyn.py` (needs local PG + DATASRC): batch-opened AC00019991 appears in PG with RST-CIP, SP-opened AC50009991 appears in VSAM, AC00004417 STATUS CLOSING vs OPEN is reported and left unrepaired, rerun inserts nothing / same BREAK / RC 4.
+- GixSQL notes (also in Conventions): cursor names must be hyphen-free (PG DECLARE); under -std=ibm the generated cursor-init flag starts as LOW-VALUES and must be set to SPACE or DECLARE is skipped (-111); do not CLOSE a cursor before COMMIT (a failed CLOSE aborts the PG transaction and GixSQL's COMMIT then rolls back); executor sets GIXSQL_AUTOCOMMIT=OFF so DECLARE CURSOR has a transaction (SP bridge already did this).
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
-2. (DONE core) CLI, see (f). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them.
+2. (DONE core + account sync) CLI, see (f) and (g). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them. The VSAM/PG master split is closed for accounts by JCLIASYN.
 3. CSH remainder: CSHB3400 FDIC bank allocation ($246,000 per bank, overflow MMF), CSHB4100 margin debit roll, money movement (CSHB5200 ACH, 5300 checks, 5400 journals, 5500 limits), CSHSP003/005 wire maker-checker (GS-31), CSHB7100 cash extract; CSHO5100 with the CICS simulator.
 4. FEE: AUM billing (quarterly in arrears, tiered schedule, FEE 2500 GL); unblocks the REC 2500 proof.
 5. ADV beyond payouts: advisor hierarchy, splits, production reports.
@@ -94,11 +99,11 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors: 80 COBOL batch/subroutine programs + 10 SPs vs 584, 63 JCL vs 460, 40 PROCs vs 130, 7 sort cards vs 150, 34 clusters vs 112, 179 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 81 COBOL batch/subroutine programs + 10 SPs vs 584, 64 JCL vs 460, 41 PROCs vs 130, 7 sort cards vs 150, 34 clusters vs 112, 179 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 **Resume checklist for the next run (start here):**
 1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
-2. `python3 runtime/wcbuild.py all` (88 programs) ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
+2. `python3 runtime/wcbuild.py all` ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
 5. Next app = item 3 in NEXT (CSH remainder: FDIC allocation, margin roll, money movement, CSHSP003/005 wire maker-checker GS-31), then FEE AUM billing (unblocks REC 2500), ADV, then CUS/CPA/PRT/RSK/RPT. Per app: COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml + SPs + Java wrapper + golden/scenario test; commit+push per app.
@@ -131,10 +136,10 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - "Booked" trade = TR-NET-AMOUNT≠0 and status not FL/CX. Do not select on the BK status, because later apps re-stamp the status.
 - GnuCOBOL 3.2 drops the decimals of `COMPUTE R = R + B * N` when N is binary (COMP): `R + 7156.28 * 15` gave 107344.00. Compute the product into a COMP-3 temp first, then ADD (CSHU3220).
 - gixpp mis-maps source lines (leaves an `EXEC SQL` line uncommented) when a second host-variable copybook is COPYed into WORKING-STORAGE; keep SP host variables inline (CSHSP001/002). It also failed on a host variable used twice plus a `' '` literal in one statement.
-- EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF`; the SP bridge exits with os._exit(0).
+- EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF` (executor now sets this for every cobcrun step, not only the SP bridge). Cursor names must be hyphen-free (Postgres DECLARE). Under -std=ibm the generated cursor-init flag is LOW-VALUES: MOVE SPACE to it before OPEN or DECLARE is skipped (SQLCODE -111). Do not CLOSE the cursor before COMMIT - a failed CLOSE aborts the PG transaction and GixSQL's COMMIT then rolls it back. The SP bridge exits with os._exit(0).
 
 ## Open issues
-- CLI: PG and VSAM account masters are not synchronised (batch opens stay in VSAM, SP opens stay in PG) - needs the planned CDC/unload job (or CLISP002 to write a CLI.IN request for CLIB1100).
+- CLI: JCLIASYN now syncs account masters both ways (inserts missing, reports field breaks, does not auto-repair). Clients, households, profiles and SSI are still unsynchronised. Connect with DATASRC=pgsql://localhost:5433/wealthcore (and DATASRC_USR/PWD); without DATASRC the job no-ops RC 0.
 - CLI: AML/review/CIP nightly jobs run at 21:00 instead of SRS 00:30 (pre date-roll); revisit when the CA 7 calendar models after-midnight jobs.
 - E-04: the local SP commits on its own connection (no connection sharing with the Java tx).
 - E-05: the ORDSP001 order id uses the system date.

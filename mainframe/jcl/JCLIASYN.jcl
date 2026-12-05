@@ -1,0 +1,12 @@
+//JCLIASYN JOB (WCL),'CLI ACCOUNT SYNC',CLASS=A,MSGCLASS=X
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* JCLIASYN - TWO-WAY VSAM ACCOUNT MASTER <-> POSTGRES CLI_ACCOUNT    *
+//* SCHEDULE : CLI-DAILY AFTER JCLITAXD, BEFORE BACKUPS (SO SP-OPENED  *
+//*            ACCOUNTS ARE ON THE NIGHTLY VSAM COPY)                  *
+//* RESTART  : FROM THE TOP (IDEMPOTENT: INSERTS MISSING ONLY,         *
+//*            RE-REPORTS FIELD BREAKS, NEVER AUTO-REPAIRS THEM)       *
+//* RC       : 0 IN SYNC, 4 DIFFERENCES REMAIN, 8 CONTROL FAILURE      *
+//* SKIP     : RC 0 WHEN DATASRC IS UNSET (GOLDEN / VSAM-ONLY BOXES)   *
+//*--------------------------------------------------------------------*
+//ASYN     EXEC PCLIASYN

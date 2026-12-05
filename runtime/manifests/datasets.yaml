@@ -59,6 +59,7 @@ gdg:
   - {base: WCL.CLI.JCLIREVW.WORKRAW,   limit: 5,  lrecl: 200}
   - {base: WCL.CLI.JCLIREVW.WORKLIST,  limit: 10, lrecl: 200}
   - {base: WCL.CLI.JCLITAXD.TAXFLAG,   limit: 10, lrecl: 200}
+  - {base: WCL.CLI.JCLIASYN.SYNCRPT,    limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
   - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}

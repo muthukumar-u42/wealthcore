@@ -302,13 +302,15 @@
                INSERT INTO WCL_CLI.CLI_ACCOUNT
                    (ACCOUNT_NO, CLIENT_ID, ACCT_TYPE, OPEN_DATE,
                     STATUS, LOT_METHOD, SWEEP_FLAG, PRIMARY_ADVISOR_ID,
-                    BRANCH, MARGIN_AGREEMENT_DATE, ACCT_CHECK)
+                    BRANCH, MARGIN_AGREEMENT_DATE, ACCT_CHECK,
+                    FEE_SCHEDULE_ID)
                VALUES (:WS-H-ACCT, TRIM(:WS-H-CLIENT), :WS-H-TYPE,
                     CURRENT_DATE, :WS-H-STATUS, :WS-H-LOT, 'Y',
                     TRIM(:WS-H-ADV), TRIM(:WS-H-BRANCH),
                     TO_DATE(NULLIF(TRIM(:WS-H-MARGIN), ''),
                             'YYYYMMDD'),
-                    :WS-H-CHECK)
+                    :WS-H-CHECK,
+                    NULLIF(TRIM(:WS-H-FEE), ''))
            END-EXEC
            IF SQLCODE NOT = 0
                PERFORM 9000-SQL-ERROR

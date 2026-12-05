@@ -57,6 +57,8 @@ jobs:
   - {id: CLIKYCS,  job: JCLIKYCS, time: "21:00:00", requires: [CLIMAIN, RECLIFE]}
   - {id: CLIREVW,  job: JCLIREVW, time: "21:10:00", requires: [CLIKYCS]}
   - {id: CLITAXD,  job: JCLITAXD, time: "21:15:00", requires: [CLIKYCS]}
+  # VSAM <-> Postgres account sync (no-ops RC 0 when DATASRC is unset)
+  - {id: CLIASYN,  job: JCLIASYN, time: "21:20:00", requires: [CLITAXD]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
   # ---- BACKUP-DAILY (07 section 5): after all EOD streams, before the date roll
   - {id: BKREFSEC, job: JREFZSEC, time: "23:30:00", requires: [RECLIFE]}
