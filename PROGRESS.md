@@ -1,25 +1,25 @@
 # WealthCore build progress
 
-Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar-u42/wealthcore.git (branch main). Before pushing, run `git merge origin/main`, then `git push origin main` after each completed chunk. Never force-push.
+Last updated: 2026-12-05 ~12:30 IST (end of REF + CLI chunk). Remote: `origin` = https://github.com/muthukumar-u42/wealthcore.git (branch main). Before pushing, run `git merge origin/main`, then `git push origin main` after each completed chunk. Never force-push.
 
 ## Status
 - **Phase 1: DONE.** Golden path GT-001/002/003 through the local runtime; Java parent POM + shared libs + ORDSP001 wrapper.
 - **Phase 2: DONE (golden scope).** GLXB5300, FEEB1300, RECB1900/2400/3200, POSR2490, GS-30 restart, CA 7, DCLGENs, ORDSP001/003/004/005, CNS netting (GS-16), REC matcher family (RECB1100/2100/3400, RECU1110/1120), backup framework (22 JXXXZabc/PXXXZabc pairs, GS-33 + restore).
 - **Breadth phase (user, 2026-12-05 10:54 IST): in progress.** Build out REF, CLI, CPA, CUS, PRT, RSK, RPT, ADV (beyond payouts), CSH sweep/interest, FEE AUM billing, then Phase 3.
-- Breadth done so far: CSH sweep + interest (CSHB3100/3200/3300/4200/4300, CSHU3210/3220, JCSHSWEP/JCSHACCR/JCSHMINT, CSHSP001/002 + wc-sp-csh); REF security master / CA calendar / EOD prices (REFB1100/1150/1700/2100/2200/2300/2400, REFU0150, JREFSECL/JREFCACL/JREFPRCL, REFSP011/015 + wc-sp-ref).
-- Golden: 90 PASS / 0 FAIL / 0 PENDING (adds GS-05 tolerance hold and the REF-BR-001 golden CUSIP checks). Scenario tests: FEE 17/17, REC GLSB 12/12, REC TRDSTRT 16/16, GS-30 10/10, GS-33 12/12, CSH interest 30/30, REF data 44/44, DCLGEN compile 134/134. Java: `mvn verify` green incl. RefSpContractIT 5/5, CashSpContractIT 5/5 and OrderSpContractIT against PG.
+- Breadth done so far: CLI client/account maintenance + KYC/AML/suitability (CLIB1100/2100/2200/2300/2400/3400, CLIU1020/2210, JCLIMAIN/JCLIKYCS/JCLIREVW/JCLITAXD, CLISP002/006 + wc-sp-cli); CSH sweep + interest (CSHB3100/3200/3300/4200/4300, CSHU3210/3220, JCSHSWEP/JCSHACCR/JCSHMINT, CSHSP001/002 + wc-sp-csh); REF security master / CA calendar / EOD prices (REFB1100/1150/1700/2100/2200/2300/2400, REFU0150, JREFSECL/JREFCACL/JREFPRCL, REFSP011/015 + wc-sp-ref).
+- Golden: 106 PASS / 0 FAIL / 0 PENDING (adds GS-10/11/12, CLI-EX-1..4, CLI-BR-002/003/007/023). Scenario tests: CLI 33 checks, FEE 17/17, REC GLSB 12/12, REC TRDSTRT 16/16, GS-30 10/10, GS-33 12/12, CSH interest 30/30, REF data 44/44, DCLGEN compile 134/134 - all pass. Java: `mvn -o verify` green (51 tests) incl. CliSpContractIT 6/6, RefSpContractIT 5/5, CashSpContractIT 5/5, OrderSpContractIT 5/5 against PG.
 
 ### What exists
 | Area | Built |
 |---|---|
-| COBOL batch/subroutines | WC: WCSU0010-0040 · REF: REFU0010/0300/0310/0320/0400, REFB1500 · CLI: CLIU1010 · ORD: ORDB1000/1100/1300 · TRD: TRDB1400/2100/2300/2500/6100, TRDR4100, TRDU2310/2320 · STL: STLB1100/3100/5200/5400 · POS: POSB1200, POSR2490 · CSH: CSHB2200 · GLX: GLXB2000/5300 · FEE: FEEU1300, FEEB1300 · ADV: ADVB1100/3000 · REC: RECB1900/2400/3200 |
-| COBOL DB2 SP | ORDSP001 submit, ORDSP003 cancel, ORDSP004 what-if, ORDSP005 status (GixSQL → PG16 via spbridge; shared copybooks ORDCPVAL, WCSPWS, WCSPPROC) |
-| JCL / PROCs / CA 7 | 47 jobs · 27 PROCs (incl. 22 generated backup PROCs, PRECMTCH) · 3 sort cards · 24 CA 7 stream members, 49 job definitions (`runtime/tools/gen_ca7.py`) |
-| Datasets | 28 VSAM clusters, 138 GDG bases (88 backup archive GDGs) (`runtime/manifests/datasets.yaml`); stream `runtime/manifests/streams/DAILY.yaml` |
-| Backup | `runtime/manifests/backup.yaml` (22 clusters) -> `runtime/tools/gen_backup.py [--check]` -> J<APP>Z<ABC>.jcl + P<APP>Z<ABC>.prc, <APP>U9900 verifiers (11 apps), restore members R<APP><ABC>.idcams, datasets/DAILY generated blocks. WCBKPROM (W/M/Y due check), WCL.WC.BKCTL.KSDS control records, JWCZREST on-request restore. |
+| COBOL batch/subroutines | WC: WCSU0010-0040 · REF: REFU0010/0300/0310/0320/0400, REFB1500 · CLI: CLIU1010/1020/2210/9900, CLIB1100/2100/2200/2300/2400/3400 · REF: REFB1100/1150/1700/2100/2200/2300/2400, REFU0150 · ORD: ORDB1000/1100/1300 · TRD: TRDB1400/2100/2300/2500/6100, TRDR4100, TRDU2310/2320 · STL: STLB1100/3100/5200/5400 · POS: POSB1200, POSR2490 · CSH: CSHB2200 · GLX: GLXB2000/5300 · FEE: FEEU1300, FEEB1300 · ADV: ADVB1100/3000 · REC: RECB1900/2400/3200 |
+| COBOL DB2 SP (10) | CLISP002 open account, CLISP006 account inquiry · REFSP011/015 · CSHSP001/002 · ORDSP001 submit, ORDSP003 cancel, ORDSP004 what-if, ORDSP005 status (GixSQL → PG16 via spbridge; shared copybooks ORDCPVAL, WCSPWS, WCSPPROC) |
+| JCL / PROCs / CA 7 | 63 jobs · 40 PROCs · 7 sort cards (incl. CLISALRT, CLISREVW) · 24 CA 7 stream members, 66 job definitions (`runtime/tools/gen_ca7.py`) |
+| Datasets | 34 VSAM clusters, 179 GDG bases (`runtime/manifests/datasets.yaml`); stream `runtime/manifests/streams/DAILY.yaml` |
+| Backup | `runtime/manifests/backup.yaml` (28 clusters) -> `runtime/tools/gen_backup.py [--check]` -> J<APP>Z<ABC>.jcl + P<APP>Z<ABC>.prc, <APP>U9900 verifiers (11 apps), restore members R<APP><ABC>.idcams, datasets/DAILY generated blocks. WCBKPROM (W/M/Y due check), WCL.WC.BKCTL.KSDS control records, JWCZREST on-request restore. |
 | Runtime | `runtime/wcbuild.py`, `runtime/wcrun.py` (init/job/stream/days/golden/bdate/listcat/history/unload), `runtime/wcrt/*`, `runtime/spbridge/*` |
 | PostgreSQL / DCLGEN | 16 schemas / 134 tables generated from the SRS `**DB2` lines (`database/tools/gen_ddl.py`), golden seed, `database/postgres/setup.sh`; 134 DCLGENs `mainframe/dclgen/` (`database/tools/gen_dclgen.py`) |
-| Java | `java/pom.xml`. Modules: `wc-common`, `wc-copybook-mapper`, `wc-sp-client`, `wc-sp-ord`. 18 unit tests, plus 3 contract ITs that run against real PG when `WC_PG_URL` is set |
+| Java | `java/pom.xml`. Modules: `wc-common`, `wc-copybook-mapper`, `wc-sp-client` (OrderSpClient, CashSpClient, RefSpClient, ClientSpClient), `wc-sp-ord` (8081), `wc-sp-csh`, `wc-sp-ref` (8083), `wc-sp-cli` (8084). 51 tests incl. contract ITs that run against real PG when `WC_PG_URL` is set |
 | Launchers | `scripts/{eod,month-end,java-up,cics,reset-data}.bat` and `runtime/launch/*.sh` |
 | Docs | `README.md`, `documentation/srs/ERRATA.md` (E-01..E-09) |
 
@@ -58,9 +58,21 @@ Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) ba
 - Backups JREFZPRC (PRICEDLY, hash PR-PRICE) and JREFZCAC (CACAL, hash CC-RATIO-NEW). stream.py honours WC_INBOX_ROOT for {file:} conditions (scenario tests use a private inbox).
 - Test `python3 tests/apps/ref/test_refdata.py` (03-16..03-30 + 03-31 run/rerun).
 - REF still missing vs SRS (30 programs): REFB1300 coupon schedules, REFB2500 evaluated bond pricing / matrix (REF-BR-026, REF-BR-036 engine exists in REFU0310/0320), REFB2600 price extract JREFPRXT, REFB3100 rate load, REFR4100 exception report, REFSP010/012/013/014, online RF01-RF05.
+(f) CLI (DONE, pushed e5cdcec):
+- Layouts: CLICCLNT client master (600; CIP flags/score/status/dates, AML score/rating, EDD, watch status/entry/score, W-9/W-8/withholding, LNW, risk tolerance), CLICWTCH watch list (150), CLICMNT maintenance request (400), CLICALRT alert/worklist (200), CLICVDLK (CLIU1020/CLIU2210 linkage), CLIWCOMN/CLIPCOMN shared WS + paragraphs (account table, client->accounts SYNC/RSTA/RSTD/STAT ops, month/day add), CLIPALRT. CLICACCT filler now carries AC-ACCT-CHECK, AC-STATUS-DATE, AC-REGISTRATION.
+- CLIU1020 verification digit (CLI-BR-001 Luhn over positions 3-10: AC00004417-2, AC00006120-0, AC00003388-6). CLIU2210 name normalise + Jaro-Winkler (p=0.1) + token-set equality (MARTHA/MARHTA 0.9611).
+- JCLIMAIN 08:30 (when climaint.yaml): CM010 WCLAND -> CLI.IN.CLIMAINT(+1); CM020 CLIB1100 actions NC new client, OA open account, UP update, CL close, RA/RR restriction add/remove (maker-checker, RST-90D/RST-PDT not manual), CV CIP verify, AD watch-list adjudication (T/F, approver), ED EDD approve, KR KYC refresh. Rules CLI-BR-001/002 (mandatory, PO box)/003 (age)/005 (margin: agreement, IRA, LNW>=25000, risk>=3)/006 (advisory fee + S65/66, advisor active)/007 (dup TIN+DOB unless FORCE-NEW+approver)/020/021/030/031. IDs via WCSU0040 sequences CLI CLIENTID/ACCTNO (batch range 10001+). New accounts PENDING + RST-CIP 30 days unless CIP VER. Result line `CLIB1100 RESULT <reqid> <code> ...`.
+- JCLIKYCS 21:00 (requires CLIMAIN, RECLIFE): CK010 CLIB2100 CIP score 40/30/20/10 (>=80 VER lifts RST-CIP, 60-79 DOC, <60 REJ->CLOSING; DOC expiry 30 days -> CLOSING + CIP-EXPR); CK020 CLIB2200 watch-list screen (JW>=0.92 or tokens+DOB equal; skips BL, no re-alert of FP/RV on the same entry; hit -> RV + RST-OFAC pending AD); CK030 CLIB2300 AML points + bands LOW/MED/HIGH, review cycle 12/24/36 months, HIGH w/o approval -> EDD REQ; CK040 SORT CLISALRT (branch, advisor, score desc, client) -> ALRTSRT.
+- JCLIREVW 21:10: CLIB2400 review worklist (due within 30 days, KYC-OVRD >30 days overdue adds RST-KYC, PROFILE stale >36 months) -> SORT CLISREVW -> WORKLIST. JCLITAXD 21:15: CLIB3400 W-9/W-8 withholding flags BKUP/NRA, W8-EXPRG within 90 days (W-8 expiry = 31 Dec of sign year + 3).
+- VSAM WCL.CLI.CLIMAST.KSDS, WCL.CLI.WATCHLST.KSDS; backups JCLIZMST (hash CC-LIQUID-NET-WORTH), JCLIZWLS. Seeds in database/seed/golden/reference.yaml (CLICLNT 11 clients incl. SP-contract clients CL00003095 LNW 20000 / CL00003096 CIP PEND; WATCHLST 7 entries).
+- SPs: CLISP006 account inquiry (digit check 1001, 1404; restriction codes; OFAC/LEGL/ESCH block buy+sell, KYC/DECD/CIP block buy, non-OPEN blocks both). CLISP002 open account (idempotent via cli_sp_request_log; order client 1404/1031/1020 -> type 1005/1006/1000 -> advisor 1006 -> RST-OFAC 1021; AC + PG seq cli_account_seq (50000001+), Luhn digit, PENDING + RST-CIP when CIP not VER). DDL extension ddl/90_cli_ext.sql (cli_account.acct_check, cli_restriction.account_no, sequences). gen_pg_seed maps cli_client, cli_invest_profile, adv_advisor, fee_schedule (schedule_id truncated to 8 = VSAM X(8), E-07), cli_restriction from AC-RESTRICTION.
+- Java: ClientSpClient + AccountInfo/OpenAccountRequest/OpenAccountResult in wc-sp-client; wc-sp-cli REST POST /api/cli/accounts (201, X-Request-Id idempotency; 422 business, 404, 400 bad type) and GET /api/cli/accounts/{AC........[-d]}[?check=d]. CliControllerTest 5, CliSpContractIT 6 (CLI-EX-1 digits, GS-11 frozen, GS-10 open + replay, GS-12 LNW, PENDING/RST-CIP, advisory fee).
+- Golden: climaint feeds 20260318 (12 requests: MARCHETTI -> CL00010001/AC00010001-6, OKONKWO PEP/W-8, DRAKOVIC watch hit, PATEL margin 1005, digit 1001, dup 1007, minor 1003, PO box 1002) and 20260319 (AD T, ED, UP digits). Test `python3 tests/apps/cli/test_cli.py` (03-16..04-20: CIP expiry close 04-16, token-set hit, KYC-OVRD, W-9 BKUP, W-8 expired NRA, FP not re-alerted).
+- CLI assumptions: SRS WCP.CLI.CLIMAST.KSDS -> WCL.CLI.CLIMAST.KSDS; existing WCL.CLI.ACCOUNT.KSDS kept (not renamed ACCTMAST); CLIB1100 is the batch twin of CL02/CL04 + CLISP001/002/009; CLI-DAILY (SRS 00:30) modelled at 21:00 before the date roll; status RESTRICTED stored as 'RESTRICT' (X(8)), RST-LEGAL as 'RST-LEGL'; SP stand-ins read adv_advisor/fee_schedule directly (ADVSP005/FEESP002 not built); CIP pending age not in PG so CLISP002 accepts PEND/DOC without the 30-day check; batch-opened accounts are not pushed to PG (PG = seed + SP opens only; no CDC/unload yet); SP-opened accounts are not in VSAM (no reverse sync).
+- CLI still missing vs SRS: CLIO online (CL01-CL06, CICS), CLISP001 client create, 003 update, 004 restriction, 005 client inquiry, 007 household, 008 KYC status, 009 close; batch CLIB2500 (EDD workflow ageing), 3100/3200/3300 (address/SSI/household maintenance), 4100 (statement address extract), 5100-5300 (dormancy/escheat, JCLIDORM), JCLIACXT account extract; copybooks CLICPROF/CLICREST/CLICKYC/CLICSPLK; VSAM HHOLD/PROFILE/RESTRICT/SSI/KYCLOG (profile + restrictions currently live inside CLICCLNT/CLICACCT).
 NEXT (in order, each = COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml entry + SPs + Java wrapper + test):
 1. (DONE) REF, see (e).
-2. CLI: account open/maintain batch, KYC refresh, address/standing-instruction; CLISP001-009 + wc-sp-cli.
+2. (DONE core) CLI, see (f). Remainder listed in (f) last bullet - do CLISP001/005/009 + CLIB5100-5300 when ORD/CSH need them.
 3. CSH remainder: CSHB3400 FDIC bank allocation ($246,000 per bank, overflow MMF), CSHB4100 margin debit roll, money movement (CSHB5200 ACH, 5300 checks, 5400 journals, 5500 limits), CSHSP003/005 wire maker-checker (GS-31), CSHB7100 cash extract; CSHO5100 with the CICS simulator.
 4. FEE: AUM billing (quarterly in arrears, tiered schedule, FEE 2500 GL); unblocks the REC 2500 proof.
 5. ADV beyond payouts: advisor hierarchy, splits, production reports.
@@ -82,7 +94,14 @@ History of Phase 2 items:
 8. (DONE) CA 7: `runtime/tools/gen_ca7.py` renders 24 stream members in `mainframe/ca7/` from DAILY.yaml (built jobs as JOB= blocks with requirements/triggers/calendar; unbuilt SRS jobs listed as PLANNED; `--check` for drift). (DONE) DCLGEN: `database/tools/gen_dclgen.py` -> 134 members `mainframe/dclgen/D*.cpy` (= table count), all compile (`tests/db/test_dclgen_compile.py`). Rerun both generators whenever DAILY.yaml or the DDL changes. NEXT: sort cards (150 floor) - add them with the extract/backup jobs that use them, not as unused files.
 9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
 
-Inventory is far below the SRS §5 floors. For example: 64 COBOL batch programs + 6 SPs vs 584, 52 JCL vs 460, 29 PROCs vs 130, 3 sort cards vs 150, 30 clusters vs 112, 150 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
+Inventory is far below the SRS §5 floors: 80 COBOL batch/subroutine programs + 10 SPs vs 584, 63 JCL vs 460, 40 PROCs vs 130, 7 sort cards vs 150, 34 clusters vs 112, 179 GDG bases vs 220, 134 tables vs 190, 7 Java modules vs 40. Those floors are the long-run target for every later phase.
+
+**Resume checklist for the next run (start here):**
+1. `cd /workspace/wealthcore && git pull` (or `git fetch && git merge origin/main`); on a fresh box follow Environment setup below.
+2. `python3 runtime/wcbuild.py all` (88 programs) ; `bash database/postgres/setup.sh` (PG 5433, also regenerates SP wrappers) ; `python3 runtime/wcrun.py golden` -> expect 106 PASS / 0 FAIL.
+3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
+4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
+5. Next app = item 3 in NEXT (CSH remainder: FDIC allocation, margin roll, money movement, CSHSP003/005 wire maker-checker GS-31), then FEE AUM billing (unblocks REC 2500), ADV, then CUS/CPA/PRT/RSK/RPT. Per app: COBOL family + JCL/PROC + clusters/GDGs + sort cards + backup.yaml + SPs + Java wrapper + golden/scenario test; commit+push per app.
 
 ## Environment setup (fresh box)
 ```bash
@@ -115,6 +134,8 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF`; the SP bridge exits with os._exit(0).
 
 ## Open issues
+- CLI: PG and VSAM account masters are not synchronised (batch opens stay in VSAM, SP opens stay in PG) - needs the planned CDC/unload job (or CLISP002 to write a CLI.IN request for CLIB1100).
+- CLI: AML/review/CIP nightly jobs run at 21:00 instead of SRS 00:30 (pre date-roll); revisit when the CA 7 calendar models after-midnight jobs.
 - E-04: the local SP commits on its own connection (no connection sharing with the Java tx).
 - E-05: the ORDSP001 order id uses the system date.
 - Tables with "SHAPE PENDING" jsonb columns (in the SRS lists, but no columns given).
