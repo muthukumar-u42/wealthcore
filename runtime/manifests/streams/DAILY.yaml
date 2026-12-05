@@ -2,7 +2,7 @@
 # SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
 # when: always | month_end | {file: name}  (file = present in tests/golden/inbound/<bdate>/)
 #       | {dates: [...]}.  id: unique scheduling id when a job runs more than once a day.
-# Mirrors mainframe/ca7/WCLDAILY.ca7 (SRS 07 batch operations).
+# Rendered to CA 7 members mainframe/ca7/*.ca7 by runtime/tools/gen_ca7.py (SRS 07 section 6).
 stream: DAILY
 jobs:
   # ---- PREOPEN 06:30 ET: overnight settlement and its GL posting
