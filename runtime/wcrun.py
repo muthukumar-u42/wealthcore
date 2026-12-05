@@ -41,13 +41,18 @@ def run_job(name: str, bdate: str | None = None, restart=None, run_id=None, sym=
             sched="18:00:00", quiet=False, env_extra=None) -> dict:
     bdate = bdate or current_bdate() or "20260316"
     ex = Executor(ROOT, WORK, bdate, log=(lambda *a: None) if quiet else print)
-    s = {"BDATE": bdate, "INBOX": str(ROOT / "tests/golden/inbound" / bdate)}
+    inbox_root = Path(os.environ.get("WC_INBOX_ROOT", ROOT / "tests/golden/inbound"))
+    s = {"BDATE": bdate, "INBOX": str(inbox_root / bdate)}
     s.update(sym or {})
     job = library().parse_job(name, s)
     return ex.run_job(job, sched_time=sched, restart=restart, run_id=run_id, env_extra=env_extra)
 
 
 def cmd_init(bdate: str):
+    # IDCAMS cards are regenerated from datasets.yaml so they never drift from the manifest
+    sys.path.insert(0, str(ROOT / "runtime/tools"))
+    import gen_vsam
+    gen_vsam.main()
     sys.path.insert(0, str(ROOT / "database/seed"))
     import seedgen
     for dsn, cl, n in seedgen.main(WORK):

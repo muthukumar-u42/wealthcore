@@ -303,6 +303,11 @@ class Executor:
             lines.append("IEB352I COPY COMPLETE")
             return 0
         if pgm == "WCLAND":
+            # PARM='OPTIONAL': a feed that may not arrive today lands as an empty dataset
+            if (st.parm or "").upper().startswith("OPTIONAL") and not os.path.exists(paths["YAMLIN"]):
+                Path(paths["LANDOUT"]).write_bytes(b"")
+                lines.append(f"WCLAND NO FEED {Path(paths['YAMLIN']).name} - EMPTY DATASET (PARM=OPTIONAL)")
+                return 0
             rc, msgs = landing.land(Path(paths["YAMLIN"]), Path(paths["LANDOUT"]), self.copy_dirs,
                                     self.bdate, run_id, env["WC_JOB"], ts)
             lines.extend(msgs)

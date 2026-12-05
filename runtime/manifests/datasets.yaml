@@ -10,6 +10,7 @@ clusters:
   - {name: WCL.REF.PARAM.KSDS,     copybook: REFCPARM, key: PM-KEY,         app: REF}
   - {name: WCL.CLI.ACCOUNT.KSDS,   copybook: CLICACCT, key: AC-ACCOUNT-NO,  app: CLI}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
+  - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
   - {name: WCL.POS.POSMAST.KSDS,   copybook: POSCPOSM, key: PM-KEY,         app: POS}
   - {name: WCL.POS.LOTMAST.KSDS,   copybook: POSCLOTM, key: LM-KEY,         app: POS}
   - {name: WCL.POS.RELIEF.KSDS,    copybook: POSCRELF, key: RL-KEY,         app: POS}
@@ -37,6 +38,7 @@ gdg:
   - {base: WCL.TRD.IN.EXEC,            limit: 10, lrecl: 150}
   - {base: WCL.TRD.IN.CXLREQ,          limit: 10, lrecl: 200}
   - {base: WCL.STL.IN.BUYIN,           limit: 10, lrecl: 150}
+  - {base: WCL.FEE.IN.WAIVER,          limit: 10, lrecl: 150}
   # stage outputs
   - {base: WCL.ORD.JORDCAPT.ORDOUT,    limit: 10, lrecl: 3000}
   - {base: WCL.ORD.JORDCAPT.ROUTED,    limit: 10, lrecl: 3000}
@@ -60,6 +62,7 @@ gdg:
   - {base: WCL.GLX.IN.TRD,             limit: 10, lrecl: 250}
   - {base: WCL.GLX.IN.STL,             limit: 10, lrecl: 250}
   - {base: WCL.GLX.IN.ADV,             limit: 10, lrecl: 250}
+  - {base: WCL.GLX.IN.FEE,             limit: 10, lrecl: 250}
   # reject files (one per job family)
   - {base: WCL.ORD.REJECTS,            limit: 10, lrecl: 400}
   - {base: WCL.TRD.REJECTS,            limit: 10, lrecl: 400}

@@ -11,8 +11,8 @@
       *   SAME-PERIOD CLAWBACK LEGS NET AT THE SAME RATE.               *
       * LEGS -> STATUS A; TRADE PAYOUT LEGS + ADV PA STAMP; ONE ADVACCR *
       * POSTING REQUEST PER TRADE (DR 5000-00 / CR 2400-00) TO GLX.     *
-      * RULES : ADV-BR-017, ADV-BR-020, ADV-BR-021, ADV-BR-023,         *
-      *         ADV-BR-040, GLX-BR-020                                  *
+      * RULES : ADV-BR-016, ADV-BR-017, ADV-BR-020, ADV-BR-021,         *
+      *         ADV-BR-023, ADV-BR-040, GLX-BR-020                     *
       *================================================================*
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ADVB3000.
@@ -74,6 +74,7 @@
        01  WS-J                         PIC S9(4) COMP.
        01  WS-T                         PIC S9(4) COMP.
        01  WS-ABS-COMM                  PIC S9(9)V99 COMP-3.
+       01  WS-ABS-DISC                  PIC S9(9)V99 COMP-3.
        01  WS-E-AMT                     PIC -ZZZ,ZZ9.99.
        01  WS-E-RATE                    PIC 9.9999.
        01  WS-TRADES.
@@ -189,6 +190,22 @@
            IF GR-SMALL-TICKET-LIMIT > 0 AND
               WS-ABS-COMM < GR-SMALL-TICKET-LIMIT
                MOVE GR-SMALL-TICKET-RATE TO WS-RATE
+           END-IF
+      *> RULE ADV-BR-016 DISCOUNT > 30% OF THE SCHEDULE COMMISSION
+      *> (CHARGED + DISCOUNT) CUTS THE RATE ON THAT TRADE BY 5 POINTS
+           MOVE PD-DISCOUNT-AMT TO WS-ABS-DISC
+           IF WS-ABS-DISC < 0
+               COMPUTE WS-ABS-DISC = 0 - WS-ABS-DISC
+           END-IF
+           IF WS-ABS-DISC > 0 AND
+              WS-ABS-DISC * 100 > (WS-ABS-COMM + WS-ABS-DISC) * 30
+               IF WS-RATE > 0.05
+                   SUBTRACT 0.05 FROM WS-RATE
+               ELSE
+                   MOVE 0 TO WS-RATE
+               END-IF
+               DISPLAY 'ADVB3000 ' PD-TRADE-ID ' ADV-BR-016 DEEP '
+                       'DISCOUNT HAIRCUT -0.0500'
            END-IF.
        1300-REMEMBER.
            PERFORM VARYING WS-T FROM 1 BY 1 UNTIL WS-T > WS-TR-CNT

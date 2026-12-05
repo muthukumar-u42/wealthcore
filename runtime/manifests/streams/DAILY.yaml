@@ -15,10 +15,12 @@ jobs:
   - {id: TRDEXLD,  job: JTRDEXLD, time: "16:30:00", when: {file: execs.yaml}, requires: [ORDCAPT, GLXSTL1]}
   - {id: TRDAVGP,  job: JTRDAVGP, time: "16:45:00", when: {file: execs.yaml}, requires: [TRDEXLD]}
   - {id: TRDCXLP,  job: JTRDCXLP, time: "17:00:00", when: {file: cxlreq.yaml}, requires: [TRDAVGP, GLXSTL1]}
-  - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXLP, GLXSTL1]}
+  - {id: FEEDISC,  job: JFEEDISC, time: "17:10:00", requires: [TRDAVGP, TRDCXLP, GLXSTL1]}
+  - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXLP, FEEDISC, GLXSTL1]}
   - {id: GLXTRD,   job: JGLXPOST, time: "17:30:00", requires: [TRDCONF], symbols: {APP: TRD}}
+  - {id: GLXFEE,   job: JGLXPOST, time: "17:35:00", requires: [GLXTRD, FEEDISC], symbols: {APP: FEE}}
   # ---- STL-EOD 18:00 ET
-  - {id: STLINST,  job: JSTLINST, time: "18:00:00", requires: [GLXTRD]}
+  - {id: STLINST,  job: JSTLINST, time: "18:00:00", requires: [GLXFEE]}
   - {id: STLFAIL,  job: JSTLFAIL, time: "18:10:00", requires: [STLINST]}
   - {id: STLBUYN,  job: JSTLBUYN, time: "18:20:00", when: {file: buyins.yaml}, requires: [STLFAIL]}
   - {id: GLXSTL2,  job: JGLXPOST, time: "18:30:00", requires: [STLBUYN, STLFAIL], symbols: {APP: STL}}
@@ -29,4 +31,4 @@ jobs:
   - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
-  - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXADV]}
+  - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXFEE, GLXADV]}
