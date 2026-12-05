@@ -1,8 +1,8 @@
 {
  "summary": {
-  "PASS": 57,
+  "PASS": 62,
   "FAIL": 0,
-  "PENDING": 4
+  "PENDING": 0
  },
  "rows": [
   {
@@ -247,33 +247,36 @@
    "id": "GS-18",
    "field": "hifo_cost",
    "expected": "81819.00",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+   "actual": "81819.00",
+   "status": "PASS"
   },
   {
    "id": "GS-18",
    "field": "hifo_st_gain",
    "expected": "8325.63",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+   "actual": "8325.63",
+   "status": "PASS"
   },
   {
    "id": "GS-18",
    "field": "hifo_lt_gain",
    "expected": "4402.87",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+   "actual": "4402.87",
+   "status": "PASS"
   },
   {
    "id": "GS-18",
    "field": "hifo_total",
    "expected": "12728.50",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs HIFO comparison driver (POS what-if, not on the FIFO golden path)"
+   "actual": "12728.50",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-18",
+   "field": "FIFO total in the what-if = booked FIFO",
+   "expected": "15170.00",
+   "actual": "15170.00",
+   "status": "PASS"
   },
   {
    "id": "GT-003",

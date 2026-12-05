@@ -7,8 +7,8 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
   - Golden path GT-001/002/003 runs through the local runtime: `python3 runtime/wcrun.py golden` gives 49 PASS, 0 FAIL, 4 PENDING.
   - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
 - **Phase 2: in progress.**
-  - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), RECB1900 lifecycle close (JRECLIFE) and RECB3200 break aging (JRECAGE).
-  - Golden: 57 PASS / 0 FAIL / 4 PENDING. FEE scenario test: 17/17.
+  - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), RECB1900 lifecycle close (JRECLIFE), RECB3200 break aging (JRECAGE) and POSR2490 FIFO/LIFO/HIFO what-if (JPOSWHIF, closes GS-18).
+  - Golden: 62 PASS / 0 FAIL / 0 PENDING. FEE scenario test: 17/17.
 
 ### What exists
 | Area | Built |
@@ -43,7 +43,7 @@ Phase 2, in this order. Commit and push after each item.
    (DONE) RECB3200 + JRECAGE. GS-50 passes using the seeded break BK26030300000001 (13 BD, bucket 6-15, OPS-MGR; errata E-09).
    NEXT: RECB1100 generic matcher (passes REC-BR-001..004) + RECB2400 GL vs subledger (GLX-BR-025 proofs). Then RECB3400 auto-resolve.
 4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
-5. HIFO what-if (GS-18) in TRDU2320 plus a report, which closes the 4 PENDING items.
+5. (DONE) HIFO what-if: POSR2490 + JPOSWHIF; GS-18 passes.
 6. Fix the non-TRD cost centre: STL/CSH/ADV producers default GP-COST-CTR to 000000; take the branch from CLIACCT.
 7. More SPs, ≥6 per app (SRS 00 §8; the lists are in each apps/*.md): CLISP001/002, TRDSP0xx… Each needs `runtime/spbridge/procs.yaml` + `spbridge.py --sql` + a `wc-sp-<app>` wrapper.
 8. CA-7 definitions in `mainframe/ca7/` (convert from the stream YAML), DCLGENs in `mainframe/dclgen/` (generate from the DDL generator), and sort cards.
@@ -83,6 +83,5 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - E-05: the ORDSP001 order id uses the system date.
 - Tables with "SHAPE PENDING" jsonb columns (in the SRS lists, but no columns given).
 - The non-TRD cost centre is 000000 (item 6).
-- HIFO what-if is pending (item 5).
 - RECB1100, GS-30 and dsnutil are not done.
 - The GT-003 cancel-reversal record (TR-REVERSAL-IND C) is never lifecycle-closed by RECB1900, which skips reversal records. Decide its close rule.

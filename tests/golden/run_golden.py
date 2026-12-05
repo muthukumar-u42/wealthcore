@@ -130,8 +130,16 @@ def assert_all(work: Path) -> Checker:
     rl = sorted([r for r in relief if r["RL-SELL-TRADE-ID"] == "WC20260316ORD0000398"], key=lambda r: r["RL-SEQ"])
     c.eq("GT-003", "fifo_lt_proceeds (L1)", e["fifo_lt_proceeds"], rl[0]["RL-PROCEEDS"] if rl else None)
     c.eq("GT-003", "fifo_st_proceeds (L2)", e["fifo_st_proceeds"], rl[1]["RL-PROCEEDS"] if len(rl) > 1 else None)
-    for k in ("hifo_cost", "hifo_st_gain", "hifo_lt_gain", "hifo_total"):
-        c.pending("GS-18", k, e[k], "HIFO comparison driver (POS what-if, not on the FIFO golden path)")
+    # GS-18 / POS-EX-3: POSR2490 (JPOSWHIF) re-runs the 03-16 sale under HIFO, read only
+    wi = {}
+    for meth, b, st, lt, tot in re.findall(
+            r"POSR2490 WC20260316ORD0000398 (\w{4}) BASIS\s+(\S+) ST\s+(\S+) LT\s+(\S+) TOTAL\s+(\S+)",
+            spool_text(work, "R260316JPOSWHIF")):
+        wi[meth] = (b, st, lt, tot)
+    h = wi.get("HIFO", (None,) * 4)
+    for k, v in zip(("hifo_cost", "hifo_st_gain", "hifo_lt_gain", "hifo_total"), h):
+        c.eq("GS-18", k, e[k], v)
+    c.eq("GS-18", "FIFO total in the what-if = booked FIFO", "15170.00", wi.get("FIFO", (None,) * 4)[3])
     c.same("GT-003", "close-out deadline", "20260320", t.get("TR-CLOSEOUT-DEADLINE"))
     c.same("GS-27", "original cancelled", "CX", t.get("TR-CURR-STATUS"))
     cx = trades.get("WC20260318TRD0000052", {})
