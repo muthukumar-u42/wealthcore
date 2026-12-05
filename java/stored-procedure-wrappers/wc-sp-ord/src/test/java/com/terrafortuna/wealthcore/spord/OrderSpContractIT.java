@@ -52,4 +52,27 @@ class OrderSpContractIT {
         assertThat(sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", "0")).result().ruleId())
                 .isEqualTo("ORD-BR-001");
     }
+
+    @Test
+    void statusCheckAndCancelLifecycle() {
+        var sub = sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", "100"));
+        assertThat(sub.result().code()).isEqualTo("0000");
+        var st = sp.statusOnce(UUID.randomUUID().toString(), sub.orderId());
+        assertThat(st.result().code()).isEqualTo("0000");
+        assertThat(st.status()).isEqualTo("NW");
+        assertThat(st.quantity()).isEqualByComparingTo("100");
+        assertThat(sp.checkOnce(req(UUID.randomUUID().toString(), "AC00004417", "0")).ruleId())
+                .isEqualTo("ORD-BR-001");
+        assertThat(sp.checkOnce(req(UUID.randomUUID().toString(), "AC00004417", "10")).code()).isEqualTo("0000");
+        String cxl = UUID.randomUUID().toString();
+        var c1 = sp.cancelOnce(cxl, sub.orderId(), "ADV10001", "CLIENT REQUEST");
+        assertThat(c1.result().code()).isEqualTo("0000");
+        assertThat(c1.status()).isEqualTo("CX");
+        var c2 = sp.cancelOnce(cxl, sub.orderId(), "ADV10001", "CLIENT REQUEST");
+        assertThat(c2.result().code()).isEqualTo("0000");
+        var c3 = sp.cancelOnce(UUID.randomUUID().toString(), sub.orderId(), "ADV10001", "AGAIN");
+        assertThat(c3.result().code()).isEqualTo("1409");
+        assertThat(sp.statusOnce(UUID.randomUUID().toString(), "O000000000000000").result().code())
+                .isEqualTo("1404");
+    }
 }

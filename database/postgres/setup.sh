@@ -8,7 +8,10 @@ PORT=${WC_PG_PORT:-5433}; DB=${WC_PG_DB:-wealthcore}; USER_=${WC_PG_USER:-wcl}; 
 PSQL_SU="sudo -n -u postgres psql -p $PORT -v ON_ERROR_STOP=1 -q"
 python3 database/tools/gen_ddl.py
 python3 database/tools/gen_pg_seed.py
-python3 runtime/spbridge/spbridge.py --sql ORDSP001 > database/postgres/sp/ordsp001.su.sql
+for sp in $(python3 -c "import yaml;print(' '.join(yaml.safe_load(open('runtime/spbridge/procs.yaml'))))"); do
+  lc=$(echo "$sp" | tr 'A-Z' 'a-z')
+  python3 runtime/spbridge/spbridge.py --sql "$sp" > "database/postgres/sp/$lc.su.sql"
+done
 $PSQL_SU -d postgres -tc "SELECT 1 FROM pg_roles WHERE rolname='$USER_'" | grep -q 1 || \
   $PSQL_SU -d postgres -c "CREATE ROLE $USER_ LOGIN PASSWORD '$PASS'"
 $PSQL_SU -d postgres -c "ALTER ROLE $USER_ LOGIN PASSWORD '$PASS'"
@@ -28,5 +31,7 @@ for f in database/postgres/sp/*.su.sql; do
   [ -f "$f" ] || continue
   echo "apply (superuser) $f"; $PSQL_SU -d "$DB" -f "$f"
 done
-$PSQL_SU -d "$DB" -c "GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA wcl_ord TO $USER_"
+for sch in $(python3 -c "import yaml;print(' '.join(sorted({v['schema'] for v in yaml.safe_load(open('runtime/spbridge/procs.yaml')).values()})))"); do
+  $PSQL_SU -d "$DB" -c "GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA $sch TO $USER_"
+done
 echo "PG READY: postgresql://$USER_@localhost:$PORT/$DB"

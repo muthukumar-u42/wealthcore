@@ -3,7 +3,9 @@ package com.terrafortuna.wealthcore.spord;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CancelOrderResult;
 import com.terrafortuna.wealthcore.spclient.OrderSpClient;
+import com.terrafortuna.wealthcore.spclient.OrderStatus;
 import com.terrafortuna.wealthcore.spclient.SubmitOrderRequest;
 import com.terrafortuna.wealthcore.spclient.SubmitOrderResult;
 import jakarta.validation.Valid;
@@ -13,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -20,8 +24,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * POST /api/orders -> ORDSP001. 201 with the order id; 422 with the rule id on a business reject;
- * 503 on a technical failure. X-WC-Request-Id is the idempotency key: a repeat returns the first result.
+ * ORD stored-procedure wrapper.
+ * <ul>
+ *   <li>POST /api/orders -> ORDSP001 submit: 201 with the order id.</li>
+ *   <li>POST /api/orders/check -> ORDSP004 what-if: 200 when every pre-trade check passes.</li>
+ *   <li>GET /api/orders/{orderId} -> ORDSP005 status: 200, or 404 (1404).</li>
+ *   <li>POST /api/orders/{orderId}/cancel -> ORDSP003: 200 with status CX; 404 (1404); 409 (1409).</li>
+ * </ul>
+ * Other business rejects are 422 with the rule id; technical failures 503. X-WC-Request-Id is the
+ * idempotency key (WC-SP-004): a repeat returns the first result.
  */
 @RestController
 @RequestMapping("/api/orders")
@@ -51,9 +62,54 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
+    @PostMapping("/check")
+    public ResponseEntity<Map<String, Object>> check(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @Valid @RequestBody OrderTicket t) {
+        String rid = Correlation.orNew(requestId);
+        var r = sp.checkOrder(new SubmitOrderRequest(rid, t.accountNo(), t.side(), t.securityId(), t.quantity(),
+                t.orderType(), t.limitPrice(), t.timeInForce(), t.solicited(), t.enteredBy(), t.channel()));
+        return ResponseEntity.ok(Map.of("resultCode", r.code(), "message", r.message(), "requestId", rid));
+    }
+
+    @GetMapping("/{orderId}")
+    public ResponseEntity<Map<String, Object>> status(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String orderId) {
+        OrderStatus s = sp.orderStatus(Correlation.orNew(requestId), orderId);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("orderId", s.orderId());
+        body.put("status", s.status());
+        body.put("accountNo", s.accountNo());
+        body.put("side", s.side());
+        body.put("securityId", s.securityId());
+        body.put("quantity", s.quantity());
+        body.put("orderType", s.orderType());
+        body.put("limitPrice", s.limitPrice());
+        body.put("timeInForce", s.timeInForce());
+        body.put("createdTs", s.createdTs());
+        return ResponseEntity.ok(body);
+    }
+
+    @PostMapping("/{orderId}/cancel")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> cancel(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String orderId, @Valid @RequestBody CancelRequest c) {
+        String rid = Correlation.orNew(requestId);
+        CancelOrderResult r = sp.cancelOrder(rid, orderId, c.enteredBy(), c.reason());
+        return ResponseEntity.ok(Map.of("orderId", r.orderId(), "status", r.status(),
+                "resultCode", r.result().code(), "message", r.result().message(), "requestId", rid));
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
-        return ResponseEntity.unprocessableEntity().body(Map.of(
+        HttpStatus st = switch (e.result().code()) {
+            case "1404" -> HttpStatus.NOT_FOUND;
+            case "1409" -> HttpStatus.CONFLICT;
+            default -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
+        return ResponseEntity.status(st).body(Map.of(
                 "resultCode", e.result().code(), "ruleId", e.ruleId(), "message", e.result().message()));
     }
 

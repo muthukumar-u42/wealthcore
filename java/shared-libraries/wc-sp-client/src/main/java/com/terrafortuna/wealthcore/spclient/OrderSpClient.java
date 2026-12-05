@@ -6,10 +6,13 @@ import com.terrafortuna.wealthcore.common.WcException;
 import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Types;
+import java.util.function.Function;
+import java.util.function.Supplier;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the ORD stored procedures. Same code on DB2 and on the local PostgreSQL 16 substitute
+ * Wrapper for the ORD stored procedures (ORDSP001 submit, ORDSP003 cancel, ORDSP004 what-if,
+ * ORDSP005 status). Same code on DB2 and on the local PostgreSQL 16 substitute
  * (CALL wcl_ord.ordsp001 -> wc-spbridge -> GnuCOBOL ORDSP001); only the JDBC URL/schema differ.
  *
  * <ul>
@@ -30,32 +33,104 @@ public class OrderSpClient {
 
     /** ORDSP001 submit order. Throws {@link WcException.BusinessRule} on 1xxx after the call. */
     public SubmitOrderResult submitOrder(SubmitOrderRequest r) {
-        SubmitOrderResult last = null;
+        return withRetry(() -> callOnce(r), SubmitOrderResult::result);
+    }
+
+    /** ORDSP003 cancel an unexecuted order (NW/SA/RT). 1404 not found, 1409 not cancellable. */
+    public CancelOrderResult cancelOrder(String requestId, String orderId, String enteredBy, String reason) {
+        return withRetry(() -> cancelOnce(requestId, orderId, enteredBy, reason), CancelOrderResult::result);
+    }
+
+    /** ORDSP004 pre-trade checks only; nothing is written. Returns the 0000 result or throws on a reject. */
+    public SpResultCode checkOrder(SubmitOrderRequest r) {
+        return withRetry(() -> checkOnce(r), Function.identity());
+    }
+
+    /** ORDSP005 order status. 1404 when the order does not exist. */
+    public OrderStatus orderStatus(String requestId, String orderId) {
+        return withRetry(() -> statusOnce(requestId, orderId), OrderStatus::result);
+    }
+
+    /** JV-SP-02: retry 8xxx up to MAX_ATTEMPTS with the same request id, then map to exceptions. */
+    static <T> T withRetry(Supplier<T> call, Function<T, SpResultCode> code) {
+        T last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-            last = callOnce(r);
-            if (!last.result().technical()) {
+            last = call.get();
+            if (!code.apply(last).technical()) {
                 break;
             }
         }
-        WcException.raiseIfFailed(last.result());
+        WcException.raiseIfFailed(code.apply(last));
         return last;
+    }
+
+    public CancelOrderResult cancelOnce(String requestId, String orderId, String enteredBy, String reason) {
+        String sql = "CALL " + schema + ".ordsp003(?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, orderId);
+            cs.setString(3, enteredBy);
+            cs.setString(4, reason == null ? "" : reason);
+            for (int i = 5; i <= 7; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new CancelOrderResult(orderId, trim(cs.getString(5)),
+                    new SpResultCode(trim(cs.getString(6)), trim(cs.getString(7))));
+        });
+    }
+
+    public SpResultCode checkOnce(SubmitOrderRequest r) {
+        String sql = "CALL " + schema + ".ordsp004(?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            bindTicket(cs, r);
+            for (int i = 12; i <= 13; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new SpResultCode(trim(cs.getString(12)), trim(cs.getString(13)));
+        });
+    }
+
+    public OrderStatus statusOnce(String requestId, String orderId) {
+        String sql = "CALL " + schema + ".ordsp005(?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, orderId);
+            for (int i = 3; i <= 13; i++) {
+                int t = (i == 7 || i == 9) ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            return new OrderStatus(orderId, trim(cs.getString(3)), trim(cs.getString(4)), trim(cs.getString(5)),
+                    trim(cs.getString(6)), cs.getBigDecimal(7), trim(cs.getString(8)), cs.getBigDecimal(9),
+                    trim(cs.getString(10)), trim(cs.getString(11)),
+                    new SpResultCode(trim(cs.getString(12)), trim(cs.getString(13))));
+        });
+    }
+
+    private static void bindTicket(CallableStatement cs, SubmitOrderRequest r) throws java.sql.SQLException {
+        cs.setString(1, r.requestId());
+        cs.setString(2, r.accountNo());
+        cs.setString(3, pad(r.side(), 2));
+        cs.setString(4, r.securityId());
+        cs.setBigDecimal(5, r.qty());
+        cs.setString(6, r.orderType());
+        cs.setBigDecimal(7, r.limitPrice() == null ? BigDecimal.ZERO : r.limitPrice());
+        cs.setString(8, r.tif());
+        cs.setString(9, r.solicited());
+        cs.setString(10, r.enteredBy());
+        cs.setString(11, r.channel());
     }
 
     /** One invocation, no mapping to exceptions (contract tests use this to see raw codes). */
     public SubmitOrderResult callOnce(SubmitOrderRequest r) {
         String sql = "CALL " + schema + ".ordsp001(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
         return jdbc.execute(sql, (CallableStatement cs) -> {
-            cs.setString(1, r.requestId());
-            cs.setString(2, r.accountNo());
-            cs.setString(3, pad(r.side(), 2));
-            cs.setString(4, r.securityId());
-            cs.setBigDecimal(5, r.qty());
-            cs.setString(6, r.orderType());
-            cs.setBigDecimal(7, r.limitPrice() == null ? BigDecimal.ZERO : r.limitPrice());
-            cs.setString(8, r.tif());
-            cs.setString(9, r.solicited());
-            cs.setString(10, r.enteredBy());
-            cs.setString(11, r.channel());
+            bindTicket(cs, r);
             cs.setNull(12, Types.CHAR);
             cs.setNull(13, Types.CHAR);
             cs.setNull(14, Types.CHAR);
