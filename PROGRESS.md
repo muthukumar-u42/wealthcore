@@ -1,22 +1,84 @@
 # WealthCore build progress
 
-Status: Phase 1 is in progress. Work is committed locally only, because GitHub push is blocked (see Blockers).
+Last updated: 2026-12-05 (IST). All work is in local git commits only (no remote, by instruction).
+
+## Status
+- **Phase 1: DONE.**
+  - Golden path GT-001/002/003 runs through the local runtime: `python3 runtime/wcrun.py golden` gives 49 PASS, 0 FAIL, 4 PENDING.
+  - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
+- **Phase 2: in progress.** See "Next phase starts here".
+
+### What exists
+| Area | Built |
+|---|---|
+| COBOL batch/subroutines | WC: WCSU0010-0040 · REF: REFU0010/0300/0310/0320/0400, REFB1500 · CLI: CLIU1010 · ORD: ORDB1000/1100/1300 · TRD: TRDB1400/2100/2300/2500/6100, TRDR4100, TRDU2310/2320 · STL: STLB1100/3100/5200/5400 · POS: POSB1200 · CSH: CSHB2200 · GLX: GLXB2000 · FEE: FEEU1300 · ADV: ADVB1100/3000 |
+| COBOL DB2 SP | ORDSP001 (GixSQL → PG16; idempotent on request_id; ORD-BR-001/002/003/010/012) |
+| JCL / PROCs | 16 jobs (JWCLINIT, JREFCALR, JORDCAPT, JTRDEXLD, JTRDAVGP, JTRDCXLP, JTRDCONF, JSTLSETL, JCSHSETL, JSTLINST, JSTLFAIL, JSTLBUYN, JPOSTDUP, JADVPRDL, JADVACCR, JGLXPOST) · 4 PROCs |
+| Datasets | 24 VSAM clusters, 36 GDG bases (`runtime/manifests/datasets.yaml`); stream `runtime/manifests/streams/DAILY.yaml` |
+| Runtime | `runtime/wcbuild.py`, `runtime/wcrun.py` (init/job/stream/days/golden/bdate/listcat/history/unload), `runtime/wcrt/*`, `runtime/spbridge/*` |
+| PostgreSQL | 16 schemas / 134 tables generated from the SRS `**DB2` lines (`database/tools/gen_ddl.py`), golden seed, `database/postgres/setup.sh` |
+| Java | `java/pom.xml`. Modules: `wc-common`, `wc-copybook-mapper`, `wc-sp-client`, `wc-sp-ord`. 15 unit tests, plus 2 contract ITs that run against real PG when `WC_PG_URL` is set |
+| Launchers | `scripts/{eod,month-end,java-up,cics,reset-data}.bat` and `runtime/launch/*.sh` |
+| Docs | `README.md`, `documentation/srs/ERRATA.md` (E-01..E-05) |
+
+### Verified results (2026-12-05)
+- **Golden run:** 49 PASS / 0 FAIL / 4 PENDING. The pending items are the HIFO what-if comparison (GS-18).
+  - Trial balance Dr = Cr; suspense 2900-00 = 0.
+  - GT-001: avg 42.1728, net 52843.72, TD batch J260316TRD00041, SD batch J260317STL00012, payout 48.53 (J260331ADV00001).
+  - GT-002: AI 1341.67, YTM 4.9474.
+  - GT-003: FIFO 79377.50, LT 11007.19 / ST 4162.81, cancel plus maker-checker, buy-in 95280, error loss 562.78, clawback −67.89.
+- **Java:** `mvn -B verify` passes. With `WC_PG_URL`, the `OrderSpContractIT` tests (2) pass against PG → spbridge → GnuCOBOL.
+- **REST smoke test** (`java -jar …wc-sp-ord…jar`):
+  - POST /api/orders → 201 O261205900000004.
+  - Same X-WC-Request-Id → the same order (idempotent).
+  - Unknown account → 422 ORD-BR-010.
 
 ## Next phase starts here
-1. Run the environment setup below.
-2. Continue the Phase 1 golden-path COBOL. Done so far: shared subroutines WCSU0010-0040, REFU0010/0300/0310/0400, FEEU1300, CLIU1010, TRDU2310/2320.
-   Next: ORDB1000/1100/1300, then TRDB1400/2100/2300/2500/4100/6100, STLB1100/3100/5200/5400, POSB1200, CSHB2200, GLXB2000/5300, FEEB1300, ADVB1100/3000, RECB1100/1900, REFB1500.
-3. Python runtime: runtime/wcrt (copybook codec done), then JCL executor, GDG catalog, IDCAMS/VSAM, SORT, landing, wcrun.py.
-4. Seed data, then the golden run GT-001/002/003 against documentation/srs/golden-values.json.
-5. Java parent POM, shared libraries, ORDSP001 wrapper.
+Phase 2, in this order. Commit after each item.
+1. **GLXB5300 trial balance + JGLXTBAL** (GLX.md): reads GLX.BALANCE and writes the TB report and a TB-out GDG. Dr≠Cr → RC 8. Add it to DAILY after GLXSTL2/GLXADV. Move the golden TB assertion from Python onto its output.
+2. **FEEB1300** (FEE.md): daily fee accrual / regulatory fee summary that uses FEEU1300. Feeds GLX.IN.FEE (new GDG plus a PGLXPOST APP=FEE step).
+3. **REC: RECB1100** (trade-record vs GL/position reconciliation) **and RECB1900** (break ageing/close) with JRECDAILY. Golden expects zero breaks for GT-001..003.
+4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
+5. HIFO what-if (GS-18) in TRDU2320 plus a report, which closes the 4 PENDING items.
+6. Fix the non-TRD cost centre: STL/CSH/ADV producers default GP-COST-CTR to 000000; take the branch from CLIACCT.
+7. More SPs, ≥6 per app (SRS 00 §8; the lists are in each apps/*.md): CLISP001/002, TRDSP0xx… Each needs `runtime/spbridge/procs.yaml` + `spbridge.py --sql` + a `wc-sp-<app>` wrapper.
+8. CA-7 definitions in `mainframe/ca7/` (convert from the stream YAML), DCLGENs in `mainframe/dclgen/` (generate from the DDL generator), and sort cards.
+9. Phase 3: CICS simulator (`wc-cicssim`) plus BMS, Artemis plus event publishing, the remaining Java apps (03-java-estate.md), and the remaining apps (CUS, CPA, PRT, RPT, RSK, REF online).
+
+Inventory is far below the SRS §5 floors. For example: 33 COBOL programs vs 584, 16 JCL vs 460, 24 clusters vs 112, 36 GDG bases vs 220, 134 tables vs 190, 4 Java modules vs 40. Those floors are the long-run target for every later phase.
 
 ## Environment setup (fresh box)
-    sudo apt-get install -y gnucobol3 libdb-dev postgresql-16 postgresql-plpython3-16 openjdk-21-jdk
-    sudo pg_createcluster 16 main --port 5433 && sudo pg_ctlcluster 16 main start
-    # GixSQL: build from source (see the notes in /workspace/wealthcore-notes, or THIRD-PARTY-NOTICES); configure with CXXFLAGS="-include cstdint"
-    # Maven 3.9.9 is in /opt/maven (add it to PATH)
-    cobc -m -std=ibm -I mainframe/copybooks <prog>.cbl
+```bash
+# toolchain (Ubuntu): GnuCOBOL 3.2, BDB, Java 21, Maven 3.9, PG 16 + plpython3u, python3-yaml/psycopg2
+sudo apt-get install -y gnucobol3 libdb-dev openjdk-21-jdk maven python3-yaml python3-psycopg2 \
+  build-essential autoconf automake libtool bison flex libpq-dev pkg-config libspdlog-dev libfmt-dev
+# PG16 from the PGDG apt repo, cluster on port 5433
+sudo apt-get install -y postgresql-16 postgresql-plpython3-16
+sudo pg_createcluster 16 main --port 5433 && sudo pg_ctlcluster 16 main start
+# GixSQL 1.0.21dev from source (https://github.com/mridoni/gixsql, commit 69e2671)
+git clone https://github.com/mridoni/gixsql && cd gixsql && autoreconf -fi
+./configure --prefix=/usr/local --disable-mysql --disable-odbc --disable-sqlite --disable-oracle CXXFLAGS="-O2 -include cstdint"
+make -j && sudo make install && sudo ldconfig
+# build + run
+cd /workspace/wealthcore
+python3 runtime/wcbuild.py all
+python3 runtime/wcrun.py golden                 # results in tests/golden/results/latest.json
+bash database/postgres/setup.sh                 # role/db wcl/wcl (local, synthetic), DDL, seed, ORDSP001 wrapper
+cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -B verify
+```
+Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
+
+## Conventions / gotchas
+- GnuCOBOL: `A - lit + B` mis-evaluates (linted by wcbuild). With -std=ibm, WORKING-STORAGE starts as low-values, so MOVE SPACES before a STRING into a partial field.
+- GDG relative numbers are anchored per job (+1/+2 in one job do not collide). Journal GDGs keep 10 generations, so the golden runner parses the GLXB2000 spool.
+- "Booked" trade = TR-NET-AMOUNT≠0 and status not FL/CX. Do not select on the BK status, because later apps re-stamp the status.
+- EXEC SQL: `gixpp -e -S -I copybooks -I dclgen -I /usr/local/share/gixsql/copy -P varchar -p`; `GIXSQL_AUTOCOMMIT=OFF`; the SP bridge exits with os._exit(0).
 
 ## Open issues
-- Errata E-01: WCTRDREC used length (fixed, documented in volume 01).
-- Push is blocked: there is no sanctioned GitHub path from this box (no gh login, Cursor's GitHub tools cannot create repos).
+- E-04: the local SP commits on its own connection (no connection sharing with the Java tx).
+- E-05: the ORDSP001 order id uses the system date.
+- Tables with "SHAPE PENDING" jsonb columns (in the SRS lists, but no columns given).
+- The non-TRD cost centre is 000000 (item 6).
+- HIFO what-if is pending (item 5).
+- FEEB1300, REC, GLXB5300, GS-30 and dsnutil are not done.
+- Delivery: the parent/user handle the remote; this box does not push.
