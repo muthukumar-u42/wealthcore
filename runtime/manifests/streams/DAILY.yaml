@@ -24,3 +24,7 @@ jobs:
   - {id: GLXSTL2,  job: JGLXPOST, time: "18:30:00", requires: [STLBUYN, STLFAIL], symbols: {APP: STL}}
   # ---- POS-EOD 19:00 ET
   - {id: POSTDUP,  job: JPOSTDUP, time: "19:00:00", requires: [GLXSTL2]}
+  # ---- ADV 19:30 ET: production credit load; month-end accrual -> GLX
+  - {id: ADVPRDL,  job: JADVPRDL, time: "19:30:00", requires: [POSTDUP]}
+  - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
+  - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}

@@ -22,7 +22,7 @@ clusters:
   - {name: WCL.GLX.TEMPLATE.KSDS,  copybook: GLXCTPL,  key: TP-KEY,         app: GLX}
   - {name: WCL.GLX.COA.KSDS,       copybook: GLXCCOA,  key: CO-GL-ACCT,     app: GLX}
   - {name: WCL.GLX.BALANCE.KSDS,   copybook: GLXCBAL,  key: GB-KEY,         app: GLX}
-  - {name: WCL.GLX.POSTED.KSDS,    copybook: GLXCPSTD, key: PD-KEY,         app: GLX}
+  - {name: WCL.GLX.POSTED.KSDS,    copybook: GLXCPSTD, key: PX-KEY,         app: GLX}
   - {name: WCL.TRD.TRDMAST.KSDS,   copybook: WCTRDREC, key: TR-TRADE-ID,    app: TRD}
   - {name: WCL.STL.FAILS.KSDS,     copybook: STLCFAIL, key: SF-TRADE-ID,    app: STL}
   - {name: WCL.REC.BREAK.KSDS,     copybook: RECCBRK,  key: BK-BREAK-ID,    app: REC}

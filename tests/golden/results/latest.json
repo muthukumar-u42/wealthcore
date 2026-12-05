@@ -1,8 +1,8 @@
 {
  "summary": {
-  "PASS": 41,
+  "PASS": 49,
   "FAIL": 0,
-  "PENDING": 8
+  "PENDING": 4
  },
  "rows": [
   {
@@ -70,9 +70,16 @@
   },
   {
    "id": "GT-001",
-   "field": "STL+CSH journal batch",
-   "expected": "J260317STL00012",
-   "actual": "J260317STL00012",
+   "field": "TD journal batch (GLX-BR-012)",
+   "expected": "J260316TRD00041",
+   "actual": "J260316TRD00041",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "SD journal J260317STL00012 (STL + CSH legs)",
+   "expected": "[('2210-00', 'D', '52716.00'), ('1000-00', 'C', '52716.00'), ('1000-00', 'D', '52843.72'), ('1200-00', 'C', '52843.72')]",
+   "actual": "[('2210-00', 'D', '52716.00'), ('1000-00', 'C', '52716.00'), ('1000-00', 'D', '52843.72'), ('1200-00', 'C', '52843.72')]",
    "status": "PASS"
   },
   {
@@ -84,27 +91,31 @@
   },
   {
    "id": "GT-001",
-   "field": "advA_payout",
+   "field": "advA_payout (40%)",
    "expected": "30.65",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs ADV month-end payout (ADVB3000)"
+   "actual": "30.65",
+   "status": "PASS"
   },
   {
    "id": "GT-001",
-   "field": "advB_payout",
+   "field": "advB_payout (35%)",
    "expected": "17.88",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs ADV month-end payout (ADVB3000)"
+   "actual": "17.88",
+   "status": "PASS"
   },
   {
    "id": "GT-001",
-   "field": "payout_total",
+   "field": "payout_total = ADVACCR accrual",
    "expected": "48.53",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs ADV month-end payout (ADVB3000)"
+   "actual": "48.53",
+   "status": "PASS"
+  },
+  {
+   "id": "GT-001",
+   "field": "accrual J260331ADV00001 Dr 5000-00",
+   "expected": "48.53",
+   "actual": "48.53",
+   "status": "PASS"
   },
   {
    "id": "GT-002",
@@ -336,11 +347,24 @@
   },
   {
    "id": "GS-26",
-   "field": "advA_clawback",
+   "field": "advA clawback leg",
    "expected": "-67.89",
-   "actual": null,
-   "status": "PENDING",
-   "note": "needs ADV production load (ADVB1100)"
+   "actual": "-67.89",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-26",
+   "field": "net payout for GT-003",
+   "expected": "0",
+   "actual": "0.00",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-09",
+   "field": "GT-002 payout ADV10002",
+   "expected": "87.50",
+   "actual": "87.50",
+   "status": "PASS"
   },
   {
    "id": "GS-47",

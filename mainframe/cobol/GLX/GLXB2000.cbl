@@ -207,9 +207,9 @@
            MOVE POSTIN-REC TO WC-FILHDR-REC
            MOVE 'Y' TO WS-IN-SEG
            MOVE 0 TO WS-SEG-CNT
-           MOVE FH-RUN-ID  TO WS-SEG-RUN PD-SOURCE-RUN-ID
-           MOVE FH-FILE-ID TO WS-SEG-FILE PD-FILE-ID
-           MOVE PD-KEY TO PDF-KEY
+           MOVE FH-RUN-ID  TO WS-SEG-RUN PX-SOURCE-RUN-ID
+           MOVE FH-FILE-ID TO WS-SEG-FILE PX-FILE-ID
+           MOVE PX-KEY TO PDF-KEY
            READ POSTD-FILE
                INVALID KEY MOVE 'N' TO WS-SKIP-SEG
                NOT INVALID KEY
@@ -506,11 +506,11 @@
        2900-MARK-SEGMENTS.
            PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-SG-CNT
                INITIALIZE GLX-POSTED-REC
-               MOVE WS-SG-RUN(WS-I)  TO PD-SOURCE-RUN-ID
-               MOVE WS-SG-FILE(WS-I) TO PD-FILE-ID
-               MOVE WS-BATCH-ID      TO PD-BATCH-ID
-               MOVE RX-BUS-DATE      TO PD-POST-DATE
-               MOVE WS-SG-REQS(WS-I) TO PD-REQ-COUNT
+               MOVE WS-SG-RUN(WS-I)  TO PX-SOURCE-RUN-ID
+               MOVE WS-SG-FILE(WS-I) TO PX-FILE-ID
+               MOVE WS-BATCH-ID      TO PX-BATCH-ID
+               MOVE RX-BUS-DATE      TO PX-POST-DATE
+               MOVE WS-SG-REQS(WS-I) TO PX-REQ-COUNT
                MOVE GLX-POSTED-REC TO PDF-REC
                WRITE PDF-REC
                    INVALID KEY CONTINUE

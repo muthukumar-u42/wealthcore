@@ -58,6 +58,13 @@ def spool_text(work: Path, job_prefix: str) -> str:
     return "\n".join(out)
 
 
+def journal_lines(work: Path) -> list[tuple]:
+    """Journal lines as GLXB2000 lists them in its SYSOUT (journal GDGs roll off after 10)."""
+    rx = re.compile(r"^GLXB2000 (J\S+)\s+(\S+)\s+([DC])\s+([\d,.-]+) (\S+)\s*$", re.M)
+    return [(b, a, dc, amt.replace(",", ""), tid) for b, a, dc, amt, tid in rx.findall(spool_text(work, "R"))
+            if True]
+
+
 def assert_all(work: Path) -> Checker:
     g = json.loads((ROOT / "documentation/srs/tools/golden-values.json").read_text())
     c = Checker()
@@ -66,6 +73,12 @@ def assert_all(work: Path) -> Checker:
     relief = flat_cluster(ROOT, work, "WCL.POS.RELIEF.KSDS")
     fails = {r["SF-TRADE-ID"]: r for r in flat_cluster(ROOT, work, "WCL.STL.FAILS.KSDS")}
     gl = flat_cluster(ROOT, work, "WCL.GLX.BALANCE.KSDS")
+    prod = flat_cluster(ROOT, work, "WCL.ADV.PROD.KSDS")
+
+    def payout(adv, trade, src=None):
+        v = [D(r["PD-PAYOUT"]) for r in prod if r["PD-ADVISOR-ID"] == adv and r["PD-TRADE-ID"] == trade
+             and (src is None or r["PD-SOURCE"] == src) and r["PD-STATUS"] in ("A", "P")]
+        return sum(v) if v else None
 
     # ---------------- GT-001 TFAC buy, three fills (SRS 01 §6.1)
     e, t = g["GT001"], trades.get("WC20260316ORD0000417", {})
@@ -77,10 +90,23 @@ def assert_all(work: Path) -> Checker:
     c.eq("GT-001", "lot basis", e["lot_basis"], t.get("TR-COST-BASIS"))
     c.eq("GT-001", "lot basis per share", e["lot_basis_ps"], t.get("TR-BASIS-PER-UNIT"), 6)
     c.eq("GT-001", "cash after settlement", e["cash_after"], t.get("TR-CASH-BAL-AFTER"))
-    c.same("GT-001", "STL+CSH journal batch", "J260317STL00012", t.get("TR-JE-BATCH-ID"))
+    jl = journal_lines(work)
+    c.same("GT-001", "TD journal batch (GLX-BR-012)", "J260316TRD00041",
+           next((b for b, a, dc, amt, tid in jl if tid == "WC20260316ORD0000417" and a == "2210-00" and dc == "C"), None))
+    stl = [(a, dc, amt) for b, a, dc, amt, tid in jl if b == "J260317STL00012" and tid == "WC20260316ORD0000417"]
+    c.same("GT-001", "SD journal J260317STL00012 (STL + CSH legs)",
+           [("2210-00", "D", "52716.00"), ("1000-00", "C", "52716.00"),
+            ("1000-00", "D", "52843.72"), ("1200-00", "C", "52843.72")], stl)
     c.same("GT-001", "settled", "ST", t.get("TR-STL-STATUS"))
-    for k in ("advA_payout", "advB_payout", "payout_total"):
-        c.pending("GT-001", k, e[k], "ADV month-end payout (ADVB3000)")
+    pa = payout("ADV10001", "WC20260316ORD0000417")
+    pb = payout("ADV10002", "WC20260316ORD0000417")
+    c.eq("GT-001", "advA_payout (40%)", e["advA_payout"], pa)
+    c.eq("GT-001", "advB_payout (35%)", e["advB_payout"], pb)
+    c.eq("GT-001", "payout_total = ADVACCR accrual", e["payout_total"],
+         (pa or 0) + (pb or 0) if pa is not None and pb is not None else None)
+    c.same("GT-001", "accrual J260331ADV00001 Dr 5000-00", "48.53",
+           next((amt for b, a, dc, amt, tid in jl if b == "J260331ADV00001" and a == "5000-00"
+                 and tid == "WC20260316ORD0000417"), None))
 
     # ---------------- GT-002 corporate bond buy (SRS 01 §6.2)
     e, t = g["GT002"], trades.get("WC20260316ORD0000421", {})
@@ -122,7 +148,10 @@ def assert_all(work: Path) -> Checker:
     c.eq("GT-003", "lots reinstated: open qty", "1100", sum(D(r["LM-QTY-OPEN"]) for r in reinst), 4)
     c.eq("GT-003", "cancel reverses realized gain", "0",
          D(t.get("TR-RGL-LT", 0)) + D(t.get("TR-RGL-ST", 0)) + D(cx.get("TR-RGL-LT", 0)) + D(cx.get("TR-RGL-ST", 0)))
-    c.pending("GS-26", "advA_clawback", "-" + e["advA_clawback"], "ADV production load (ADVB1100)")
+    c.eq("GS-26", "advA clawback leg", "-" + e["advA_clawback"], payout("ADV10001", "WC20260318TRD0000052", "CLAW"))
+    c.eq("GS-26", "net payout for GT-003", "0",
+         (payout("ADV10001", "WC20260316ORD0000398") or 0) + (payout("ADV10001", "WC20260318TRD0000052") or 0))
+    c.eq("GS-09", "GT-002 payout ADV10002", "87.50", payout("ADV10002", "WC20260316ORD0000421"))
 
     # ---------------- GS-47 trial balance per period and cost centre
     tb = {}
