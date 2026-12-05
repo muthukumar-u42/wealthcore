@@ -11,6 +11,8 @@ clusters:
   - {name: WCL.REF.PRICEDLY.KSDS,  copybook: REFCPRIC, key: PR-KEY,         app: REF}
   - {name: WCL.REF.CACAL.KSDS,     copybook: REFCCACL, key: CC-KEY,         app: REF}
   - {name: WCL.CLI.ACCOUNT.KSDS,   copybook: CLICACCT, key: AC-ACCOUNT-NO,  app: CLI}
+  - {name: WCL.CLI.CLIMAST.KSDS,   copybook: CLICCLNT, key: CC-CLIENT-ID,   app: CLI}
+  - {name: WCL.CLI.WATCHLST.KSDS,  copybook: CLICWTCH, key: WL-ENTRY-ID,    app: CLI}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
   - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
   - {name: WCL.POS.POSMAST.KSDS,   copybook: POSCPOSM, key: PM-KEY,         app: POS}
@@ -51,6 +53,12 @@ gdg:
   - {base: WCL.REF.IN.PRICES,          limit: 10, lrecl: 200}
   - {base: WCL.REF.IN.CORPACT,         limit: 10, lrecl: 150}
   - {base: WCL.REF.JREFSECL.SECDELTA,  limit: 10, lrecl: 800}
+  - {base: WCL.CLI.IN.CLIMAINT,        limit: 10, lrecl: 400}
+  - {base: WCL.CLI.JCLIKYCS.ALERTS,    limit: 15, lrecl: 200}
+  - {base: WCL.CLI.JCLIKYCS.ALRTSRT,   limit: 10, lrecl: 200}
+  - {base: WCL.CLI.JCLIREVW.WORKRAW,   limit: 5,  lrecl: 200}
+  - {base: WCL.CLI.JCLIREVW.WORKLIST,  limit: 10, lrecl: 200}
+  - {base: WCL.CLI.JCLITAXD.TAXFLAG,   limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
   - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}
@@ -136,6 +144,14 @@ gdg:
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.WKY,          limit: 8 , lrecl: 600}
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.MTH,          limit: 13, lrecl: 600}
   - {base: WCL.CLI.JCLIZACT.ACCOUNT.YRL,          limit: 7 , lrecl: 600}
+  - {base: WCL.CLI.JCLIZMST.CLIMAST.DLY,          limit: 10, lrecl: 600}
+  - {base: WCL.CLI.JCLIZMST.CLIMAST.WKY,          limit: 8 , lrecl: 600}
+  - {base: WCL.CLI.JCLIZMST.CLIMAST.MTH,          limit: 13, lrecl: 600}
+  - {base: WCL.CLI.JCLIZMST.CLIMAST.YRL,          limit: 7 , lrecl: 600}
+  - {base: WCL.CLI.JCLIZWLS.WATCHLST.DLY,         limit: 10, lrecl: 150}
+  - {base: WCL.CLI.JCLIZWLS.WATCHLST.WKY,         limit: 8 , lrecl: 150}
+  - {base: WCL.CLI.JCLIZWLS.WATCHLST.MTH,         limit: 13, lrecl: 150}
+  - {base: WCL.CLI.JCLIZWLS.WATCHLST.YRL,         limit: 7 , lrecl: 150}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.DLY,          limit: 10, lrecl: 3000}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.WKY,          limit: 8 , lrecl: 3000}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.MTH,          limit: 13, lrecl: 3000}

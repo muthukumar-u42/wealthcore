@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 90,
+  "PASS": 106,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -612,6 +612,118 @@
    "field": "escalated to",
    "expected": "OPS-MGR",
    "actual": "OPS-MGR",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-10",
+   "field": "new client/account ids from CLI sequences",
+   "expected": "CL00010001|AC00010001-6",
+   "actual": "CL00010001|AC00010001-6",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-10",
+   "field": "account OPEN once CIP verified (RST-CIP lifted)",
+   "expected": "OPEN|[]",
+   "actual": "OPEN|[]",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-12",
+   "field": "margin account, liquid NW 20,000",
+   "expected": "1005 CLI-BR-005 LIQUID NET WORTH BELOW 25000",
+   "actual": "1005 CLI-BR-005 LIQUID NET WORTH BELOW 25000",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-1",
+   "field": "verification digits accepted (4417-2, 6120-0, 3388-6)",
+   "expected": "3",
+   "actual": "3",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-1",
+   "field": "AC00004417-3 rejected",
+   "expected": "1001 CLI-BR-001",
+   "actual": "1001 CLI-BR-001",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-BR-007",
+   "field": "ONB-20260318-0010 rejected",
+   "expected": "1007 CLI-BR-007",
+   "actual": "1007 CLI-BR-007",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-BR-003",
+   "field": "ONB-20260318-0011 rejected",
+   "expected": "1003 CLI-BR-003",
+   "actual": "1003 CLI-BR-003",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-BR-002",
+   "field": "ONB-20260318-0012 rejected",
+   "expected": "1002 CLI-BR-002",
+   "actual": "1002 CLI-BR-002",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-3",
+   "field": "CIP name40+DOB30+addr0+TIN10",
+   "expected": "80|VER",
+   "actual": "80|VER",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-2",
+   "field": "AML PEP40+NRA10+new acct5",
+   "expected": "55|HIGH",
+   "actual": "55|HIGH",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-2",
+   "field": "EDD required 03-18, approved 03-19",
+   "expected": "REQ->APPR",
+   "actual": "REQ->APPR",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-BR-023",
+   "field": "HIGH -> next review in 12 months",
+   "expected": "20270318",
+   "actual": "20270318",
+   "status": "PASS"
+  },
+  {
+   "id": "CLI-EX-4",
+   "field": "W-8BEN signed 2024-05-10 valid through",
+   "expected": "20271231",
+   "actual": "20271231",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-11",
+   "field": "watch-list hit 03-18 -> AML RV + alert",
+   "expected": "WL00000004",
+   "actual": "WL00000004",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-11",
+   "field": "true match confirmed -> client BL",
+   "expected": "BL",
+   "actual": "BL",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-11",
+   "field": "account frozen RST-OFAC / RESTRICT / hit T",
+   "expected": "['RST-OFAC']|RESTRICT|T",
+   "actual": "['RST-OFAC']|RESTRICT|T",
    "status": "PASS"
   },
   {

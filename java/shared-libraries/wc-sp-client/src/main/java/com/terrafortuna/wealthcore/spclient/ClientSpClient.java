@@ -1,0 +1,88 @@
+/* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0 - synthetic data */
+package com.terrafortuna.wealthcore.spclient;
+
+import com.terrafortuna.wealthcore.common.SpResultCode;
+import java.sql.CallableStatement;
+import java.sql.Types;
+import java.util.Arrays;
+import java.util.List;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+/**
+ * Wrapper for the CLI stored procedures: CLISP002 open account (Client Onboarding, GS-10/GS-12) and CLISP006
+ * account inquiry (order entry, servicing). Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried
+ * with the same request id, at most 3 times; CLISP002 is idempotent on the request id, WC-SP-004).
+ */
+public class ClientSpClient {
+    private final JdbcTemplate jdbc;
+    private final String schema;
+
+    public ClientSpClient(JdbcTemplate jdbc, String schema) {
+        this.jdbc = jdbc;
+        this.schema = schema;
+    }
+
+    /** CLISP002. Throws BusinessRule on 1xxx (e.g. 1005 CLI-BR-005), Technical after retries. */
+    public OpenAccountResult openAccount(String requestId, OpenAccountRequest req) {
+        return OrderSpClient.withRetry(() -> openOnce(requestId, req), OpenAccountResult::result);
+    }
+
+    /**
+     * CLISP006. {@code checkDigit} may be null for internal callers; a client-keyed caller passes the digit and a
+     * mismatch is rejected (1001 CLI-BR-001). Throws BusinessRule on 1001/1404.
+     */
+    public AccountInfo account(String requestId, String accountNo, String checkDigit) {
+        return OrderSpClient.withRetry(() -> accountOnce(requestId, accountNo, checkDigit), AccountInfo::result);
+    }
+
+    public OpenAccountResult openOnce(String requestId, OpenAccountRequest r) {
+        String sql = "CALL " + schema + ".clisp002(?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(r.clientId()));
+            cs.setString(3, nz(r.acctType()));
+            cs.setString(4, nz(r.advisorId()));
+            cs.setString(5, nz(r.feeScheduleId()));
+            cs.setString(6, nz(r.lotMethod()));
+            cs.setString(7, nz(r.marginAgreementDate()));
+            String json = nz(r.profileJson());
+            cs.setString(8, json.length() > 500 ? json.substring(0, 500) : json);
+            for (int i = 9; i <= 13; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new OpenAccountResult(trim(cs.getString(9)), trim(cs.getString(10)), trim(cs.getString(11)),
+                    new SpResultCode(trim(cs.getString(12)), trim(cs.getString(13))));
+        });
+    }
+
+    public AccountInfo accountOnce(String requestId, String accountNo, String checkDigit) {
+        String sql = "CALL " + schema + ".clisp006(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String acct = nz(accountNo).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, acct);
+            cs.setString(3, checkDigit == null || checkDigit.isBlank() ? " " : checkDigit.strip());
+            for (int i = 4; i <= 14; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            String rst = trim(cs.getString(10));
+            List<String> codes = rst.isEmpty() ? List.of() : Arrays.asList(rst.split("\\s+"));
+            return new AccountInfo(acct, trim(cs.getString(4)), trim(cs.getString(5)), trim(cs.getString(6)),
+                    trim(cs.getString(7)), trim(cs.getString(8)), trim(cs.getString(9)), codes,
+                    "Y".equals(trim(cs.getString(11))), "Y".equals(trim(cs.getString(12))),
+                    new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s;
+    }
+
+    private static String trim(String s) {
+        return s == null ? "" : s.strip();
+    }
+}

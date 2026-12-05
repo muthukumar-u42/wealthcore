@@ -125,3 +125,38 @@ REFSP015:
     - {name: p_isin,        type: "char(12)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+CLISP006:
+  schema: wcl_cli
+  module: CLISP006
+  params:
+    - {name: p_request_id,   type: "char(36)",   mode: in}
+    - {name: p_account_no,   type: "char(10)",   mode: in}
+    - {name: p_check_in,     type: "char(1)",    mode: in}
+    - {name: p_client_id,    type: "char(10)",   mode: out}
+    - {name: p_acct_type,    type: "char(2)",    mode: out}
+    - {name: p_status,       type: "char(8)",    mode: out}
+    - {name: p_check_digit,  type: "char(1)",    mode: out}
+    - {name: p_aml_rating,   type: "char(4)",    mode: out}
+    - {name: p_cip_status,   type: "char(4)",    mode: out}
+    - {name: p_restrictions, type: "char(45)",   mode: out}
+    - {name: p_buy_blocked,  type: "char(1)",    mode: out}
+    - {name: p_sell_blocked, type: "char(1)",    mode: out}
+    - {name: p_result_code,  type: "char(4)",    mode: out}
+    - {name: p_result_msg,   type: "char(200)",  mode: out}
+CLISP002:
+  schema: wcl_cli
+  module: CLISP002
+  params:
+    - {name: p_request_id,       type: "char(36)",   mode: in}
+    - {name: p_client_id,        type: "char(10)",   mode: in}
+    - {name: p_acct_type,        type: "char(2)",    mode: in}
+    - {name: p_advisor_id,       type: "char(8)",    mode: in}
+    - {name: p_fee_schedule_id,  type: "char(8)",    mode: in}
+    - {name: p_lot_method,       type: "char(4)",    mode: in}
+    - {name: p_margin_agreement, type: "char(8)",    mode: in}
+    - {name: p_request_json,     type: "char(500)",  mode: in}
+    - {name: p_account_no,       type: "char(10)",   mode: out}
+    - {name: p_acct_check,       type: "char(1)",    mode: out}
+    - {name: p_status,           type: "char(8)",    mode: out}
+    - {name: p_result_code,      type: "char(4)",    mode: out}
+    - {name: p_result_msg,       type: "char(200)",  mode: out}

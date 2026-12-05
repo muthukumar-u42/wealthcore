@@ -1,0 +1,101 @@
+/* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0 - synthetic data */
+package com.terrafortuna.wealthcore.spcli;
+
+import com.terrafortuna.wealthcore.common.Correlation;
+import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AccountInfo;
+import com.terrafortuna.wealthcore.spclient.ClientSpClient;
+import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
+import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * CLI stored-procedure wrapper.
+ * <ul>
+ *   <li>POST /api/cli/accounts -> CLISP002 open account. 201 with the CLI-assigned number and verification digit;
+ *       the X-Request-Id header is the idempotency key (WC-SP-004: a replay returns the same account).</li>
+ *   <li>GET /api/cli/accounts/{account} -> CLISP006. {account} may carry the digit ({@code AC00004417-2}) or pass
+ *       {@code ?check=2}; a wrong digit is 422 CLI-BR-001.</li>
+ * </ul>
+ * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
+ * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
+ */
+@RestController
+@RequestMapping("/api/cli")
+public class CliController {
+    private final ClientSpClient sp;
+
+    public CliController(ClientSpClient sp) {
+        this.sp = sp;
+    }
+
+    @PostMapping("/accounts")
+    public ResponseEntity<Map<String, Object>> open(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestBody OpenAccountRequest req) {
+        OpenAccountResult r = sp.openAccount(Correlation.orNew(requestId), req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", r.accountNo());
+        body.put("checkDigit", r.checkDigit());
+        body.put("display", r.accountNo() + "-" + r.checkDigit());
+        body.put("status", r.status());
+        body.put("resultCode", r.result().code());
+        body.put("message", r.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @GetMapping("/accounts/{account}")
+    public ResponseEntity<Map<String, Object>> account(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @RequestParam(required = false) String check) {
+        String acct = account;
+        String digit = check;
+        int dash = account.indexOf('-');
+        if (dash > 0) {
+            acct = account.substring(0, dash);
+            digit = account.substring(dash + 1);
+        }
+        AccountInfo a = sp.account(Correlation.orNew(requestId), acct, digit);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", a.accountNo());
+        body.put("display", a.display());
+        body.put("clientId", a.clientId());
+        body.put("acctType", a.acctType());
+        body.put("status", a.status());
+        body.put("amlRating", a.amlRating());
+        body.put("cipStatus", a.cipStatus());
+        body.put("restrictions", a.restrictions());
+        body.put("buyBlocked", a.buyBlocked());
+        body.put("sellBlocked", a.sellBlocked());
+        return ResponseEntity.ok(body);
+    }
+
+    @ExceptionHandler(WcException.BusinessRule.class)
+    ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
+        HttpStatus st = switch (e.result().code()) {
+            case "1404" -> HttpStatus.NOT_FOUND;
+            case "1000" -> HttpStatus.BAD_REQUEST;
+            default -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
+        return ResponseEntity.status(st).body(Map.of(
+                "resultCode", e.result().code(), "ruleId", e.ruleId(), "message", e.result().message()));
+    }
+
+    @ExceptionHandler(WcException.Technical.class)
+    ResponseEntity<Map<String, Object>> technical(WcException.Technical e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "resultCode", e.result().code(), "message", e.result().message()));
+    }
+}

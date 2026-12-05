@@ -11,6 +11,8 @@
       * RC 0 VERIFIED (PROMOTION MAY FOLLOW) / RC 8 MISMATCH (NO       *
       * PROMOTION; THE DAILY GENERATION IS KEPT FOR INVESTIGATION).    *
       * ACT WCL.CLI.ACCOUNT.KSDS    AC-HH-AUM                          *
+      * MST WCL.CLI.CLIMAST.KSDS    CC-LIQUID-NET-WORTH                *
+      * WLS WCL.CLI.WATCHLST.KSDS   (COUNT ONLY)                       *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -22,6 +24,16 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SACT-KEY FILE STATUS IS WS-FS-S.
            SELECT BACT-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SMST-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SMST-KEY FILE STATUS IS WS-FS-S.
+           SELECT BMST-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SWLS-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SWLS-KEY FILE STATUS IS WS-FS-S.
+           SELECT BWLS-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -38,6 +50,18 @@
            05  FILLER                   PIC X(590).
        FD  BACT-FILE RECORDING MODE F.
        01  BACT-REC                      PIC X(600).
+       FD  SMST-FILE.
+       01  SMST-REC.
+           05  SMST-KEY                  PIC X(10).
+           05  FILLER                   PIC X(590).
+       FD  BMST-FILE RECORDING MODE F.
+       01  BMST-REC                      PIC X(600).
+       FD  SWLS-FILE.
+       01  SWLS-REC.
+           05  SWLS-KEY                  PIC X(10).
+           05  FILLER                   PIC X(140).
+       FD  BWLS-FILE RECORDING MODE F.
+       01  BWLS-REC                      PIC X(150).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -63,6 +87,8 @@
        01  WS-RESULT                    PIC X(8).
        COPY WCBKCTL.
        COPY CLICACCT.
+       COPY CLICCLNT.
+       COPY CLICWTCH.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -75,6 +101,10 @@
            EVALUATE WS-ABC
                WHEN 'ACT'
                    PERFORM 1ACT-COUNT
+               WHEN 'MST'
+                   PERFORM 1MST-COUNT
+               WHEN 'WLS'
+                   PERFORM 1WLS-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -117,6 +147,68 @@
                END-IF
            END-PERFORM
            CLOSE SACT-FILE BACT-FILE.
+      *----------------------------------------------------------------*
+       1MST-COUNT.
+           MOVE 'WCL.CLI.CLIMAST.KSDS' TO WS-CLUSTER
+           MOVE 'CC-LIQUID-NET-WORTH' TO WS-HASH-NAME
+           OPEN INPUT SMST-FILE BMST-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SMST-FILE NEXT RECORD INTO CLI-CLIENT-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD CC-LIQUID-NET-WORTH TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BMST-FILE INTO CLI-CLIENT-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD CC-LIQUID-NET-WORTH TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SMST-FILE BMST-FILE.
+      *----------------------------------------------------------------*
+       1WLS-COUNT.
+           MOVE 'WCL.CLI.WATCHLST.KSDS' TO WS-CLUSTER
+           MOVE 'COUNT-ONLY' TO WS-HASH-NAME
+           OPEN INPUT SWLS-FILE BWLS-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SWLS-FILE NEXT RECORD INTO CLI-WATCH-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BWLS-FILE INTO CLI-WATCH-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+               END-IF
+           END-PERFORM
+           CLOSE SWLS-FILE BWLS-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

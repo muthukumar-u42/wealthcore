@@ -245,6 +245,42 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-50", "break age on 2026-03-20 (BD)", "13", m.group(1) if m else None)
     c.same("GS-50", "aging bucket", "6-15", m.group(2) if m else None)
     c.same("GS-50", "escalated to", "OPS-MGR", m.group(3) if m else None)
+    # ---------------- CLI (JCLIMAIN 03-18/03-19 + nightly JCLIKYCS): onboarding, KYC/AML, suitability gates
+    cl = {r["CC-CLIENT-ID"].strip(): r for r in flat_cluster(ROOT, work, "WCL.CLI.CLIMAST.KSDS")}
+    ac = {r["AC-ACCOUNT-NO"].strip(): r for r in flat_cluster(ROOT, work, "WCL.CLI.ACCOUNT.KSDS")}
+    m18, m19 = spool_text(work, "R260318JCLIMAIN"), spool_text(work, "R260319JCLIMAIN")
+    st = lambda r, f: str(r.get(f) if r.get(f) is not None else "").strip() if r else None
+    rsts = lambda r: sorted(st(r, f"AC-RST-CODE({i})") for i in range(1, 6) if st(r, f"AC-RST-CODE({i})")) if r else None
+    a1 = ac.get("AC00010001")
+    c.same("GS-10", "new client/account ids from CLI sequences", "CL00010001|AC00010001-6",
+           f"{st(a1, 'AC-CLIENT-ID')}|AC00010001-{st(a1, 'AC-ACCT-CHECK')}" if a1 else None)
+    c.same("GS-10", "account OPEN once CIP verified (RST-CIP lifted)", "OPEN|[]",
+           f"{st(a1, 'AC-STATUS')}|{rsts(a1)}" if a1 else None)
+    c.same("GS-12", "margin account, liquid NW 20,000", "1005 CLI-BR-005 LIQUID NET WORTH BELOW 25000",
+           (lambda m: f"{m.group(1)} {m.group(2)} {m.group(3).strip()}" if m else None)(
+               re.search(r"RESULT ONB-20260318-0008\s+(\d{4}) (CLI-BR-\d+)\s+(.*)", m18)))
+    c.same("CLI-EX-1", "verification digits accepted (4417-2, 6120-0, 3388-6)", "3",
+           str(sum(1 for a in ("AC00004417-2", "AC00006120-0", "AC00003388-6") if f"UPDATED {a}" in m19)))
+    c.same("CLI-EX-1", "AC00004417-3 rejected", "1001 CLI-BR-001",
+           (lambda m: f"{m.group(1)} {m.group(2)}" if m else None)(
+               re.search(r"RESULT SVC-20260318-0009\s+(\d{4}) (CLI-BR-\d+)", m18)))
+    for rid, code in (("ONB-20260318-0010", "1007 CLI-BR-007"), ("ONB-20260318-0011", "1003 CLI-BR-003"),
+                      ("ONB-20260318-0012", "1002 CLI-BR-002")):
+        c.same(code.split()[1], f"{rid} rejected", code, (lambda m: f"{m.group(1)} {m.group(2)}" if m else None)(
+            re.search(rid + r"\s+(\d{4}) (CLI-BR-\d+)", m18)))
+    k2 = cl.get("CL00010002")
+    c.same("CLI-EX-3", "CIP name40+DOB30+addr0+TIN10", "80|VER", f"{int(k2['CC-CIP-SCORE'])}|{st(k2, 'CC-CIP-STATUS')}" if k2 else None)
+    c.same("CLI-EX-2", "AML PEP40+NRA10+new acct5", "55|HIGH", f"{int(k2['CC-AML-SCORE'])}|{st(k2, 'CC-RISK-RATING')}" if k2 else None)
+    c.same("CLI-EX-2", "EDD required 03-18, approved 03-19", "REQ->APPR",
+           ("REQ" if "ALERT EDD      CL00010002" in spool_text(work, "R260318JCLIKYCS") else "none") + "->" + (st(k2, "CC-EDD-STATUS") or ""))
+    c.same("CLI-BR-023", "HIGH -> next review in 12 months", "20270318", str(int(k2["CC-NEXT-REVIEW-DATE"])) if k2 else None)
+    c.same("CLI-EX-4", "W-8BEN signed 2024-05-10 valid through", "20271231", str(int(k2["CC-W8-EXPIRY"])) if k2 else None)
+    k3, a3 = cl.get("CL00010003"), ac.get("AC00010003")
+    c.same("GS-11", "watch-list hit 03-18 -> AML RV + alert", "WL00000004",
+           (re.search(r"CLIB2200 HIT CL00010003 ENTRY (\S+)", spool_text(work, "R260318JCLIKYCS")) or [None, None])[1])
+    c.same("GS-11", "true match confirmed -> client BL", "BL", st(k3, "CC-WATCH-STATUS"))
+    c.same("GS-11", "account frozen RST-OFAC / RESTRICT / hit T", "['RST-OFAC']|RESTRICT|T",
+           f"{rsts(a3)}|{st(a3, 'AC-STATUS')}|{st(a3, 'AC-WATCH-HIT')}" if a3 else None)
     # GS-30 checkpoint/restart: isolated work dirs, abend after commit 2, restart, byte-identical
     import subprocess as _sp, sys as _sys
     gs30 = _sp.run([_sys.executable, str(ROOT / "tests/batch/test_gs30_restart.py")],
