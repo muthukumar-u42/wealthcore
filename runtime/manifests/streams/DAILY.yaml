@@ -28,3 +28,5 @@ jobs:
   - {id: ADVPRDL,  job: JADVPRDL, time: "19:30:00", requires: [POSTDUP]}
   - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
+  # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
+  - {id: GLXTBAL,  job: JGLXTBAL, time: "20:30:00", requires: [GLXSTL2, GLXADV]}

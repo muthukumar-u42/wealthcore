@@ -163,6 +163,12 @@ def assert_all(work: Path) -> Checker:
     c.eq("GS-47", "trial balance sum Dr - sum Cr", "0", dr - cr)
     susp = sum(D(r["GB-CLOSING"]) for r in gl if r["GB-GL-ACCT"] == "2900-00")
     c.eq("GS-47", "suspense 2900-00", "0", susp)
+    # GLXB5300 (JGLXTBAL) proves the same on the mainframe side every night; month end = 2026-03-31
+    tbl = spool_text(work, "R260331JGLXTBAL")
+    c.same("GS-47", "GLXB5300 month-end trial balance", "DR = CR",
+           "DR = CR" if "TRIAL BALANCE 202603 DR = CR" in tbl else "missing/unbalanced")
+    c.same("GS-48", "GLXB5300 month-end suspense check (GLX-BR-030)", "clean",
+           "violated" if "GLX-BR-030" in tbl or "GLX-BR-032" in tbl else ("clean" if tbl else "not run"))
     return c
 
 

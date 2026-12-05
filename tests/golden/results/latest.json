@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 49,
+  "PASS": 51,
   "FAIL": 0,
   "PENDING": 4
  },
@@ -378,6 +378,20 @@
    "field": "suspense 2900-00",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-47",
+   "field": "GLXB5300 month-end trial balance",
+   "expected": "DR = CR",
+   "actual": "DR = CR",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-48",
+   "field": "GLXB5300 month-end suspense check (GLX-BR-030)",
+   "expected": "clean",
+   "actual": "clean",
    "status": "PASS"
   }
  ]
