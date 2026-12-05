@@ -6,6 +6,7 @@
 stream: DAILY
 jobs:
   # ---- PREOPEN 06:30 ET: overnight settlement and its GL posting
+  - {id: RECAGE,   job: JRECAGE,  time: "06:00:00"}
   - {id: STLSETL,  job: JSTLSETL, time: "06:30:00"}
   - {id: CSHSETL,  job: JCSHSETL, time: "06:40:00", requires: [STLSETL]}
   - {id: GLXSTL1,  job: JGLXPOST, time: "06:50:00", requires: [CSHSETL], symbols: {APP: STL}}

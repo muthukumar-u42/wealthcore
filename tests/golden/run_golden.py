@@ -169,6 +169,12 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-01", "GT-001 REC close date", "20260331", g1.get("TR-REC-CLOSE-DATE"))
     c.same("GS-01", "lifecycle breaks on golden data", "0",
            str(sum(1 for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-CATEGORY"] == "LIFECYCLE")))
+    # GS-50 break aging (RECB3200): opened 2026-03-03, on 2026-03-20 -> 13 BD, bucket 6-15, ops manager
+    m = re.search(r"RECB3200 BK26030300000001 \S+\s+AGE\s+(\d+) BUCKET (\S+)\s+OWNER (\S+)",
+                  spool_text(work, "R260320JRECAGE"))
+    c.same("GS-50", "break age on 2026-03-20 (BD)", "13", m.group(1) if m else None)
+    c.same("GS-50", "aging bucket", "6-15", m.group(2) if m else None)
+    c.same("GS-50", "escalated to", "OPS-MGR", m.group(3) if m else None)
     # GLXB5300 (JGLXTBAL) proves the same on the mainframe side every night; month end = 2026-03-31
     tbl = spool_text(work, "R260331JGLXTBAL")
     c.same("GS-47", "GLXB5300 month-end trial balance", "DR = CR",

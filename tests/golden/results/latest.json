@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 54,
+  "PASS": 57,
   "FAIL": 0,
   "PENDING": 4
  },
@@ -399,6 +399,27 @@
    "field": "lifecycle breaks on golden data",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-50",
+   "field": "break age on 2026-03-20 (BD)",
+   "expected": "13",
+   "actual": "13",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-50",
+   "field": "aging bucket",
+   "expected": "6-15",
+   "actual": "6-15",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-50",
+   "field": "escalated to",
+   "expected": "OPS-MGR",
+   "actual": "OPS-MGR",
    "status": "PASS"
   },
   {
