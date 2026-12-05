@@ -198,6 +198,13 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-50", "break age on 2026-03-20 (BD)", "13", m.group(1) if m else None)
     c.same("GS-50", "aging bucket", "6-15", m.group(2) if m else None)
     c.same("GS-50", "escalated to", "OPS-MGR", m.group(3) if m else None)
+    # GS-30 checkpoint/restart: isolated work dirs, abend after commit 2, restart, byte-identical
+    import subprocess as _sp, sys as _sys
+    gs30 = _sp.run([_sys.executable, str(ROOT / "tests/batch/test_gs30_restart.py")],
+                   capture_output=True, text=True, env={k: v for k, v in __import__("os").environ.items()
+                                                        if k != "WC_WORK"})
+    c.same("GS-30", "restart JTRDAVGP after an injected abend", "ALL PASS",
+           (re.search(r"GS-30 RESTART: (.*)", gs30.stdout) or [None, None])[1])
     # GLXB5300 (JGLXTBAL) proves the same on the mainframe side every night; month end = 2026-03-31
     tbl = spool_text(work, "R260331JGLXTBAL")
     c.same("GS-47", "GLXB5300 month-end trial balance", "DR = CR",

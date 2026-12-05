@@ -8,7 +8,7 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
   - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
 - **Phase 2: in progress.**
   - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), RECB1900 lifecycle close (JRECLIFE), RECB3200 break aging (JRECAGE) and POSR2490 FIFO/LIFO/HIFO what-if (JPOSWHIF, closes GS-18).
-  - Golden: 69 PASS / 0 FAIL / 0 PENDING. FEE scenario test: 17/17.
+  - Golden: 70 PASS / 0 FAIL / 0 PENDING. FEE scenario test: 17/17.
 
 ### What exists
 | Area | Built |
@@ -44,7 +44,7 @@ Phase 2, in this order. Commit and push after each item.
    (DONE) GT-003 cancel-branch close: RECB1900 closes a booked CX original + its reversal together (original keeps CX, TR-REC-STATUS CL; reversal -> CL via new WCSU0010 CTR-BR-021 clause) on 2026-03-20 after BI->ST. Golden GS-28 asserts.
    (DONE) RECB2400 + JRECGLSB (20:40): 1200/2200 vs unsettled booked trades, 1220 vs STL open fails, 2400 vs ADV payout legs, 2500 = 0 (no FEE billing yet). GL-SUBL break open/refresh/resolve. REC-EX-5 in golden; test `python3 tests/apps/rec/test_recb2400.py`.
    NEXT: RECB1100 generic matcher (REC-BR-001..004) driven by a recon definition, first use RECB2100 trade vs street (GT-001 vs CNS, REC-EX-1). Then RECB3400 auto-resolve for matcher breaks.
-4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
+4. (DONE) GS-30: `tests/batch/test_gs30_restart.py` (also run by golden). WC_COMMIT_FREQ=1 + WC_ABEND_PGM=TRDB2500/WC_ABEND_AT_COMMIT=2 -> U0999, no (+1) catalogued, `wcrun job JTRDAVGP --restart TR040 --run-id <same>` -> TRDOUT, GLX.IN.TRD and TRDMAST byte-identical. Fixes: WCSU0020 parses short env values (TEST-NUMVAL); executor keeps GDG anchors per run ID (work/history/anchors) for restarts. Scaled from 'commit 7 of 3,500' to the 3 golden trades (assumption).
 5. (DONE) HIFO what-if: POSR2490 + JPOSWHIF; GS-18 passes.
 6. (DONE) Cost centre: GLXB2000 rule-B lines with GP-COST-CTR 000000/blank take the branch of the trade's account (TRDMAST -> CLIACCT; CLIACCT DD added to PGLXPOST). Note: GS-47 'per cost centre' is checked at period level only; journals with branch revenue vs 000000 control lines cannot balance per CC without an inter-branch clearing account (open question).
 7. More SPs, ≥6 per app (SRS 00 §8; the lists are in each apps/*.md): CLISP001/002, TRDSP0xx… Each needs `runtime/spbridge/procs.yaml` + `spbridge.py --sql` + a `wc-sp-<app>` wrapper.
@@ -85,5 +85,5 @@ Box notes: GixSQL build logs and sources are in `/workspace/wealthcore-notes/`.
 - E-05: the ORDSP001 order id uses the system date.
 - Tables with "SHAPE PENDING" jsonb columns (in the SRS lists, but no columns given).
 - The non-TRD cost centre is 000000 (item 6).
-- RECB1100, GS-30 and dsnutil are not done.
+- RECB1100 and dsnutil are not done.
 - The GT-003 cancel-reversal record (TR-REVERSAL-IND C) is never lifecycle-closed by RECB1900, which skips reversal records. Decide its close rule.

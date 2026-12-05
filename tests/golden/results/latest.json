@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 69,
+  "PASS": 70,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -472,6 +472,13 @@
    "field": "escalated to",
    "expected": "OPS-MGR",
    "actual": "OPS-MGR",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-30",
+   "field": "restart JTRDAVGP after an injected abend",
+   "expected": "ALL PASS",
+   "actual": "ALL PASS",
    "status": "PASS"
   },
   {

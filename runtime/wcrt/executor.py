@@ -66,6 +66,12 @@ class Executor:
         spool = self.work / "spool" / run_id
         spool.mkdir(parents=True, exist_ok=True)
         pending: dict[str, int] = {}     # GDG base -> (+1) generation in this job
+        # BO-CR-05 / BO-GDG-01: a restart under the same run ID keeps the original
+        # run's relative-generation anchors, so (+1) catalogued by an earlier step of
+        # the abended run is the same generation for the restarted steps.
+        anchors = self.hist / "anchors" / f"{run_id}.json"
+        if restart and anchors.exists():
+            pending.update({k: int(v) for k, v in json.loads(anchors.read_text()).items()})
         snapshot = {b: list(e["gens"]) for b, e in self.cat.entries.items() if e["type"] == "GDG"}
         started = not restart
         results, maxcc, abended = [], 0, None
@@ -85,6 +91,8 @@ class Executor:
             ts = self._timestamp(sched_time, idx)
             r = self._run_step(job, st, run_id, ts, spool, pending, snapshot, env_extra or {})
             results.append(r)
+            anchors.parent.mkdir(parents=True, exist_ok=True)
+            anchors.write_text(json.dumps(pending))
             if r["status"] == "ABEND":
                 abended = r
                 self.log(f"IEF450I {job.name} {st.label} - ABEND={r['abend']} REASON={r.get('reason','')}")
