@@ -184,6 +184,14 @@ def assert_all(work: Path) -> Checker:
     c.same("GS-28", "GT-003 original REC status", "CL", g3.get("TR-REC-STATUS"))
     c.same("GS-28", "GT-003 REC close date", "20260320", g3.get("TR-REC-CLOSE-DATE"))
     c.same("GS-28", "GT-003 reversal status", "CL", g3r.get("TR-CURR-STATUS"))
+    # REC-EX-5 / GLX-BR-025: FTD proof 1220 = STL fails 94,720.00 while GT-003 fails; all proofs match
+    m = re.search(r"RECB2400 PROOF 1220-00 GL\s+(\S+) SUBL\s+(\S+) DIFF\s+\S+ (\w+)",
+                  spool_text(work, "R260317JRECGLSB"))
+    c.same("REC-EX-5", "1220 FTD GL on 2026-03-17", "94720.00", m.group(1) if m else None)
+    c.same("REC-EX-5", "1220 vs STL fails", "MATCH", m.group(3) if m else None)
+    outs = re.findall(r"RECB2400 PROOFS OUT OF BALANCE\s+(\d+)", spool_text(work, "R2603"))
+    c.same("GLX-BR-025", "GL-SUBL breaks over 16 days", "0",
+           str(sum(int(x) for x in outs)) if outs else None)
     # GS-50 break aging (RECB3200): opened 2026-03-03, on 2026-03-20 -> 13 BD, bucket 6-15, ops manager
     m = re.search(r"RECB3200 BK26030300000001 \S+\s+AGE\s+(\d+) BUCKET (\S+)\s+OWNER (\S+)",
                   spool_text(work, "R260320JRECAGE"))

@@ -58,6 +58,7 @@ gdg:
   - {base: WCL.ADV.JADVPAYC.PAYRPT,    limit: 10, lrecl: 133}
   - {base: WCL.REC.JRECTRDS.BREAKS,    limit: 10, lrecl: 250}
   - {base: WCL.REC.JRECLIFE.CLOSERPT,  limit: 10, lrecl: 133}
+  - {base: WCL.REC.JRECGLSB.GLSBRPT,   limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSWHIF.WHIFRPT,   limit: 10, lrecl: 133}
   # GL posting requests from every subledger (GLX-BR-010)
   - {base: WCL.GLX.IN.TRD,             limit: 10, lrecl: 250}

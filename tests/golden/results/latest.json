@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 66,
+  "PASS": 69,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -430,6 +430,27 @@
    "field": "GT-003 reversal status",
    "expected": "CL",
    "actual": "CL",
+   "status": "PASS"
+  },
+  {
+   "id": "REC-EX-5",
+   "field": "1220 FTD GL on 2026-03-17",
+   "expected": "94720.00",
+   "actual": "94720.00",
+   "status": "PASS"
+  },
+  {
+   "id": "REC-EX-5",
+   "field": "1220 vs STL fails",
+   "expected": "MATCH",
+   "actual": "MATCH",
+   "status": "PASS"
+  },
+  {
+   "id": "GLX-BR-025",
+   "field": "GL-SUBL breaks over 16 days",
+   "expected": "0",
+   "actual": "0",
    "status": "PASS"
   },
   {

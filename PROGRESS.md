@@ -8,7 +8,7 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
   - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
 - **Phase 2: in progress.**
   - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), RECB1900 lifecycle close (JRECLIFE), RECB3200 break aging (JRECAGE) and POSR2490 FIFO/LIFO/HIFO what-if (JPOSWHIF, closes GS-18).
-  - Golden: 66 PASS / 0 FAIL / 0 PENDING. FEE scenario test: 17/17.
+  - Golden: 69 PASS / 0 FAIL / 0 PENDING. FEE scenario test: 17/17.
 
 ### What exists
 | Area | Built |
@@ -42,7 +42,8 @@ Phase 2, in this order. Commit and push after each item.
 3. (DONE) RECB1900 + JRECLIFE. GT-001 and GT-002 close CL on 2026-03-31 (GS-01).
    (DONE) RECB3200 + JRECAGE. GS-50 passes using the seeded break BK26030300000001 (13 BD, bucket 6-15, OPS-MGR; errata E-09).
    (DONE) GT-003 cancel-branch close: RECB1900 closes a booked CX original + its reversal together (original keeps CX, TR-REC-STATUS CL; reversal -> CL via new WCSU0010 CTR-BR-021 clause) on 2026-03-20 after BI->ST. Golden GS-28 asserts.
-   NEXT: RECB1100 generic matcher (passes REC-BR-001..004) + RECB2400 GL vs subledger (GLX-BR-025 proofs). Then RECB3400 auto-resolve.
+   (DONE) RECB2400 + JRECGLSB (20:40): 1200/2200 vs unsettled booked trades, 1220 vs STL open fails, 2400 vs ADV payout legs, 2500 = 0 (no FEE billing yet). GL-SUBL break open/refresh/resolve. REC-EX-5 in golden; test `python3 tests/apps/rec/test_recb2400.py`.
+   NEXT: RECB1100 generic matcher (REC-BR-001..004) driven by a recon definition, first use RECB2100 trade vs street (GT-001 vs CNS, REC-EX-1). Then RECB3400 auto-resolve for matcher breaks.
 4. **GS-30 restart test:** make JTRDAVGP abend (an inject flag in RUNCTL), check that NEW datasets are deleted, then `wcrun job JTRDAVGP --restart STEPxxx` and compare outputs (SRS 07 §7, WR-DS-02).
 5. (DONE) HIFO what-if: POSR2490 + JPOSWHIF; GS-18 passes.
 6. (DONE) Cost centre: GLXB2000 rule-B lines with GP-COST-CTR 000000/blank take the branch of the trade's account (TRDMAST -> CLIACCT; CLIACCT DD added to PGLXPOST). Note: GS-47 'per cost centre' is checked at period level only; journals with branch revenue vs 000000 control lines cannot balance per CC without an inter-branch clearing account (open question).
