@@ -1,0 +1,11 @@
+//JGLXPOST JOB (WCL),'GL POSTING',CLASS=A,MSGCLASS=X
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* JGLXPOST - SUBLEDGER -> GL POSTING. SCHEDULED ONCE PER SUBLEDGER   *
+//*            IN THE STREAM WITH APP=TRD / STL / ADV. JCSHSETL WRITES  *
+//*            ITS CASH-MOVE REQUESTS TO GLX.IN.STL SO THE SETTLEMENT   *
+//*            AND ITS CASH LEG LAND IN ONE JOURNAL BATCH (GT-001).     *
+//* RESTART  : FROM THE TOP; POSTED SEGMENTS ARE SKIPPED (GLX-BR-013).  *
+//*--------------------------------------------------------------------*
+//  SET APP=TRD
+//POST     EXEC PGLXPOST,APP=&APP

@@ -1,0 +1,11 @@
+# Golden buy-in executions 2026-03-19 (Reg SHO 204 close-out; landed by WCLAND into WCL.STL.IN.BUYIN). Synthetic.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+file_id: BUYIN
+copybook: STLCBYIN
+record_type: {field: BY-REC-TYPE, value: BY}
+hash_field: BY-QTY
+key_field: BY-ORIG-TRADE-ID
+records:
+  # GT-003 / GS-28: firm buys 800 BLPK at 119.10 for ERR00001 = 95,280.00 (no commission on house trades)
+  - {BY-BUYIN-ID: ' ', BY-ORIG-TRADE-ID: WC20260316ORD0000398, BY-ACCOUNT-NO: ERR00001,
+     BY-SECURITY-ID: BLPK, BY-QTY: 800, BY-PRICE: 119.10, BY-EXEC-DATE: 20260319}

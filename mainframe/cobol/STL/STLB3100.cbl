@@ -1,0 +1,271 @@
+      *================================================================*
+      * STLB3100 - SETTLEMENT APPLY                                    *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JSTLSETL STEP ST010 (PREOPEN OVERNIGHT CNS CYCLE). FOR      *
+      * EVERY PENDING INSTRUCTION DUE (S <= BUSINESS DATE):             *
+      *  - DELIVERIES ARE CHECKED AGAINST THE CUS LOCATION: SHARES IN   *
+      *    TRANSFER (RESTRICTIVE LEGEND) CANNOT BE DELIVERED -> FAIL    *
+      *    TO DELIVER, REASON RSTR, REG SHO 204 CLOSE-OUT DEADLINE,     *
+      *    FAIL RECORD ON STLFAILS, GL RECLASS STLFAIL, STAMP STL FD.   *
+      *  - OTHERWISE SETTLED: STL ST, ACTUAL SETTLE DATE, SETTLED(+1)   *
+      *    FOR CSH/POS/CUS, GL STLBUY / STLSELL.                         *
+      * BOUGHT-IN FAILS WHOSE BUY-IN SETTLES TODAY ARE CLOSED: GL       *
+      * STLBISET, FAIL CLOSED, STAMP STL ST ON THE ORIGINAL STREET LEG. *
+      * I-O: TRDMAST, STLFAILS  READ: CUSLOCN, REFCAL                  *
+      * OUT: SETTLED(+1), GLPOSTIN(+1) (GLX.IN.STL), REJECTS           *
+      * RULES : STL-BR-030, STL-BR-031, STL-BR-032, STL-BR-040         *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. STLB3100.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT TRDMAST-FILE ASSIGN TO TRDMAST
+               ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC
+               RECORD KEY IS TMF-KEY FILE STATUS IS WS-FS-TM.
+           SELECT FAIL-FILE    ASSIGN TO STLFAILS
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS SFF-KEY FILE STATUS IS WS-FS-SF.
+           SELECT LOC-FILE     ASSIGN TO CUSLOCN
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS LCF-KEY FILE STATUS IS WS-FS-LC.
+           SELECT SETTLED-FILE ASSIGN TO SETTLED
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT GLPOST-FILE  ASSIGN TO GLPOSTIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  TRDMAST-FILE.
+       01  TMF-REC.
+           05  FILLER                   PIC X(5).
+           05  TMF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(2975).
+       FD  FAIL-FILE.
+       01  SFF-REC.
+           05  SFF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
+       FD  LOC-FILE.
+       01  LCF-REC.
+           05  LCF-KEY                  PIC X(26).
+           05  FILLER                   PIC X(94).
+       FD  SETTLED-FILE RECORDING MODE F.
+       01  SETTLED-REC                  PIC X(3000).
+       FD  GLPOST-FILE RECORDING MODE F.
+       01  GLPOST-REC                   PIC X(250).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       01  WS-FS-TM                     PIC X(2).
+       01  WS-FS-SF                     PIC X(2).
+       01  WS-FS-LC                     PIC X(2).
+       01  WS-SCAN-END                  PIC X(1).
+       01  WS-CAN-SETTLE                PIC X(1).
+       01  WS-REASON                    PIC X(4).
+       01  WS-ST-CNT                    PIC 9(9) VALUE 0.
+       01  WS-ST-HASH                   PIC S9(15)V99 COMP-3 VALUE 0.
+       COPY WCTRDREC.
+       COPY STLCFAIL.
+       COPY CUSCLOCN REPLACING LEADING ==CL-== BY ==CU-==.
+       COPY WCCALLNK.
+       COPY GLXCPOST.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'STLB3100' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN INPUT LOC-FILE
+           OPEN I-O TRDMAST-FILE FAIL-FILE
+           OPEN OUTPUT SETTLED-FILE GLPOST-FILE REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-TM NOT = '00' OR WS-FS-SF NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON TRDMAST OR STLFAILS'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           PERFORM 8100-HEADERS
+           MOVE 'N' TO WS-SCAN-END
+           MOVE LOW-VALUES TO TMF-KEY
+           START TRDMAST-FILE KEY IS NOT LESS THAN TMF-KEY
+               INVALID KEY MOVE 'Y' TO WS-SCAN-END
+           END-START
+           PERFORM UNTIL WS-SCAN-END = 'Y'
+               READ TRDMAST-FILE NEXT RECORD INTO WC-TRADE-RECORD
+                   AT END MOVE 'Y' TO WS-SCAN-END
+               END-READ
+               IF WS-SCAN-END = 'N'
+                   ADD 1 TO WS-READ-CNT
+                   EVALUATE TRUE
+                       WHEN TR-STL-STATUS = 'PE' AND
+                            TR-SETTLE-DATE <= RX-BUS-DATE
+                           PERFORM 2000-SETTLE-OR-FAIL
+                       WHEN TR-STL-STATUS = 'BI'
+                           PERFORM 3000-BUYIN-SETTLE
+                   END-EVALUATE
+               END-IF
+           END-PERFORM
+           PERFORM 8200-TRAILERS
+           CLOSE TRDMAST-FILE FAIL-FILE LOC-FILE SETTLED-FILE
+                 GLPOST-FILE REJECT-FILE AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *----------------------------------------------------------------*
+       2000-SETTLE-OR-FAIL.
+           MOVE 'Y' TO WS-CAN-SETTLE
+           MOVE SPACES TO WS-REASON
+      *> RULE STL-BR-031 RSTR: SHARES HELD IN TRANSFER (LEGEND NOT
+      *> REMOVED) CANNOT BE DELIVERED
+           IF TR-SIDE = 'S ' OR TR-SIDE = 'SS'
+               MOVE TR-ACCOUNT-NO  TO CU-ACCOUNT-NO
+               MOVE TR-SECURITY-ID TO CU-SECURITY-ID
+               MOVE 'TRAN'         TO CU-LOCATION
+               MOVE CU-KEY TO LCF-KEY
+               READ LOC-FILE INTO CUS-LOCATION-REC
+                   NOT INVALID KEY
+                       IF CU-RESTRICTED = 'Y'
+                           MOVE 'N'    TO WS-CAN-SETTLE
+                           MOVE 'RSTR' TO WS-REASON
+                       END-IF
+               END-READ
+           END-IF
+           IF WS-CAN-SETTLE = 'Y'
+               PERFORM 2100-SETTLE
+           ELSE
+               PERFORM 2200-FAIL
+           END-IF.
+       2100-SETTLE.
+           MOVE 'ST' TO TR-STL-STATUS
+           MOVE RX-BUS-DATE TO TR-ACT-SETTLE-DATE
+           MOVE 0 TO TR-FAIL-AGE
+           MOVE 'STL' TO SP-STAGE
+           MOVE 'ST'  TO SP-NEW-STATUS
+           MOVE 1 TO WS-CTL-COUNT
+           MOVE TR-NET-AMOUNT TO WS-CTL-AMOUNT
+           PERFORM 9100-STAMP-RECORD
+           REWRITE TMF-REC FROM WC-TRADE-RECORD
+           WRITE SETTLED-REC FROM WC-TRADE-RECORD
+           ADD 1 TO WS-WRITE-CNT WS-ST-CNT
+           ADD TR-NET-AMOUNT TO WS-ST-HASH
+           PERFORM 9500-INIT-POST
+           IF TR-SIDE = 'B ' OR TR-SIDE = 'BC'
+               MOVE 'STLBUY'  TO GP-EVENT
+           ELSE
+               MOVE 'STLSELL' TO GP-EVENT
+           END-IF
+           PERFORM 9510-WRITE-POST
+           DISPLAY 'STLB3100 ' TR-TRADE-ID ' SETTLED ' RX-BUS-DATE.
+      *> RULE STL-BR-030 FAIL TO DELIVER; STL-BR-032 REG SHO 204 CLOSE-
+      *> OUT: SHORT SALE S+1, LONG SALE S+3 SETTLEMENT DAYS
+       2200-FAIL.
+           MOVE 'FL'      TO TR-STL-STATUS
+           MOVE WS-REASON TO TR-FAIL-REASON
+           MOVE 1         TO TR-FAIL-AGE
+           INITIALIZE WC-CAL-PARMS
+           MOVE 'ADD '    TO CL-FUNCTION
+           MOVE 'NYSE'    TO CL-CALENDAR-ID
+           MOVE TR-SETTLE-DATE TO CL-DATE-IN
+           IF TR-SIDE = 'SS'
+               MOVE 1 TO CL-DAYS
+           ELSE
+               MOVE 3 TO CL-DAYS
+           END-IF
+           CALL 'REFU0010' USING WC-CAL-PARMS
+           MOVE CL-DATE-OUT TO TR-CLOSEOUT-DEADLINE
+           MOVE 'STL' TO SP-STAGE
+           MOVE 'FD'  TO SP-NEW-STATUS
+           MOVE 1 TO WS-CTL-COUNT
+           MOVE TR-PRINCIPAL TO WS-CTL-AMOUNT
+           PERFORM 9100-STAMP-RECORD
+           REWRITE TMF-REC FROM WC-TRADE-RECORD
+           ADD 1 TO WS-WRITE-CNT
+           INITIALIZE STL-FAIL-REC
+           MOVE TR-TRADE-ID          TO SF-TRADE-ID
+           MOVE TR-STL-INSTR-ID      TO SF-INSTR-ID
+           MOVE TR-ACCOUNT-NO        TO SF-ACCOUNT-NO
+           MOVE TR-SECURITY-ID       TO SF-SECURITY-ID
+           MOVE TR-SIDE              TO SF-SIDE
+           MOVE TR-FILLED-QTY        TO SF-QTY
+           MOVE TR-PRINCIPAL         TO SF-PRINCIPAL
+           MOVE WS-REASON            TO SF-REASON
+           MOVE TR-SETTLE-DATE       TO SF-FAIL-DATE
+           MOVE 1                    TO SF-AGE-BD
+           MOVE TR-CLOSEOUT-DEADLINE TO SF-CLOSEOUT-DEADLINE
+           MOVE 'O'                  TO SF-STATUS
+           MOVE STL-FAIL-REC TO SFF-REC
+           WRITE SFF-REC
+               INVALID KEY REWRITE SFF-REC
+           END-WRITE
+           PERFORM 9500-INIT-POST
+           MOVE 'STLFAIL' TO GP-EVENT
+           PERFORM 9510-WRITE-POST
+           MOVE 'STL-BR-030' TO ER-RULE-ID
+           MOVE 4 TO ER-SEVERITY
+           MOVE TR-TRADE-ID TO ER-RECORD-KEY
+           MOVE 'FAIL-REASON' TO ER-FIELD-NAME
+           MOVE WS-REASON TO ER-FIELD-VALUE
+           STRING 'FAIL TO DELIVER - REG SHO CLOSE-OUT BY '
+                  TR-CLOSEOUT-DEADLINE DELIMITED BY SIZE INTO ER-MESSAGE
+           PERFORM 9200-WRITE-REJECT.
+      *> RULE STL-BR-040 BUY-IN SETTLES (S OF THE BUY-IN) AND THE FAIL
+      *> IS DELIVERED: CLOSE THE FAIL, ORIGINAL STREET LEG -> ST
+       3000-BUYIN-SETTLE.
+           MOVE TR-TRADE-ID TO SFF-KEY
+           READ FAIL-FILE INTO STL-FAIL-REC
+               INVALID KEY EXIT PARAGRAPH
+           END-READ
+           IF NOT SF-BOUGHT-IN OR SF-BUYIN-SETTLE > RX-BUS-DATE
+               EXIT PARAGRAPH
+           END-IF
+           MOVE 'C' TO SF-STATUS
+           MOVE RX-BUS-DATE TO SF-CLOSE-DATE
+           MOVE STL-FAIL-REC TO SFF-REC
+           REWRITE SFF-REC
+           PERFORM 9500-INIT-POST
+           MOVE 'STLBISET' TO GP-EVENT
+           MOVE SF-BUYIN-PRINCIPAL TO GP-AMT-PRINCIPAL
+           MOVE SF-PRINCIPAL       TO GP-AMT-ALT
+           MOVE SF-BUYIN-ID        TO GP-SOURCE-REF
+           PERFORM 9510-WRITE-POST
+           MOVE 'ST' TO TR-STL-STATUS
+           MOVE RX-BUS-DATE TO TR-ACT-SETTLE-DATE
+           MOVE 'STL' TO SP-STAGE
+           MOVE 'ST'  TO SP-NEW-STATUS
+           MOVE 1 TO WS-CTL-COUNT
+           MOVE SF-BUYIN-PRINCIPAL TO WS-CTL-AMOUNT
+           PERFORM 9100-STAMP-RECORD
+           REWRITE TMF-REC FROM WC-TRADE-RECORD
+           ADD 1 TO WS-WRITE-CNT
+           DISPLAY 'STLB3100 ' TR-TRADE-ID ' BUY-IN ' SF-BUYIN-ID
+                   ' SETTLED, FAIL CLOSED'.
+       8100-HEADERS.
+           MOVE 'HDR '        TO FH-CTL-FUNCTION
+           MOVE 'SETTLED'     TO FH-CTL-FILE-ID
+           MOVE RX-RUN-ID     TO FH-CTL-RUN-ID
+           MOVE RX-JOB-NAME   TO FH-CTL-JOB
+           MOVE RX-TIMESTAMP  TO FH-CTL-TIMESTAMP
+           CALL 'WCSU0030' USING FH-CTL WC-FILHDR-REC
+           MOVE WC-FILHDR-REC TO SETTLED-REC
+           WRITE SETTLED-REC
+           PERFORM 9520-POST-HEADER.
+       8200-TRAILERS.
+           MOVE 'TRL '        TO FH-CTL-FUNCTION
+           MOVE 'SETTLED'     TO FH-CTL-FILE-ID
+           MOVE WS-ST-CNT     TO FH-CTL-COUNT
+           MOVE WS-ST-HASH    TO FH-CTL-HASH
+           MOVE 0             TO FH-CTL-KEY-HASH
+           CALL 'WCSU0030' USING FH-CTL WC-FILHDR-REC
+           MOVE WC-FILHDR-REC TO SETTLED-REC
+           WRITE SETTLED-REC
+           PERFORM 9530-POST-TRAILER
+           MOVE WS-GP-CNT  TO WS-CTL-COUNT
+           MOVE WS-GP-HASH TO WS-CTL-AMOUNT.
+       COPY WCPOSTP.
+       COPY WCPSTD.

@@ -98,14 +98,18 @@ class Catalog:
             raise CatalogError(f"IGD17101I GDG BASE {base} NOT DEFINED")
         gens = e["gens"]
         if rel > 0:
+            # relative numbers are fixed for the whole job: pending keeps the
+            # job's anchor (current generation at first reference), so (+1)
+            # and (+2) in the same job name different new generations.
             if pending is not None and base in pending:
-                g = pending[base]
+                anchor = pending[base]
             else:
-                g = (gens[-1] if gens else 0) + rel
-                if g > 9999:
-                    g = 1
+                anchor = gens[-1] if gens else 0
                 if pending is not None:
-                    pending[base] = g
+                    pending[base] = anchor
+            g = anchor + rel
+            if g > 9999:
+                g -= 9999
             return self.gen_name(base, g), {"type": "GEN", "base": base, "gen": g, "new": True}
         if not gens or len(gens) < 1 - rel:
             raise CatalogError(f"IEF212I {ref} - GENERATION NOT CATALOGED")

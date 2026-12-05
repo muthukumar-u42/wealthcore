@@ -14,6 +14,9 @@
            88  END-OF-INPUT                 VALUE 'Y'.
        01  WS-DISP-CNT                  PIC Z(8)9.
        01  WS-DISP-AMT                  PIC -(13)9.99.
+      *    GL POSTING REQUEST OUTPUT COUNTERS (USED WITH WCPOSTP)
+       01  WS-GP-CNT                    PIC 9(9)   VALUE 0.
+       01  WS-GP-HASH                   PIC S9(15)V99 COMP-3 VALUE 0.
        COPY WCRUNLNK.
        COPY WCSTMLNK.
        COPY WCERRREC.

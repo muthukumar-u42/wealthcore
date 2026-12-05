@@ -85,8 +85,6 @@
        01  WS-BOOKED-TODAY              PIC X(1).
        01  WS-TO-CNT                    PIC 9(9) VALUE 0.
        01  WS-TO-HASH                   PIC S9(15)V99 COMP-3 VALUE 0.
-       01  WS-GP-CNT                    PIC 9(9) VALUE 0.
-       01  WS-GP-HASH                   PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-BEST-SPLIT                PIC X(200).
        COPY WCTRDREC.
        COPY CLICACCT.
@@ -339,7 +337,7 @@
            MOVE TR-OTHER-FEE   TO GP-AMT-OTHER
            WRITE GLPOST-REC FROM GLX-POST-REQ
            ADD 1 TO WS-GP-CNT
-           ADD TR-NET-AMOUNT TO WS-GP-HASH.
+           ADD TR-PRINCIPAL TO WS-GP-HASH.
        2900-HEADERS.
            MOVE 'HDR '        TO FH-CTL-FUNCTION
            MOVE RX-RUN-ID     TO FH-CTL-RUN-ID
