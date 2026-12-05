@@ -1,6 +1,6 @@
 {
  "summary": {
-  "PASS": 70,
+  "PASS": 74,
   "FAIL": 0,
   "PENDING": 0
  },
@@ -381,6 +381,34 @@
    "field": "suspense 2900-00",
    "expected": "0",
    "actual": "0",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-16",
+   "field": "CNS net TFAC S 2026-03-17",
+   "expected": "350",
+   "actual": "350.0000",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-16",
+   "field": "CNS direction (receive from NSCC)",
+   "expected": "R",
+   "actual": "R",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-16",
+   "field": "CNS buys/sells counted",
+   "expected": "2/2",
+   "actual": "2/2",
+   "status": "PASS"
+  },
+  {
+   "id": "GS-16",
+   "field": "STL-EX-2 trades closed CL by 03-31",
+   "expected": "['CL', 'CL', 'CL']",
+   "actual": "['CL', 'CL', 'CL']",
    "status": "PASS"
   },
   {

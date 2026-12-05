@@ -8,7 +8,7 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
   - Java parent POM, shared libraries and one SP wrapper (ORDSP001 → `wc-sp-ord` REST) build and pass their tests.
 - **Phase 2: in progress.**
   - Done: GLXB5300 trial balance (JGLXTBAL), FEEB1300 discounts/waivers (JFEEDISC + GLXFEE), RECB1900 lifecycle close incl. GT-003 cancel branch (JRECLIFE), RECB3200 break aging (JRECAGE), RECB2400 GL vs subledger (JRECGLSB), POSR2490 FIFO/LIFO/HIFO what-if (JPOSWHIF), cost-centre fallback in GLXB2000, GS-30 restart test, 24 CA 7 members, 134 DCLGENs, ORDSP003/004/005 + REST.
-  - Golden: 70 PASS / 0 FAIL / 0 PENDING (includes GS-30). Scenario tests: FEE 17/17, REC GLSB 12/12, GS-30 10/10, DCLGEN compile 134/134.
+  - Golden: 74 PASS / 0 FAIL / 0 PENDING (includes GS-30, GS-16). Scenario tests: FEE 17/17, REC GLSB 12/12, GS-30 10/10, DCLGEN compile 134/134.
 
 ### What exists
 | Area | Built |
@@ -36,7 +36,7 @@ Last updated: 2026-12-05 (IST). Remote: `origin` = https://github.com/muthukumar
   - Unknown account → 422 ORD-BR-010.
 
 ## Next phase starts here
-Phase 2, in this order. Commit and push after each item. Remaining work, in order: (a) CNS netting STLB2100/2200 + JSTLCNSP with the STL-EX-2 extra golden TFAC trades (buy 300, sells 400 + 800 in AC00009000-range accounts -> net +350, GS-16); (b) RECB1100 generic matcher + RECU1110/1120 and RECB2100 trade vs street (REC-EX-1), RECB3400 auto-resolve; (c) remaining SPs per item 7; (d) sort cards with the jobs that use them; (e) Phase 3 (item 9).
+Phase 2, in this order. Commit and push after each item. Remaining work, in order: (a) (DONE) CNS netting: STL-EX-2 golden trades O...0611-0613 (AC00009010 buy 300, AC00009011 sell 400, AC00009012 sell 800, seeded lots/CUS/cash) + STLB2100 extract -> SORT STLSCNSP -> STLB2200 net -> WCL.STL.CNSPROJ.KSDS (JSTLCNSP T 20:00); GS-16 net +350 R asserted; (b) RECB1100 generic matcher + RECU1110/1120 and RECB2100 trade vs street (REC-EX-1), RECB3400 auto-resolve; (c) remaining SPs per item 7; (d) sort cards with the jobs that use them; (e) Phase 3 (item 9).
 1. (DONE) GLXB5300 + JGLXTBAL.
 2. (DONE) FEEB1300 + JFEEDISC. Test: `python3 tests/apps/fee/test_feeb1300.py`.
 3. (DONE) RECB1900 + JRECLIFE. GT-001 and GT-002 close CL on 2026-03-31 (GS-01).

@@ -65,8 +65,9 @@ def main() -> int:
         check("before GL reclass: STL fails", "94720.00", m.group(2) if m else None)
         check("before GL reclass: result", "BREAK", m.group(4) if m else None)
         allb = [b for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-CATEGORY"] == "GL-SUBL"]
-        # 1200-00 is also out: STL settled GT-001/002 but the GL settlement post has not run yet
-        check("GL-SUBL breaks opened (1200 + 1220)", "2", len(allb))
+        # 1200-00 and 2200-00 are also out: STL settled the buys (GT-001/002, STL-EX-2 buy) and the
+        # STL-EX-2 sells but the GL settlement post has not run yet
+        check("GL-SUBL breaks opened (1200 + 2200 + 1220)", "3", len(allb))
         brk = [b for b in allb if b["BK-ITEM-KEY"].strip() == "GL-SUBL 1220-00"]
         check("break owner", "FIN-CTL", brk[0]["BK-OWNER-ROLE"] if brk else None)
         check("break diff", "-94720.00", brk[0]["BK-DIFF"] if brk else None)
@@ -76,7 +77,7 @@ def main() -> int:
         check("after GL reclass: nothing out", True, "OUT OF BALANCE         0" in out)
         check("break auto-resolved message", True, "RESOLVED" in out)
         allb = [b for b in flat_cluster(ROOT, work, "WCL.REC.BREAK.KSDS") if b["BK-CATEGORY"] == "GL-SUBL"]
-        check("all GL-SUBL breaks resolved", "RS,RS", ",".join(b["BK-STATUS"] for b in allb))
+        check("all GL-SUBL breaks resolved", "RS,RS,RS", ",".join(b["BK-STATUS"] for b in allb))
     finally:
         shutil.rmtree(work, ignore_errors=True)
     print("REC GLSB SCENARIO:", "ALL PASS" if not FAILS else f"{len(FAILS)} FAIL")

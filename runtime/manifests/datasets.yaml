@@ -26,6 +26,7 @@ clusters:
   - {name: WCL.GLX.POSTED.KSDS,    copybook: GLXCPSTD, key: PX-KEY,         app: GLX}
   - {name: WCL.TRD.TRDMAST.KSDS,   copybook: WCTRDREC, key: TR-TRADE-ID,    app: TRD}
   - {name: WCL.STL.FAILS.KSDS,     copybook: STLCFAIL, key: SF-TRADE-ID,    app: STL}
+  - {name: WCL.STL.CNSPROJ.KSDS,   copybook: STLCCNSP, key: CP-KEY,         app: STL}
   - {name: WCL.REC.BREAK.KSDS,     copybook: RECCBRK,  key: BK-BREAK-ID,    app: REC}
   - {name: WCL.WC.RUNCTL.KSDS,     copybook: WCRUNCTL, key: RC-RUN-ID,      app: WC}
   - {name: WCL.WC.SEQCTL.KSDS,     copybook: WCSEQCTL, key: SQ-KEY,         app: WC}
@@ -51,6 +52,9 @@ gdg:
   - {base: WCL.STL.JSTLINST.INSTR,     limit: 10, lrecl: 3000}
   - {base: WCL.STL.JSTLSETL.SETTLED,   limit: 10, lrecl: 3000}
   - {base: WCL.STL.JSTLFAIL.FAILRPT,   limit: 10, lrecl: 133}
+  - {base: WCL.STL.JSTLCNSP.CNSEXT,    limit: 5,  lrecl: 120}
+  - {base: WCL.STL.JSTLCNSP.CNSSRT,    limit: 5,  lrecl: 120}
+  - {base: WCL.STL.JSTLCNSP.CNSRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSTDUP.LOTACT,    limit: 10, lrecl: 3000}
   - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.GLX.JGLXPOST.JOURNAL,   limit: 10, lrecl: 200}

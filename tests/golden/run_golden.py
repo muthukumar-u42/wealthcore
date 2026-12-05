@@ -171,6 +171,15 @@ def assert_all(work: Path) -> Checker:
     c.eq("GS-47", "trial balance sum Dr - sum Cr", "0", dr - cr)
     susp = sum(D(r["GB-CLOSING"]) for r in gl if r["GB-GL-ACCT"] == "2900-00")
     c.eq("GS-47", "suspense 2900-00", "0", susp)
+    # GS-16 / STL-EX-2: CNS net TFAC for S 2026-03-17 = 1250 + 300 - 400 - 800 = +350 receive (STL-BR-020)
+    cns = {(str(int(r["CP-SETTLE-DATE"])), r["CP-SECURITY-ID"].strip()): r
+           for r in flat_cluster(ROOT, work, "WCL.STL.CNSPROJ.KSDS")}
+    cp = cns.get(("20260317", "TFAC"), {})
+    c.eq("GS-16", "CNS net TFAC S 2026-03-17", str(g["CNS"]["net_shares"]), cp.get("CP-NET-QTY"), 0)
+    c.same("GS-16", "CNS direction (receive from NSCC)", "R", cp.get("CP-DIRECTION"))
+    c.same("GS-16", "CNS buys/sells counted", "2/2", f"{int(cp.get('CP-BUY-CNT', -1))}/{int(cp.get('CP-SELL-CNT', -1))}")
+    other = [trades.get(f"WC20260316ORD000061{i}", {}) for i in (1, 2, 3)]
+    c.same("GS-16", "STL-EX-2 trades closed CL by 03-31", ["CL"] * 3, [t.get("TR-CURR-STATUS") for t in other])
     # GS-01 lifecycle close (RECB1900, REC-BR-022): closes on 03-31 once the ADV accrual is in
     g1 = trades.get("WC20260316ORD0000417", {})
     c.same("GS-01", "GT-001 lifecycle status", "CL", g1.get("TR-CURR-STATUS"))

@@ -30,6 +30,8 @@ jobs:
   - {id: POSWHIF,  job: JPOSWHIF, time: "19:15:00", requires: [POSTDUP]}
   # ---- ADV 19:30 ET: production credit load; month-end accrual -> GLX
   - {id: ADVPRDL,  job: JADVPRDL, time: "19:30:00", requires: [POSTDUP]}
+  # ---- STL CNS projection T 20:00 ET (STL-BR-020, GS-16)
+  - {id: STLCNSP,  job: JSTLCNSP, time: "20:00:00", requires: [STLINST]}
   - {id: ADVACCR,  job: JADVACCR, time: "20:00:00", when: month_end, requires: [ADVPRDL]}
   - {id: GLXADV,   job: JGLXPOST, time: "20:15:00", when: month_end, requires: [ADVACCR], symbols: {APP: ADV}}
   # ---- GLX close of day 20:30 ET: trial balance and Dr = Cr proof (GLX-BR-032)
