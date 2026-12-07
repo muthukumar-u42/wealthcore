@@ -95,6 +95,20 @@ ORDSP006:
     - {name: p_rows,          type: "char(2000)", mode: out}
     - {name: p_result_code,   type: "char(4)",    mode: out}
     - {name: p_result_msg,    type: "char(200)",  mode: out}
+ORDSP007:
+  schema: wcl_ord
+  module: ORDSP007
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_order_id,    type: "char(16)",   mode: in}
+    - {name: p_rule_id,     type: "char(10)",   mode: in}
+    - {name: p_ack_type,    type: "char(1)",    mode: in}
+    - {name: p_ack_by,      type: "char(8)",    mode: in}
+    - {name: p_ack_text,    type: "char(120)",  mode: in}
+    - {name: p_remaining,   type: "num(4,0)",   mode: out}
+    - {name: p_suit_result, type: "char(2)",    mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
 CSHSP001:
   schema: wcl_csh
   module: CSHSP001

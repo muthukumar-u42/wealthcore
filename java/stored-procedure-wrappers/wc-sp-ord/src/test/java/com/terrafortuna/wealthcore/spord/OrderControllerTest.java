@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AckWarningResult;
 import com.terrafortuna.wealthcore.spclient.AmendOrderResult;
 import com.terrafortuna.wealthcore.spclient.BlotterPage;
 import com.terrafortuna.wealthcore.spclient.CancelOrderResult;
@@ -169,6 +170,29 @@ class OrderControllerTest {
     void blotterNeedsExactlyOneScope() throws Exception {
         mvc.perform(get("/api/orders/blotter")).andExpect(status().isBadRequest());
         mvc.perform(get("/api/orders/blotter").param("account", "A").param("enteredBy", "U"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void acknowledgeReleasesHeldOrderAndMapsRejects() throws Exception {
+        when(sp.acknowledgeWarning(anyString(), org.mockito.ArgumentMatchers.eq("O261208900000016"),
+                org.mockito.ArgumentMatchers.eq("ALL"), org.mockito.ArgumentMatchers.eq("C"), anyString(), any()))
+                .thenReturn(new AckWarningResult("O261208900000016", 0, "WA", new SpResultCode("0000",
+                        "ORDER O261208900000016 2 WARNING(S) ACKNOWLEDGED - SUITABILITY WA, RELEASED FOR ROUTING")));
+        mvc.perform(post("/api/orders/O261208900000016/ack").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ruleId\":\"ALL\",\"ackType\":\"C\",\"ackBy\":\"ADV10001\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.remaining").value(0))
+                .andExpect(jsonPath("$.suitResult").value("WA"))
+                .andExpect(jsonPath("$.released").value(true));
+        when(sp.acknowledgeWarning(anyString(), org.mockito.ArgumentMatchers.eq("O261208900000017"), any(),
+                anyString(), anyString(), any())).thenThrow(new WcException.BusinessRule(new SpResultCode("1409",
+                "ORDSP007 ORDER O261208900000017 WARNINGS ARE ALREADY ACKNOWLEDGED")));
+        mvc.perform(post("/api/orders/O261208900000017/ack").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ackType\":\"R\",\"ackBy\":\"ADV10001\",\"text\":\"CLIENT HAS SPECULATIVE SLEEVE\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/orders/O261208900000017/ack").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ackType\":\"X\",\"ackBy\":\"ADV10001\"}"))
                 .andExpect(status().isBadRequest());
     }
 }

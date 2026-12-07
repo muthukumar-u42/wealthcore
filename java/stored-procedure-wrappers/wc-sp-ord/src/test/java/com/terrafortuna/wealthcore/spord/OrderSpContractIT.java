@@ -173,4 +173,42 @@ class OrderSpContractIT {
         assertThat(jdbc.queryForObject("SELECT suit_result FROM wcl_ord.ord_order WHERE order_id = ?", String.class,
                 ok.orderId())).isEqualTo("PA");
     }
+
+    @Test
+    void acknowledgementReleasesHeldOrder() {
+        // unsolicited leveraged buy is held with ORD-BR-030 and ORD-BR-032 warnings
+        var held = sp.callOnce(leveraged(UUID.randomUUID().toString(), "U"));
+        assertThat(held.heldForAcknowledgement()).isTrue();
+        String id = held.orderId();
+        // unsolicited needs the client acknowledgement, not an advisor rationale
+        assertThat(sp.ackOnce(UUID.randomUUID().toString(), id, "ORD-BR-030", "R", "ADV10001", "WHY").result()
+                .code()).isEqualTo("1001");
+        assertThat(sp.ackOnce(UUID.randomUUID().toString(), id, "ORD-BR-031", "C", "ADV10001", "").result().code())
+                .isEqualTo("1404");
+        String rid = UUID.randomUUID().toString();
+        var first = sp.ackOnce(rid, id, "ORD-BR-030", "C", "ADV10001", "CLIENT SIGNED RISK DISCLOSURE");
+        assertThat(first.result().code()).isEqualTo("0000");
+        assertThat(first.remaining()).isEqualTo(1);
+        assertThat(first.suitResult()).isEqualTo("WH");
+        // same request id replays the first result (WC-SP-004)
+        var replay = sp.ackOnce(rid, id, "ORD-BR-030", "C", "ADV10001", "CLIENT SIGNED RISK DISCLOSURE");
+        assertThat(replay.result()).isEqualTo(first.result());
+        assertThat(replay.remaining()).isEqualTo(1);
+        assertThat(sp.ackOnce(UUID.randomUUID().toString(), id, "ORD-BR-030", "C", "ADV10001", "").result().code())
+                .isEqualTo("1409");
+        var last = sp.ackOnce(UUID.randomUUID().toString(), id, "ALL", "C", "ADV10001", "");
+        assertThat(last.result().code()).isEqualTo("0000");
+        assertThat(last.released()).isTrue();
+        assertThat(sp.ackOnce(UUID.randomUUID().toString(), id, "ALL", "C", "ADV10001", "").result().code())
+                .isEqualTo("1409");
+        var jdbc = new JdbcTemplate(new DriverManagerDataSource(System.getenv("WC_PG_URL"),
+                System.getenv().getOrDefault("WC_PG_USER", "wcl"), System.getenv().getOrDefault("WC_PG_PASSWORD", "wcl")));
+        assertThat(jdbc.queryForList("SELECT rule_id || ':' || ack_type || ':' || ack_by FROM wcl_ord.ord_check_result"
+                + " WHERE order_id = ? ORDER BY rule_id", String.class, id))
+                .containsExactly("ORD-BR-030:C:ADV10001", "ORD-BR-032:C:ADV10001");
+        // a PA order has nothing to acknowledge
+        var pa = sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", "5"));
+        assertThat(sp.ackOnce(UUID.randomUUID().toString(), pa.orderId(), "ALL", "R", "ADV10001", "N/A").result()
+                .code()).isEqualTo("1404");
+    }
 }

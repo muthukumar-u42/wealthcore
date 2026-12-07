@@ -3,6 +3,7 @@ package com.terrafortuna.wealthcore.spord;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AckWarningResult;
 import com.terrafortuna.wealthcore.spclient.AmendOrderResult;
 import com.terrafortuna.wealthcore.spclient.BlotterPage;
 import com.terrafortuna.wealthcore.spclient.CancelOrderResult;
@@ -39,6 +40,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /api/orders/{orderId}/amend -> ORDSP002: 200 with status NW (re-checked); 404 (1404); 409 not
  *       amendable / changed meanwhile (1409); 422 nothing to amend or a submit rule fails.</li>
  *   <li>POST /api/orders/{orderId}/cancel -> ORDSP003: 200 with status CX; 404 (1404); 409 (1409).</li>
+ *   <li>POST /api/orders/{orderId}/ack -> ORDSP007 acknowledge suitability warning(s) on a held order: 200 with
+ *       the warnings still open and suitResult (WA = released for routing); 404 order/warning unknown (1404);
+ *       409 not open or already acknowledged (1409); 422 wrong ack type for the solicited flag (1001).</li>
  * </ul>
  * Other business rejects are 422 with the rule id; technical failures 503. X-WC-Request-Id is the
  * idempotency key (WC-SP-004): a repeat returns the first result.
@@ -143,6 +147,24 @@ public class OrderController {
         CancelOrderResult r = sp.cancelOrder(rid, orderId, c.enteredBy(), c.reason());
         return ResponseEntity.ok(Map.of("orderId", r.orderId(), "status", r.status(),
                 "resultCode", r.result().code(), "message", r.result().message(), "requestId", rid));
+    }
+
+    @PostMapping("/{orderId}/ack")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> acknowledge(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String orderId, @Valid @RequestBody AckRequest a) {
+        String rid = Correlation.orNew(requestId);
+        AckWarningResult r = sp.acknowledgeWarning(rid, orderId, a.ruleId(), a.ackType(), a.ackBy(), a.text());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("orderId", r.orderId());
+        body.put("remaining", r.remaining());
+        body.put("suitResult", r.suitResult());
+        body.put("released", r.released());
+        body.put("resultCode", r.result().code());
+        body.put("message", r.result().message());
+        body.put("requestId", rid);
+        return ResponseEntity.ok(body);
     }
 
     @ExceptionHandler(WcException.BusinessRule.class)

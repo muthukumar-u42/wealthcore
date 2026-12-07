@@ -73,6 +73,38 @@ public class OrderSpClient {
         return withRetry(() -> cancelOnce(requestId, orderId, enteredBy, reason), CancelOrderResult::result);
     }
 
+    /**
+     * ORDSP007 acknowledge a suitability warning on a held order. {@code ruleId} one ORD-BR-03x rule or ALL;
+     * {@code ackType} C = client acknowledgement (unsolicited), R = advisor rationale (solicited, text
+     * required). 1001 bad input or wrong type, 1404 order/warning not found, 1409 not open or already done.
+     */
+    public AckWarningResult acknowledgeWarning(String requestId, String orderId, String ruleId, String ackType,
+            String ackBy, String text) {
+        return withRetry(() -> ackOnce(requestId, orderId, ruleId, ackType, ackBy, text), AckWarningResult::result);
+    }
+
+    public AckWarningResult ackOnce(String requestId, String orderId, String ruleId, String ackType, String ackBy,
+            String text) {
+        String sql = "CALL " + schema + ".ordsp007(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, orderId);
+            cs.setString(3, ruleId == null || ruleId.isBlank() ? "ALL" : ruleId);
+            cs.setString(4, ackType == null ? "" : ackType);
+            cs.setString(5, ackBy == null ? "" : ackBy);
+            cs.setString(6, text == null ? "" : text);
+            for (int i = 7; i <= 10; i++) {
+                int t = i == 7 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            BigDecimal n = cs.getBigDecimal(7);
+            return new AckWarningResult(orderId, n == null ? 0 : n.intValue(), trim(cs.getString(8)),
+                    new SpResultCode(trim(cs.getString(9)), trim(cs.getString(10))));
+        });
+    }
+
     /** ORDSP004 pre-trade checks only; nothing is written. Returns the 0000 result or throws on a reject. */
     public SpResultCode checkOrder(SubmitOrderRequest r) {
         return withRetry(() -> checkOnce(r), Function.identity());
