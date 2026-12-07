@@ -21,6 +21,7 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
  */
 class OrderSpContractIT {
     static OrderSpClient sp;
+    static JdbcTemplate acctJdbc;
 
     @BeforeAll
     static void connect() {
@@ -28,7 +29,8 @@ class OrderSpContractIT {
         assumeTrue(url != null && !url.isBlank(), "WC_PG_URL not set - contract test skipped");
         var ds = new DriverManagerDataSource(url, System.getenv().getOrDefault("WC_PG_USER", "wcl"),
                 System.getenv().getOrDefault("WC_PG_PASSWORD", "wcl"));
-        sp = new OrderSpClient(new JdbcTemplate(ds), "wcl_ord");
+        acctJdbc = new JdbcTemplate(ds);
+        sp = new OrderSpClient(acctJdbc, "wcl_ord");
     }
 
     static SubmitOrderRequest req(String rid, String acct, String qty) {
@@ -44,6 +46,23 @@ class OrderSpContractIT {
         assertThat(first.orderId()).matches("O\\d{6}\\d{9}");
         var again = sp.callOnce(req(rid, "AC00004417", "1250"));
         assertThat(again.orderId()).isEqualTo(first.orderId());
+    }
+
+    @Test
+    void rejectsClosingAndClosedAccounts() {
+        // CLI-BR-031: only an OPEN account trades; AC00006120 is put through CLOSING / CLOSED and restored
+        try {
+            for (String st : new String[] {"CLOSING", "CLOSED"}) {
+                acctJdbc.update("UPDATE wcl_cli.cli_account SET status = ? WHERE account_no = 'AC00006120'", st);
+                var r = sp.callOnce(req(UUID.randomUUID().toString(), "AC00006120", "10")).result();
+                assertThat(r.ruleId()).as(st).isEqualTo("ORD-BR-010");
+                assertThat(r.message()).as(st).contains("IS NOT OPEN");
+            }
+        } finally {
+            acctJdbc.update("UPDATE wcl_cli.cli_account SET status = 'OPEN' WHERE account_no = 'AC00006120'");
+        }
+        assertThat(sp.callOnce(req(UUID.randomUUID().toString(), "AC00006120", "10")).result().code())
+                .as("accepted again once OPEN").isEqualTo("0000");
     }
 
     @Test
