@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP012 price as
- * of, REFSP014 parameter read, REFSP015 CUSIP validate.
+ * of, REFSP013 accrued interest, REFSP014 parameter read, REFSP015 CUSIP validate.
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class RefSpClient {
@@ -129,6 +129,40 @@ public class RefSpClient {
                     rank == null ? 0 : rank.intValue(), trim(cs.getString(8)), trim(cs.getString(9)),
                     trim(cs.getString(10)), old == null ? 0 : old.intValue(), "Y".equals(trim(cs.getString(12))),
                     new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
+    }
+
+    /**
+     * REFSP013. {@code settleDate} yyyyMMdd, {@code face} &gt; 0. Throws BusinessRule on 1001 (bad input, settlement
+     * before the dated date or on/after maturity) and 1404 (no bond terms).
+     */
+    public AccruedInterest accruedInterest(String requestId, String securityId, String settleDate, BigDecimal face) {
+        return OrderSpClient.withRetry(() -> accruedInterestOnce(requestId, securityId, settleDate, face),
+                AccruedInterest::result);
+    }
+
+    public AccruedInterest accruedInterestOnce(String requestId, String securityId, String settleDate,
+            BigDecimal face) {
+        String sql = "CALL " + schema + ".refsp013(?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        BigDecimal f = face == null ? BigDecimal.ZERO : face;
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, securityId == null ? "" : securityId);
+            cs.setString(3, settleDate == null ? "" : settleDate);
+            cs.setBigDecimal(4, f);
+            for (int i = 5; i <= 13; i++) {
+                int t = i <= 7 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            BigDecimal days = cs.getBigDecimal(6);
+            BigDecimal period = cs.getBigDecimal(7);
+            return new AccruedInterest(securityId == null ? "" : securityId.strip().toUpperCase(),
+                    settleDate == null ? "" : settleDate, f, cs.getBigDecimal(5),
+                    days == null ? 0 : days.intValue(), period == null ? 0 : period.intValue(),
+                    trim(cs.getString(8)), trim(cs.getString(9)), trim(cs.getString(10)), trim(cs.getString(11)),
+                    new SpResultCode(trim(cs.getString(12)), trim(cs.getString(13))));
         });
     }
 

@@ -10,6 +10,7 @@ import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import java.util.UUID;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -198,6 +199,70 @@ class RefSpContractIT {
                     .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("YYYYMMDD");
         } finally {
             jdbc.update("DELETE FROM wcl_ref.ref_price WHERE run_id = 'ZZSP012IT'");
+        }
+    }
+
+    private static void bondFixture() {
+        jdbc.update("DELETE FROM wcl_ref.ref_bond_terms WHERE run_id = 'ZZSP013IT'");
+        jdbc.update("INSERT INTO wcl_ref.ref_bond_terms (security_id, coupon_rate, coupon_freq, day_count, issue_date, "
+                + "dated_date, first_cpn_date, maturity_date, call_flag, par, eom_flag, flat_flag, run_id) VALUES "
+                + "('ZZUST29', 0.04125, 2, 'AAIC', '2019-02-15', '2019-02-15', '2019-08-15', '2029-02-15', 'N', '100', "
+                + "'N', 'N', 'ZZSP013IT'), "
+                + "('ZZCD26', 0.048, 4, 'A360', '2025-06-16', '2025-06-16', '2025-09-16', '2026-06-16', 'N', '100', "
+                + "'N', 'N', 'ZZSP013IT'), "
+                + "('ZZSHRT', 0.06, 2, 'AAIC', '2026-01-15', '2026-02-01', '2026-06-15', '2030-06-15', 'N', '100', "
+                + "'N', 'N', 'ZZSP013IT'), "
+                + "('ZZLONG', 0.06, 2, 'AAIC', '2025-10-01', '2025-10-01', '2026-06-15', '2030-06-15', 'N', '100', "
+                + "'N', 'N', 'ZZSP013IT'), "
+                + "('ZZFLAT', 0.07, 2, '3036', '2020-01-15', '2020-01-15', '2020-07-15', '2030-01-15', 'N', '100', "
+                + "'N', 'Y', 'ZZSP013IT')");
+    }
+
+    @Test
+    void accruedInterestMatchesTheSrsExamples() {
+        // REF-EX-1 corporate 30/360 (seeded NWND31): 100,000 x 5.25% x 92/360
+        var ex1 = sp.accruedInterest(rid(), "NWND31", "20260317", new BigDecimal("100000"));
+        assertThat(ex1.accrued()).isEqualByComparingTo("1341.67");
+        assertThat(ex1.days()).isEqualTo(92);
+        assertThat(ex1.accrualStart()).isEqualTo("20251215");
+        bondFixture();
+        try {
+            // REF-EX-2 Treasury Act/Act: 50,000 x 0.020625 x 30/181
+            var ex2 = sp.accruedInterest(rid(), "ZZUST29", "20260317", new BigDecimal("50000"));
+            assertThat(ex2.accrued()).isEqualByComparingTo("170.93");
+            assertThat(ex2.periodDays()).isEqualTo(181);
+            // REF-EX-3 CD Act/360: 250,000 x 4.80% x 91/360
+            var ex3 = sp.accruedInterest(rid(), "ZZCD26", "20260615", new BigDecimal("250000"));
+            assertThat(ex3.accrued()).isEqualByComparingTo("3033.33");
+            assertThat(ex3.days()).isEqualTo(91);
+        } finally {
+            jdbc.update("DELETE FROM wcl_ref.ref_bond_terms WHERE run_id = 'ZZSP013IT'");
+        }
+    }
+
+    @Test
+    void oddFirstCouponFlatAndErrors() {
+        bondFixture();
+        try {
+            // short: dated 02-01, quasi period 12-15 .. 06-15 (182 days): 3,000 x 44/182
+            var shrt = sp.accruedInterest(rid(), "ZZSHRT", "20260317", new BigDecimal("100000"));
+            assertThat(shrt.oddPeriod()).isEqualTo("SHORT");
+            assertThat(shrt.accrualStart()).isEqualTo("20260201");
+            assertThat(shrt.accrued()).isEqualByComparingTo("725.27");
+            // long: 3,000 x 75/183 + 3,000 x 92/182, rounded once (REF-BR-033)
+            var lng = sp.accruedInterest(rid(), "ZZLONG", "20260317", new BigDecimal("100000"));
+            assertThat(lng.oddPeriod()).isEqualTo("LONG");
+            assertThat(lng.accrued()).isEqualByComparingTo("2745.99");
+            assertThat(sp.accruedInterest(rid(), "ZZFLAT", "20260317", new BigDecimal("100000")).accrued())
+                    .isEqualByComparingTo("0");
+            assertThatThrownBy(() -> sp.accruedInterest(rid(), "NWND31", "20310615", new BigDecimal("1000")))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("MATURITY");
+            assertThatThrownBy(() -> sp.accruedInterest(rid(), "NOPE", "20260317", new BigDecimal("1000")))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NO BOND TERMS");
+            assertThatThrownBy(() -> sp.accruedInterest(rid(), "NWND31", "20260317", BigDecimal.ZERO))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("POSITIVE");
+        } finally {
+            jdbc.update("DELETE FROM wcl_ref.ref_bond_terms WHERE run_id = 'ZZSP013IT'");
         }
     }
 }

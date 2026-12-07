@@ -1,6 +1,7 @@
 /* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0 - synthetic data */
 package com.terrafortuna.wealthcore.spref;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -10,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AccruedInterest;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.ParamValue;
@@ -136,5 +138,27 @@ class RefControllerTest {
                 new SpResultCode("1404", "REF-BR-020 NO PRICE FOR BLPK ON OR BEFORE 20200101")));
         mvc.perform(get("/api/ref/securities/BLPK/price").param("asOf", "20200101"))
                 .andExpect(status().isNotFound()).andExpect(jsonPath("$.resultCode").value("1404"));
+    }
+
+    @Test
+    void accruedInterestForCorporateBond() throws Exception {
+        when(sp.accruedInterest(anyString(), eq("NWND31"), eq("20260317"), any(BigDecimal.class))).thenReturn(
+                new AccruedInterest("NWND31", "20260317", new BigDecimal("100000"), new BigDecimal("1341.67"), 92, 180,
+                        "20251215", "20260615", "3036", "",
+                        new SpResultCode("0000", "NWND31 AI 1341.67 3036 92 DAYS FROM 20251215 TO 20260317")));
+        mvc.perform(get("/api/ref/bonds/NWND31/accrued").param("settle", "20260317").param("face", "100000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.accrued").value(1341.67))
+                .andExpect(jsonPath("$.days").value(92))
+                .andExpect(jsonPath("$.accrualStart").value("20251215"));
+    }
+
+    @Test
+    void settlementAfterMaturityIs400() throws Exception {
+        when(sp.accruedInterest(anyString(), eq("NWND31"), eq("20310615"), any(BigDecimal.class))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1001",
+                        "SETTLEMENT 20310615 IS ON OR AFTER MATURITY 20310615")));
+        mvc.perform(get("/api/ref/bonds/NWND31/accrued").param("settle", "20310615").param("face", "1000"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.resultCode").value("1001"));
     }
 }

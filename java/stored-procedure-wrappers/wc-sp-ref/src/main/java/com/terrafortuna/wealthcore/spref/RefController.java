@@ -3,6 +3,7 @@ package com.terrafortuna.wealthcore.spref;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AccruedInterest;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.ParamValue;
@@ -11,6 +12,7 @@ import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import com.terrafortuna.wealthcore.spclient.SecurityInfo;
+import java.math.BigDecimal;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -36,6 +38,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       holiday). 400 bad input (1001), 404 outside the loaded calendar (REF-BR-013).</li>
  *   <li>GET /api/ref/securities/{id}/price[?asOf=yyyyMMdd] -> REFSP012: price as of the date with its basis
  *       (AS-OF / CARRIED-FWD / PRIOR-USABLE), stale flag and age (REF-BR-020/021/023); 404 no usable price.</li>
+ *   <li>GET /api/ref/bonds/{id}/accrued?settle=yyyyMMdd&amp;face=n -> REFSP013: accrued interest rounded once to
+ *       the cent with days, accrual start and odd first period (REF-BR-030..035); 400 bad input, 404 no terms.</li>
  *   <li>GET /api/ref/params/{id}[?asOf=yyyyMMdd] -> REFSP014: the value effective on the date with its range
  *       (REF-BR-040); 404 unknown or not effective (1404), 409 overlapping ranges (1409).</li>
  * </ul>
@@ -134,6 +138,26 @@ public class RefController {
         body.put("daysOld", p.daysOld());
         body.put("pendingReview", p.pendingReview());
         body.put("message", p.result().message());
+        return body;
+    }
+
+    @GetMapping("/bonds/{id}/accrued")
+    public Map<String, Object> accrued(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String id, @RequestParam String settle, @RequestParam BigDecimal face) {
+        AccruedInterest a = sp.accruedInterest(Correlation.orNew(requestId), id, settle, face);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("securityId", a.securityId());
+        body.put("settleDate", a.settleDate());
+        body.put("face", a.face());
+        body.put("accrued", a.accrued());
+        body.put("days", a.days());
+        body.put("periodDays", a.periodDays());
+        body.put("accrualStart", a.accrualStart());
+        body.put("nextCoupon", a.nextCoupon());
+        body.put("convention", a.convention());
+        body.put("oddPeriod", a.oddPeriod());
+        body.put("message", a.result().message());
         return body;
     }
 

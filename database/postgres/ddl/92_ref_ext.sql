@@ -20,3 +20,8 @@ ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS source_rank    integer;
 ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS stale_flag     varchar(2);
 ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS unchanged_days integer;
 ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS usable         char(1);
+-- REFSP013 accrued interest reads the bond terms (same fields as WCL.REF.BONDTERM.KSDS / REFCBOND): the coupon
+-- rate as a number, the EOM flag (REF-BR-030 Feb rule, REFU0310 schedule) and the flat-trading flag (REF-BR-035).
+ALTER TABLE ref_bond_terms ALTER COLUMN coupon_rate TYPE numeric(11,8) USING coupon_rate::numeric;
+ALTER TABLE ref_bond_terms ADD COLUMN IF NOT EXISTS eom_flag  char(1);
+ALTER TABLE ref_bond_terms ADD COLUMN IF NOT EXISTS flat_flag char(1);

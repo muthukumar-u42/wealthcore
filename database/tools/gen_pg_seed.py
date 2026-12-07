@@ -57,6 +57,14 @@ MAP = {
                                           "approved_by": "PM-APPROVED-BY",
                                           # PM-DESCRIPTION is X(40) on VSAM: same 40 characters here
                                           "description": lambda r: str(r.get("PM-DESCRIPTION") or "")[:40]}),
+    # bond terms (same rows as WCL.REF.BONDTERM.KSDS; REFSP013 accrued interest)
+    "REFBOND": ("wcl_ref.ref_bond_terms", {"security_id": "BT-SECURITY-ID", "coupon_rate": "BT-COUPON-RATE",
+                                           "coupon_freq": "BT-COUPON-FREQ", "day_count": "BT-DAY-COUNT",
+                                           "issue_date": "BT-ISSUE-DATE", "dated_date": "BT-DATED-DATE",
+                                           "first_cpn_date": "BT-FIRST-CPN-DATE",
+                                           "maturity_date": "BT-MATURITY-DATE", "call_flag": "BT-CALL-FLAG",
+                                           "par": "BT-PAR", "eom_flag": "BT-EOM-FLAG",
+                                           "flat_flag": "BT-FLAT-FLAG"}),
     # CSH balance as of the seed date (CB-LAST-MOVE-DATE); CSHSP001/002 read the latest row
     "CSHBAL": ("wcl_csh.csh_balance", {"account_no": "CB-ACCOUNT-NO", "bus_date": "CB-LAST-MOVE-DATE",
                                        "cash_bal": "CB-CASH-BAL", "margin_bal": "CB-MARGIN-DEBIT",

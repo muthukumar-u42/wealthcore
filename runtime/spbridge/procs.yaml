@@ -178,6 +178,23 @@ REFSP012:
     - {name: p_pending,     type: "char(1)",    mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP013:
+  schema: wcl_ref
+  module: REFSP013
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_security_id,   type: "char(12)",   mode: in}
+    - {name: p_settle_date,   type: "char(8)",    mode: in}
+    - {name: p_face,          type: "num(11,2)",  mode: in}
+    - {name: p_accrued,       type: "num(11,2)",  mode: out}
+    - {name: p_days,          type: "num(5,0)",   mode: out}
+    - {name: p_period_days,   type: "num(5,0)",   mode: out}
+    - {name: p_accrual_start, type: "char(8)",    mode: out}
+    - {name: p_next_coupon,   type: "char(8)",    mode: out}
+    - {name: p_convention,    type: "char(4)",    mode: out}
+    - {name: p_odd_period,    type: "char(5)",    mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}
 REFSP014:
   schema: wcl_ref
   module: REFSP014
