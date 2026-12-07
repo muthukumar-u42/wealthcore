@@ -35,6 +35,7 @@
     <module>stored-procedure-wrappers/wc-sp-csh</module>
     <module>stored-procedure-wrappers/wc-sp-ref</module>
     <module>stored-procedure-wrappers/wc-sp-cli</module>
+    <module>stored-procedure-wrappers/wc-sp-trd</module>
   </modules>
 
   <dependencyManagement>

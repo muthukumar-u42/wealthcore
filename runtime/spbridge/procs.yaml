@@ -300,3 +300,51 @@ CLISP002:
     - {name: p_status,           type: "char(8)",    mode: out}
     - {name: p_result_code,      type: "char(4)",    mode: out}
     - {name: p_result_msg,       type: "char(200)",  mode: out}
+TRDSP001:
+  schema: wcl_trd
+  module: TRDSP001
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_trade_id,      type: "char(20)",   mode: in}
+    - {name: p_order_id,      type: "char(16)",   mode: out}
+    - {name: p_account_no,    type: "char(10)",   mode: out}
+    - {name: p_side,          type: "char(2)",    mode: out}
+    - {name: p_security_id,   type: "char(12)",   mode: out}
+    - {name: p_symbol,        type: "char(10)",   mode: out}
+    - {name: p_trade_date,    type: "char(8)",    mode: out}
+    - {name: p_settle_date,   type: "char(8)",    mode: out}
+    - {name: p_filled_qty,    type: "num(13,4)",  mode: out}
+    - {name: p_avg_price,     type: "num(9,6)",   mode: out}
+    - {name: p_principal,     type: "num(13,2)",  mode: out}
+    - {name: p_accrued_int,   type: "num(11,2)",  mode: out}
+    - {name: p_commission,    type: "num(9,2)",   mode: out}
+    - {name: p_sec_fee,       type: "num(7,2)",   mode: out}
+    - {name: p_taf_fee,       type: "num(7,2)",   mode: out}
+    - {name: p_other_fee,     type: "num(7,2)",   mode: out}
+    - {name: p_net_amount,    type: "num(13,2)",  mode: out}
+    - {name: p_status,        type: "char(2)",    mode: out}
+    - {name: p_stage,         type: "char(3)",    mode: out}
+    - {name: p_confirm_no,    type: "char(12)",   mode: out}
+    - {name: p_reversal_ind,  type: "char(1)",    mode: out}
+    - {name: p_orig_trade_id, type: "char(20)",   mode: out}
+    - {name: p_advisor_id,    type: "char(8)",    mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}
+TRDSP005:
+  schema: wcl_trd
+  module: TRDSP005
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_scope,         type: "char(1)",    mode: in}
+    - {name: p_scope_value,   type: "char(10)",   mode: in}
+    - {name: p_date_from,     type: "char(8)",    mode: in}
+    - {name: p_date_to,       type: "char(8)",    mode: in}
+    - {name: p_status_filter, type: "char(2)",    mode: in}
+    - {name: p_after_key,     type: "char(28)",   mode: in}
+    - {name: p_page_size,     type: "num(3,0)",   mode: in}
+    - {name: p_count,         type: "num(3,0)",   mode: out}
+    - {name: p_more,          type: "char(1)",    mode: out}
+    - {name: p_next_key,      type: "char(28)",   mode: out}
+    - {name: p_rows,          type: "char(2000)", mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}

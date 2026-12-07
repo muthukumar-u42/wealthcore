@@ -1,0 +1,113 @@
+/* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - Apache-2.0 - synthetic data */
+package com.terrafortuna.wealthcore.sptrd;
+
+import com.terrafortuna.wealthcore.common.Correlation;
+import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.TradeBlotterPage;
+import com.terrafortuna.wealthcore.spclient.TradeInfo;
+import com.terrafortuna.wealthcore.spclient.TradeSpClient;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * TRD stored-procedure wrapper. Trades are the nightly DB2 mirror of TRDMAST (TRDB2900 / JTRDDBMR).
+ * <ul>
+ *   <li>GET /api/trades/{tradeId} -> TRDSP001 inquiry: 200 with amounts, charges total, status / stage, confirm
+ *       number and the original trade of a cancel record; 404 unknown trade (1404).</li>
+ *   <li>GET /api/trades?account=|advisor=[&amp;from=yyyyMMdd][&amp;to=][&amp;status=][&amp;after=][&amp;size=20] ->
+ *       TRDSP005 blotter: one page, newest trade date first, with more / nextKey (keyset); 400 bad filter (1001).</li>
+ * </ul>
+ * Other business rejects are 422 with the rule id; technical failures 503.
+ */
+@RestController
+@RequestMapping("/api/trades")
+public class TradeController {
+    private final TradeSpClient sp;
+
+    public TradeController(TradeSpClient sp) {
+        this.sp = sp;
+    }
+
+    @GetMapping("/{tradeId}")
+    public ResponseEntity<Map<String, Object>> trade(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String tradeId) {
+        String rid = Correlation.orNew(requestId);
+        TradeInfo t = sp.trade(rid, tradeId);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("tradeId", t.tradeId());
+        body.put("orderId", t.orderId());
+        body.put("accountNo", t.accountNo());
+        body.put("side", t.side());
+        body.put("securityId", t.securityId());
+        body.put("symbol", t.symbol());
+        body.put("tradeDate", t.tradeDate());
+        body.put("settleDate", t.settleDate());
+        body.put("filledQty", t.filledQty());
+        body.put("avgPrice", t.avgPrice());
+        body.put("principal", t.principal());
+        body.put("accruedInterest", t.accruedInterest());
+        body.put("commission", t.commission());
+        body.put("secFee", t.secFee());
+        body.put("tafFee", t.tafFee());
+        body.put("otherFee", t.otherFee());
+        body.put("totalCharges", t.totalCharges());
+        body.put("netAmount", t.netAmount());
+        body.put("status", t.status());
+        body.put("stage", t.stage());
+        body.put("confirmNo", t.confirmNo());
+        body.put("cancelRecord", t.cancelRecord());
+        body.put("origTradeId", t.origTradeId());
+        body.put("advisorId", t.advisorId());
+        body.put("requestId", rid);
+        return ResponseEntity.ok(body);
+    }
+
+    @GetMapping
+    public ResponseEntity<Map<String, Object>> blotter(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestParam(required = false) String account, @RequestParam(required = false) String advisor,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(required = false) String status, @RequestParam(required = false) String after,
+            @RequestParam(defaultValue = "20") int size) {
+        String rid = Correlation.orNew(requestId);
+        boolean byAccount = account != null && !account.isBlank();
+        TradeBlotterPage p = sp.blotter(rid, byAccount ? "A" : "V", byAccount ? account : advisor, from, to, status,
+                after, size);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("rows", p.rows());
+        body.put("count", p.rows().size());
+        body.put("more", p.more());
+        body.put("nextKey", p.more() ? p.nextKey() : null);
+        body.put("message", p.result().message());
+        body.put("requestId", rid);
+        return ResponseEntity.ok(body);
+    }
+
+    @ExceptionHandler(WcException.BusinessRule.class)
+    ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
+        HttpStatus st = switch (e.result().code()) {
+            case "1001" -> HttpStatus.BAD_REQUEST;
+            case "1404" -> HttpStatus.NOT_FOUND;
+            case "1409" -> HttpStatus.CONFLICT;
+            default -> HttpStatus.UNPROCESSABLE_ENTITY;
+        };
+        return ResponseEntity.status(st).body(Map.of(
+                "resultCode", e.result().code(), "ruleId", e.ruleId(), "message", e.result().message()));
+    }
+
+    @ExceptionHandler(WcException.Technical.class)
+    ResponseEntity<Map<String, Object>> technical(WcException.Technical e) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "resultCode", e.result().code(), "message", e.result().message()));
+    }
+}
