@@ -4,6 +4,7 @@ package com.terrafortuna.wealthcore.spord;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.terrafortuna.wealthcore.spclient.BlotterPage;
 import com.terrafortuna.wealthcore.spclient.OrderSpClient;
 import com.terrafortuna.wealthcore.spclient.SubmitOrderRequest;
 import java.math.BigDecimal;
@@ -74,5 +75,66 @@ class OrderSpContractIT {
         assertThat(c3.result().code()).isEqualTo("1409");
         assertThat(sp.statusOnce(UUID.randomUUID().toString(), "O000000000000000").result().code())
                 .isEqualTo("1404");
+    }
+
+    @Test
+    void amendRevalidatesAndIsIdempotent() {
+        var sub = sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", "100"));
+        assertThat(sub.result().code()).isEqualTo("0000");
+        String id = sub.orderId();
+        String rid = UUID.randomUUID().toString();
+        var a1 = sp.amendOnce(rid, id, new BigDecimal("150"), new BigDecimal("41.50"), null, "ADV10001", "CLIENT");
+        assertThat(a1.result().code()).isEqualTo("0000");
+        assertThat(a1.status()).isEqualTo("NW");
+        var st = sp.statusOnce(UUID.randomUUID().toString(), id);
+        assertThat(st.quantity()).isEqualByComparingTo("150");
+        // WC-SP-004: the same request id returns the first result, no second change
+        var a2 = sp.amendOnce(rid, id, new BigDecimal("150"), new BigDecimal("41.50"), null, "ADV10001", "CLIENT");
+        assertThat(a2.result().code()).isEqualTo("0000");
+        assertThat(sp.amendOnce(UUID.randomUUID().toString(), id, new BigDecimal("150"), null, "", "ADV10001", "")
+                .result().code()).isEqualTo("1001");
+        // the amended order must pass the submit rules: market-only TIF rule does not apply, quantity 0 keeps 150,
+        // a limit order keeps a limit price; GTC is allowed for LM
+        assertThat(sp.amendOnce(UUID.randomUUID().toString(), id, null, null, "GTC", "ADV10001", "")
+                .result().code()).isEqualTo("0000");
+        assertThat(sp.amendOnce(UUID.randomUUID().toString(), id, new BigDecimal("-5"), null, null, "ADV10001", "")
+                .result().ruleId()).isEqualTo("ORD-BR-001");
+        sp.cancelOnce(UUID.randomUUID().toString(), id, "ADV10001", "DONE");
+        var late = sp.amendOnce(UUID.randomUUID().toString(), id, new BigDecimal("200"), null, null, "ADV10001", "");
+        assertThat(late.result().code()).isEqualTo("1409");
+        assertThat(late.status()).isEqualTo("CX");
+        assertThat(sp.amendOnce(UUID.randomUUID().toString(), "O000000000000000", new BigDecimal("1"), null, null,
+                "ADV10001", "").result().code()).isEqualTo("1404");
+    }
+
+    @Test
+    void blotterPagesNewestFirstWithKeyset() {
+        String[] ids = new String[3];
+        for (int i = 0; i < 3; i++) {
+            ids[i] = sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", String.valueOf(10 + i))).orderId();
+        }
+        var p1 = sp.blotterOnce(UUID.randomUUID().toString(), "A", "AC00004417", "OP", null, 2);
+        assertThat(p1.result().code()).isEqualTo("0000");
+        assertThat(p1.rows()).extracting(BlotterPage.Row::orderId).containsExactly(ids[2], ids[1]);
+        assertThat(p1.rows().get(0).quantity()).isEqualByComparingTo("12");
+        assertThat(p1.rows().get(0).limitPrice()).isEqualByComparingTo("42.25");
+        assertThat(p1.rows().get(0).status()).isEqualTo("NW");
+        assertThat(p1.rows().get(0).created()).matches("\\d{12}");
+        assertThat(p1.more()).isTrue();
+        assertThat(p1.nextKey()).isEqualTo(ids[1]);
+        var p2 = sp.blotterOnce(UUID.randomUUID().toString(), "A", "AC00004417", "OP", p1.nextKey(), 2);
+        assertThat(p2.rows().get(0).orderId()).isEqualTo(ids[0]);
+        // the user scope sees the same newest order; a cancelled order leaves the open filter
+        sp.cancelOnce(UUID.randomUUID().toString(), ids[2], "ADV10001", "TEST");
+        var open = sp.blotterOnce(UUID.randomUUID().toString(), "U", "ADV10001", "OP", null, 1);
+        assertThat(open.rows().get(0).orderId()).isEqualTo(ids[1]);
+        var cx = sp.blotterOnce(UUID.randomUUID().toString(), "U", "ADV10001", "CX", null, 1);
+        assertThat(cx.rows().get(0).orderId()).isEqualTo(ids[2]);
+        assertThat(sp.blotterOnce(UUID.randomUUID().toString(), "X", "ADV10001", "", null, 1).result().code())
+                .isEqualTo("1001");
+        assertThat(sp.blotterOnce(UUID.randomUUID().toString(), "A", "AC00004417", "ZZ", null, 1).result().code())
+                .isEqualTo("1001");
+        assertThat(sp.blotterOnce(UUID.randomUUID().toString(), "A", "AC00004417", "", null, 21).result().code())
+                .isEqualTo("1001");
     }
 }

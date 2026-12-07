@@ -3,6 +3,8 @@ package com.terrafortuna.wealthcore.spord;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AmendOrderResult;
+import com.terrafortuna.wealthcore.spclient.BlotterPage;
 import com.terrafortuna.wealthcore.spclient.CancelOrderResult;
 import com.terrafortuna.wealthcore.spclient.OrderSpClient;
 import com.terrafortuna.wealthcore.spclient.OrderStatus;
@@ -20,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,7 +31,11 @@ import org.springframework.web.bind.annotation.RestController;
  * <ul>
  *   <li>POST /api/orders -> ORDSP001 submit: 201 with the order id.</li>
  *   <li>POST /api/orders/check -> ORDSP004 what-if: 200 when every pre-trade check passes.</li>
+ *   <li>GET /api/orders/blotter?account=|enteredBy=[&amp;status=OP][&amp;after=][&amp;size=20] -> ORDSP006: one
+ *       page newest first with more / nextKey (keyset); 422 on a bad filter (1001).</li>
  *   <li>GET /api/orders/{orderId} -> ORDSP005 status: 200, or 404 (1404).</li>
+ *   <li>POST /api/orders/{orderId}/amend -> ORDSP002: 200 with status NW (re-checked); 404 (1404); 409 not
+ *       amendable / changed meanwhile (1409); 422 nothing to amend or a submit rule fails.</li>
  *   <li>POST /api/orders/{orderId}/cancel -> ORDSP003: 200 with status CX; 404 (1404); 409 (1409).</li>
  * </ul>
  * Other business rejects are 422 with the rule id; technical failures 503. X-WC-Request-Id is the
@@ -89,6 +96,38 @@ public class OrderController {
         body.put("timeInForce", s.timeInForce());
         body.put("createdTs", s.createdTs());
         return ResponseEntity.ok(body);
+    }
+
+    @GetMapping("/blotter")
+    public ResponseEntity<Map<String, Object>> blotter(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestParam(required = false) String account, @RequestParam(required = false) String enteredBy,
+            @RequestParam(defaultValue = "") String status, @RequestParam(required = false) String after,
+            @RequestParam(defaultValue = "20") int size) {
+        if ((account == null) == (enteredBy == null)) {
+            return ResponseEntity.badRequest().body(Map.of("message", "give exactly one of account or enteredBy"));
+        }
+        BlotterPage p = account != null
+                ? sp.blotter(Correlation.orNew(requestId), "A", account, status, after, size)
+                : sp.blotter(Correlation.orNew(requestId), "U", enteredBy, status, after, size);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("orders", p.rows());
+        body.put("more", p.more());
+        body.put("nextKey", p.more() ? p.nextKey() : null);
+        body.put("message", p.result().message());
+        return ResponseEntity.ok(body);
+    }
+
+    @PostMapping("/{orderId}/amend")
+    @Transactional
+    public ResponseEntity<Map<String, Object>> amend(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String orderId, @Valid @RequestBody AmendRequest a) {
+        String rid = Correlation.orNew(requestId);
+        AmendOrderResult r = sp.amendOrder(rid, orderId, a.quantity(), a.limitPrice(), a.tif(), a.enteredBy(),
+                a.reason());
+        return ResponseEntity.ok(Map.of("orderId", r.orderId(), "status", r.status(),
+                "resultCode", r.result().code(), "message", r.result().message(), "requestId", rid));
     }
 
     @PostMapping("/{orderId}/cancel")

@@ -11,8 +11,8 @@ import java.util.function.Supplier;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the ORD stored procedures (ORDSP001 submit, ORDSP003 cancel, ORDSP004 what-if,
- * ORDSP005 status). Same code on DB2 and on the local PostgreSQL 16 substitute
+ * Wrapper for the ORD stored procedures (ORDSP001 submit, ORDSP002 amend, ORDSP003 cancel, ORDSP004 what-if,
+ * ORDSP005 status, ORDSP006 blotter page). Same code on DB2 and on the local PostgreSQL 16 substitute
  * (CALL wcl_ord.ordsp001 -> wc-spbridge -> GnuCOBOL ORDSP001); only the JDBC URL/schema differ.
  *
  * <ul>
@@ -36,6 +36,38 @@ public class OrderSpClient {
         return withRetry(() -> callOnce(r), SubmitOrderResult::result);
     }
 
+    /**
+     * ORDSP002 amend quantity / limit / TIF of an unexecuted order (NW/SA/RT); null or zero keeps the current value.
+     * The amended order is re-validated with the submit rules and goes back to NW. 1001 nothing to amend, 1xxx rule
+     * reject, 1404 not found, 1409 not amendable or changed meanwhile.
+     */
+    public AmendOrderResult amendOrder(String requestId, String orderId, BigDecimal qty, BigDecimal limitPx, String tif,
+            String enteredBy, String reason) {
+        return withRetry(() -> amendOnce(requestId, orderId, qty, limitPx, tif, enteredBy, reason),
+                AmendOrderResult::result);
+    }
+
+    public AmendOrderResult amendOnce(String requestId, String orderId, BigDecimal qty, BigDecimal limitPx,
+            String tif, String enteredBy, String reason) {
+        String sql = "CALL " + schema + ".ordsp002(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, orderId);
+            cs.setBigDecimal(3, qty == null ? BigDecimal.ZERO : qty);
+            cs.setBigDecimal(4, limitPx == null ? BigDecimal.ZERO : limitPx);
+            cs.setString(5, tif == null ? "" : tif);
+            cs.setString(6, enteredBy);
+            cs.setString(7, reason == null ? "" : reason);
+            for (int i = 8; i <= 10; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new AmendOrderResult(orderId, trim(cs.getString(8)),
+                    new SpResultCode(trim(cs.getString(9)), trim(cs.getString(10))));
+        });
+    }
+
     /** ORDSP003 cancel an unexecuted order (NW/SA/RT). 1404 not found, 1409 not cancellable. */
     public CancelOrderResult cancelOrder(String requestId, String orderId, String enteredBy, String reason) {
         return withRetry(() -> cancelOnce(requestId, orderId, enteredBy, reason), CancelOrderResult::result);
@@ -49,6 +81,38 @@ public class OrderSpClient {
     /** ORDSP005 order status. 1404 when the order does not exist. */
     public OrderStatus orderStatus(String requestId, String orderId) {
         return withRetry(() -> statusOnce(requestId, orderId), OrderStatus::result);
+    }
+
+    /**
+     * ORDSP006 blotter page. {@code scope} A (account) or U (entered by); {@code status} blank, OP (open) or one
+     * status; {@code afterKey} null for the first page; {@code pageSize} 0 = 20, max 20. 1001 on a bad filter.
+     */
+    public BlotterPage blotter(String requestId, String scope, String value, String status, String afterKey,
+            int pageSize) {
+        return withRetry(() -> blotterOnce(requestId, scope, value, status, afterKey, pageSize), BlotterPage::result);
+    }
+
+    public BlotterPage blotterOnce(String requestId, String scope, String value, String status, String afterKey,
+            int pageSize) {
+        String sql = "CALL " + schema + ".ordsp006(?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, scope == null ? "" : scope);
+            cs.setString(3, value == null ? "" : value);
+            cs.setString(4, status == null ? "" : status);
+            cs.setString(5, afterKey == null ? "" : afterKey);
+            cs.setBigDecimal(6, BigDecimal.valueOf(pageSize));
+            for (int i = 7; i <= 12; i++) {
+                int t = i == 7 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            BigDecimal n = cs.getBigDecimal(7);
+            int count = n == null ? 0 : n.intValue();
+            return new BlotterPage(BlotterPage.parse(cs.getString(10), count), "Y".equals(trim(cs.getString(8))),
+                    trim(cs.getString(9)), new SpResultCode(trim(cs.getString(11)), trim(cs.getString(12))));
+        });
     }
 
     /** JV-SP-02: retry 8xxx up to MAX_ATTEMPTS with the same request id, then map to exceptions. */

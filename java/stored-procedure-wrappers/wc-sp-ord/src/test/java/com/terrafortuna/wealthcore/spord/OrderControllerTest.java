@@ -11,6 +11,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.AmendOrderResult;
+import com.terrafortuna.wealthcore.spclient.BlotterPage;
 import com.terrafortuna.wealthcore.spclient.CancelOrderResult;
 import com.terrafortuna.wealthcore.spclient.OrderSpClient;
 import com.terrafortuna.wealthcore.spclient.OrderStatus;
@@ -99,5 +101,53 @@ class OrderControllerTest {
         mvc.perform(post("/api/orders/check").contentType(MediaType.APPLICATION_JSON).content(GT001))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.resultCode").value("0000"));
+    }
+
+    @Test
+    void amendIs200WithNwAndNothingToAmendIs422() throws Exception {
+        when(sp.amendOrder(anyString(), org.mockito.ArgumentMatchers.eq("O260316000000417"), any(), any(), any(),
+                anyString(), any())).thenReturn(new AmendOrderResult("O260316000000417", "NW",
+                        new SpResultCode("0000", "ORDER O260316000000417 AMENDED (WAS SA) - BACK TO NW FOR PRE-TRADE CHECKS")));
+        when(sp.amendOrder(anyString(), org.mockito.ArgumentMatchers.eq("O260316000000418"), any(), any(), any(),
+                anyString(), any())).thenThrow(new WcException.BusinessRule(new SpResultCode("1001",
+                        "ORDSP002 ORDER O260316000000418 NOTHING TO AMEND (SAME QTY, LIMIT AND TIF)")));
+        String body = "{\"quantity\":150,\"enteredBy\":\"ADV10001\",\"reason\":\"CLIENT REQUEST\"}";
+        mvc.perform(post("/api/orders/O260316000000417/amend").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("NW"));
+        mvc.perform(post("/api/orders/O260316000000418/amend").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.resultCode").value("1001"));
+    }
+
+    @Test
+    void amendWithBadTifIs400() throws Exception {
+        mvc.perform(post("/api/orders/O260316000000417/amend").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"tif\":\"XYZ\",\"enteredBy\":\"ADV10001\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void blotterPageCarriesNextKey() throws Exception {
+        var row = new BlotterPage.Row("O260316000000419", "AC00004417", "B", "TFAC", new BigDecimal("100"), "LM",
+                new BigDecimal("42.25"), "DAY", "NW", "ADV10001", "202603160931");
+        when(sp.blotter(anyString(), org.mockito.ArgumentMatchers.eq("A"), org.mockito.ArgumentMatchers.eq("AC00004417"),
+                org.mockito.ArgumentMatchers.eq("OP"), any(), org.mockito.ArgumentMatchers.eq(1)))
+                .thenReturn(new BlotterPage(java.util.List.of(row), true, "O260316000000419",
+                        new SpResultCode("0000", "1 ORDERS FOR A AC00004417 - MORE AFTER O260316000000419")));
+        mvc.perform(get("/api/orders/blotter").param("account", "AC00004417").param("status", "OP")
+                .param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orders[0].orderId").value("O260316000000419"))
+                .andExpect(jsonPath("$.orders[0].limitPrice").value(42.25))
+                .andExpect(jsonPath("$.more").value(true))
+                .andExpect(jsonPath("$.nextKey").value("O260316000000419"));
+    }
+
+    @Test
+    void blotterNeedsExactlyOneScope() throws Exception {
+        mvc.perform(get("/api/orders/blotter")).andExpect(status().isBadRequest());
+        mvc.perform(get("/api/orders/blotter").param("account", "A").param("enteredBy", "U"))
+                .andExpect(status().isBadRequest());
     }
 }

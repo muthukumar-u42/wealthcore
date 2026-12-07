@@ -20,6 +20,20 @@ ORDSP001:
     - {name: p_order_id,    type: "char(16)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+ORDSP002:
+  schema: wcl_ord
+  module: ORDSP002
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_order_id,    type: "char(16)",   mode: in}
+    - {name: p_qty,         type: "num(13,4)",  mode: in}
+    - {name: p_limit_px,    type: "num(9,6)",   mode: in}
+    - {name: p_tif,         type: "char(3)",    mode: in}
+    - {name: p_entered_by,  type: "char(8)",    mode: in}
+    - {name: p_reason,      type: "char(40)",   mode: in}
+    - {name: p_status,      type: "char(2)",    mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
 ORDSP003:
   schema: wcl_ord
   module: ORDSP003
@@ -65,6 +79,22 @@ ORDSP005:
     - {name: p_created_ts,  type: "char(26)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+ORDSP006:
+  schema: wcl_ord
+  module: ORDSP006
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_scope,         type: "char(1)",    mode: in}
+    - {name: p_scope_value,   type: "char(10)",   mode: in}
+    - {name: p_status_filter, type: "char(2)",    mode: in}
+    - {name: p_after_key,     type: "char(16)",   mode: in}
+    - {name: p_page_size,     type: "num(3,0)",   mode: in}
+    - {name: p_count,         type: "num(3,0)",   mode: out}
+    - {name: p_more,          type: "char(1)",    mode: out}
+    - {name: p_next_key,      type: "char(16)",   mode: out}
+    - {name: p_rows,          type: "char(2000)", mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}
 CSHSP001:
   schema: wcl_csh
   module: CSHSP001
