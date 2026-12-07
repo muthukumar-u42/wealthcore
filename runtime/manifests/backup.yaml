@@ -32,6 +32,9 @@ backups:
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: CUS, abc: RSV, cluster: WCL.CUS.RESERVE.KSDS,  dd: CUSRSRV,  hash: RS-DEPOSIT-REQ}
   - {app: CUS, abc: MOV, cluster: WCL.CUS.LOCMOVE.KSDS,  dd: LOCMOVE,  hash: MV-QTY}
+  - {app: CPA, abc: EVT, cluster: WCL.CPA.EVENT.KSDS,    dd: CPAEVNT,  hash: EV-RATE}
+  - {app: CPA, abc: HSN, cluster: WCL.CPA.HOLDSNAP.KSDS, dd: CPAHSNP,  hash: HS-SETTLED-QTY}
+  - {app: CPA, abc: ENT, cluster: WCL.CPA.ENTL.KSDS,     dd: CPAENTL,  hash: EN-GROSS-CASH}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
@@ -71,3 +74,5 @@ reports:
   - {app: ADV, abc: RDC, gdg: WCL.ADV.JADVRDEC.DECRPT, dd: DECRPT, after: ADVRDEC}
   - {app: CUS, abc: RTN, gdg: WCL.CUS.JCUSRTRN.TRNRPT, dd: TRNRPT, after: CUSRTRN}
   - {app: CUS, abc: RDC, gdg: WCL.CUS.JCUSRDEC.DECRPT, dd: DECRPT, after: CUSRDEC}
+  - {app: CPA, abc: RTN, gdg: WCL.CPA.JCPARTRN.TRNRPT, dd: TRNRPT, after: CPARTRN}
+  - {app: CPA, abc: RDC, gdg: WCL.CPA.JCPARDEC.DECRPT, dd: DECRPT, after: CPARDEC}

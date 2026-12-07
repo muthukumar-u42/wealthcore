@@ -61,7 +61,7 @@ def member(stream: str) -> str:
 
 
 def stream_of(job: str, sid: str) -> str:
-    if sid in ("GLXSTL1",):
+    if sid in ("GLXSTL1", "GLXCPA1", "CPAPAYD"):
         return "PREOPEN"
     for name, _, jobs in STREAMS:
         if job in jobs.split() and name not in ("INTRADAY-STL",):

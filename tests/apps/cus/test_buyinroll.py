@@ -29,6 +29,14 @@ from test_advpayc import ksds  # noqa: E402
 TID = "WC20260316ORD0000398"
 
 
+def busdt(work, data=None):
+    """Read (or put back) the business-date record, so a job can be rerun on the date it ran."""
+    p = Path(Catalog(work).path("WCL.REF.BUSDT"))
+    if data is None:
+        return p.read_bytes()
+    p.write_bytes(data)
+
+
 def settled(work):
     cat = Catalog(work)
     cb = Copybook.load(ROOT / "mainframe/copybooks/WCTRDREC.cpy")
@@ -53,6 +61,7 @@ def main() -> int:
         r = run("days", "20260316", "20260319")
         check("DAILY 2026-03-16 .. 03-19", 0, r.returncode)
         check("03-19: customer BLPK SD 1,100", "1100", sd(work).get(("AC00003388", "BLPK")))
+        bd20 = busdt(work)
         r = run("days", "20260320", "20260320")
         check("DAILY 2026-03-20", 0, r.returncode)
         for j in ("JSTLSETL", "JCUSLOCP", "JPOSSDRL"):
@@ -81,9 +90,16 @@ def main() -> int:
         sr = [x for x in recs if cb.get(x, "SR-TRADE-ID").strip() == TID]
         check("SDROLL journals 398 with delta 0", "ERR00001 0",
               f"{cb.get(sr[0], 'SR-ACCOUNT-NO').strip()} {N(cb.get(sr[0], 'SR-QTY-DELTA'))}" if sr else "")
+        later = busdt(work)
+        busdt(work, bd20)
         r1 = run("job", "JCUSLOCP", "--bdate", "20260320")
         r2 = run("job", "JPOSSDRL", "--bdate", "20260320")
-        check("rerun jobs RC 0", True, "MAXCC=0000" in r1.stdout and "MAXCC=0000" in r2.stdout)
+        busdt(work, later)
+        check("rerun on 03-20 ends OK RC 0", True, "JCUSLOCP ENDED - OK MAXCC=0000" in r1.stdout
+              and "JPOSSDRL ENDED - OK MAXCC=0000" in r2.stdout)
+        sp = "".join(p.read_text(errors="replace") for p in (work / "spool").rglob("*.txt")
+                     if "R260320JCUSLOCP2" in str(p) or "R260320JPOSSDRL2" in str(p))
+        check("rerun posts / rolls nothing again", True, "POSTED 0000000" in sp and "ROLLED 0000000" in sp)
         cb, recs, _ = ksds(work, "WCL.CUS.LOCMOVE.KSDS", "CUSCMOVE")
         check("rerun: still 2 legs for 398", 2,
               sum(1 for x in recs if cb.get(x, "MV-SOURCE-REF").strip() == TID))

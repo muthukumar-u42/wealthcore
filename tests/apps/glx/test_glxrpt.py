@@ -8,7 +8,8 @@ Runs the DAILY streams 2026-03-16 .. 2026-03-18 on the golden inbound feeds and 
     Dr = Cr 313,908.37 balanced.
   03-17: STL + CSH settlement journal (22 lines, 532,536.18 balanced), 1220-00 FAILS TO DELIVER
     Dr 94,720.00; decision report shows the two posted batches and the empty FEE run.
-  03-18 decision: the trade-cancel error journal J260318TRD00042 batch accepted; suspense clear.
+  03-18 decision: the trade-cancel error journal J260318TRD00042 batch accepted (6 batches incl.
+  the empty CPA accrual + pay-date runs); suspense clear.
   backups: JGLXZRTN / JGLXZRDC ran every day, DLY copy = report, BKCTL verified for 03-18.
 Usage: python3 tests/apps/glx/test_glxrpt.py   (exit 0 = all pass)
 """
@@ -72,7 +73,7 @@ def main() -> int:
         check("18 cancel batch", True, has(d, "R260318JTRDCXLP1 GLPOSTIN J260318TRD00042 1 ACCEPTED - POSTED"))
         check("18 suspense clear", True, has(d, "NONE - NOTHING POSTED TO SUSPENSE TODAY")
               and has(d, "NONE - SUSPENSE IS CLEAR"))
-        check("18 summary", True, has(d, "BATCHES ACCEPTED AND POSTED 4"))
+        check("18 summary", True, has(d, "BATCHES ACCEPTED AND POSTED 6"))  # incl. 2 empty CPA runs
 
         for gdg, arch in ((TRN, "WCL.GLX.JGLXZRTN.TRNRPT"), (DEC, "WCL.GLX.JGLXZRDC.DECRPT")):
             src, lines = report(work, gdg)
