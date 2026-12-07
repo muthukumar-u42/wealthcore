@@ -67,3 +67,5 @@ reports:
   - {app: FEE, abc: RDC, gdg: WCL.FEE.JFEERDEC.DECRPT, dd: DECRPT, after: FEERDEC}
   - {app: ADV, abc: RTN, gdg: WCL.ADV.JADVRTRN.TRNRPT, dd: TRNRPT, after: ADVRTRN}
   - {app: ADV, abc: RDC, gdg: WCL.ADV.JADVRDEC.DECRPT, dd: DECRPT, after: ADVRDEC}
+  - {app: CUS, abc: RTN, gdg: WCL.CUS.JCUSRTRN.TRNRPT, dd: TRNRPT, after: CUSRTRN}
+  - {app: CUS, abc: RDC, gdg: WCL.CUS.JCUSRDEC.DECRPT, dd: DECRPT, after: CUSRDEC}

@@ -134,6 +134,8 @@ gdg:
   - {base: WCL.FEE.JFEERDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRDEC.DECRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.CUS.JCUSRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.CUS.JCUSRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSWHIF.WHIFRPT,   limit: 10, lrecl: 133}
   # GL posting requests from every subledger (GLX-BR-010)
   - {base: WCL.GLX.IN.TRD,             limit: 10, lrecl: 250}
@@ -390,4 +392,12 @@ gdg:
   - {base: WCL.ADV.JADVZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.ADV.JADVZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.ADV.JADVZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.CUS.JCUSZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.CUS.JCUSZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.CUS.JCUSZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.CUS.JCUSZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.CUS.JCUSZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.CUS.JCUSZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.CUS.JCUSZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.CUS.JCUSZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS
