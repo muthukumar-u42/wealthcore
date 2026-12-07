@@ -10,9 +10,10 @@
       *   2 MARGIN DECISIONS (RSK-BR-004/021): EVERY MARGIN ACCOUNT    *
       *     NOT IN GOOD STANDING - HOUSE CALL (DEPOSIT OR SECURITIES   *
       *     TO SELL), LIQUIDATION ALLOWED, UNSECURED DEBIT, NOT VALUED;*
+      *   2B UNMET MARGIN CALLS WITH AGE AND LIQUIDATION STATUS;       *
       *   3 EVERY RSK REJECT / EXCEPTION OF THE DAY (8500);            *
       *   4 SUMMARY.                                                   *
-      * IN   : RSKAMGN, RSKPREQ (KSDS), DECIN (SORTED REJECTS)         *
+      * IN   : RSKAMGN, RSKPREQ, RSKCALL (KSDS), DECIN (SORTED REJECTS)*
       * OUT  : RPTOUT -> WCL.RSK.JRSKRDEC.DECRPT(+1) (133, ASA)        *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -28,6 +29,9 @@
                RECORD KEY IS PQF-KEY FILE STATUS IS WS-FS-PQ.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT CALL-FILE    ASSIGN TO RSKCALL
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS MCF-KEY FILE STATUS IS WS-FS-MC.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -46,6 +50,10 @@
            05  FILLER                   PIC X(169).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
+       FD  CALL-FILE.
+       01  MCF-REC.
+           05  MCF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -58,7 +66,15 @@
        COPY WCRPTRJW.
        COPY RSKCAMGN.
        COPY RSKCPREQ.
+       COPY RSKCCALL.
        01  WS-FS-MG                     PIC X(2).
+       01  WS-FS-MC                     PIC X(2).
+       01  WS-E-OA                      PIC --,---,--9.99.
+       01  WS-E-OP                      PIC --,---,--9.99.
+       01  WS-E-SA                      PIC --,---,--9.99.
+       01  WS-CALL-CNT                  PIC 9(7) VALUE 0.
+       01  WS-CALL-AMT                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-LIQ-CNT                   PIC 9(7) VALUE 0.
        01  WS-FS-PQ                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-WHY                       PIC X(42).
@@ -89,12 +105,13 @@
        0000-MAIN.
            MOVE 'RSKR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
-           OPEN INPUT MG-FILE PQ-FILE
+           OPEN INPUT MG-FILE PQ-FILE CALL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-MG NOT = '00' OR WS-FS-PQ NOT = '00'
+              OR WS-FS-MC NOT = '00'
                MOVE 'U0101' TO RX-ABEND-CODE
-               MOVE 'OPEN FAILED ON RSKAMGN / RSKPREQ'
+               MOVE 'OPEN FAILED ON RSKAMGN / RSKPREQ / RSKCALL'
                  TO RX-ABEND-REASON
                PERFORM 9900-ABEND
            END-IF
@@ -103,10 +120,12 @@
            PERFORM 8000-RPT-OPEN
            PERFORM 1000-HOUSE
            PERFORM 2000-MARGIN
+           PERFORM 2500-CALLS
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
-           CLOSE MG-FILE PQ-FILE REJECT-FILE AUDHIST-FILE
+           CLOSE MG-FILE PQ-FILE CALL-FILE REJECT-FILE
+                 AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
       *> RULE RSK-BR-001/002/003/040 REQUIREMENTS ABOVE THE BASE RATE
@@ -234,6 +253,47 @@
                  TO RP-TEXT
                PERFORM 8020-RPT-DETAIL
            END-IF.
+      *> RULE RSK-BR-021 / 023 UNMET CALLS, AGE, LIQUIDATION
+       2500-CALLS.
+           MOVE 'UNMET MARGIN CALLS AND AGING (RSK-BR-021/023)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    ISSUED   SQ ST    OPEN AMOUNT  SELL TO '
+                  'MEET DUE      AGE L DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ CALL-FILE INTO RSK-CALL-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND MC-UNMET
+                  AND MC-ISSUE-DATE NOT > RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT WS-CALL-CNT
+                   ADD MC-OPEN-AMT TO WS-CALL-AMT
+                   IF MC-LIQ
+                       ADD 1 TO WS-LIQ-CNT
+                       MOVE 'PAST DUE - LIQUIDATE (RSK-BR-023)'
+                         TO WS-WHY
+                   ELSE
+                       MOVE 'OPEN - DEPOSIT OR SELL BY DUE DATE'
+                         TO WS-WHY
+                   END-IF
+                   MOVE MC-OPEN-AMT TO WS-E-OP
+                   MOVE MC-SELL-AMT TO WS-E-SA
+                   STRING MC-ACCOUNT-NO ' ' MC-ISSUE-DATE ' ' MC-SEQ
+                          ' ' MC-STATUS ' ' WS-E-OP ' ' WS-E-SA ' '
+                          MC-DUE-DATE ' ' MC-AGE-DAYS ' '
+                          MC-LIQ-ALLOWED ' ' WS-WHY
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-CALL-CNT = 0
+               MOVE '   NONE - NO UNMET MARGIN CALL' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
        3000-SUMMARY.
            MOVE 'SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -280,6 +340,16 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-T-DEFIC TO RP-E-AMT
            STRING 'TOTAL DEFICIENCY    ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-CALL-CNT TO RP-E-CNT
+           MOVE WS-CALL-AMT TO RP-E-AMT
+           STRING 'UNMET MARGIN CALLS           ' RP-E-CNT
+                  ' OPEN AMOUNT ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-LIQ-CNT TO RP-E-CNT
+           STRING '  PAST DUE - LIQUIDATE       ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT

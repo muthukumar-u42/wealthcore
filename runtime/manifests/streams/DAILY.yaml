@@ -16,6 +16,8 @@ jobs:
   # ---- first business day: last month's sweep interest credit + margin interest charge (CSH-BR-012/021)
   - {id: CSHMINT,  job: JCSHMINT, time: "06:55:00", when: first_bd, requires: [CSHSETL]}
   - {id: GLXCSH,   job: JGLXPOST, time: "07:00:00", when: first_bd, requires: [CSHMINT, GLXSTL1], symbols: {APP: CSH}}
+  # ---- RSK pre-open: margin call aging, past-due calls -> liquidation required (RSK-BR-021/023)
+  - {id: RSKCAGE,  job: JRSKCAGE, time: "08:00:00"}
   # ---- CLI client / account maintenance file (branch operations, onboarding batch)
   - {id: CLIMAIN,  job: JCLIMAIN, time: "08:30:00", when: {file: climaint.yaml}}
   # ---- intraday batch capture
@@ -85,6 +87,7 @@ jobs:
   - {id: PRTDRFT,  job: JPRTDRFT, time: "21:34:00", requires: [PRTPERF]}
   # ---- RSK-EOD 21:40 ET: margin requirement, equity and excess after the valuation
   - {id: RSKMRGN,  job: JRSKMRGN, time: "21:40:00", requires: [PRTVALU]}
+  - {id: RSKCALL,  job: JRSKCALL, time: "22:00:00", requires: [RSKMRGN]}
   # ---- DAILY REPORTS 22:00-22:59 ET (PROGRESS item 0): per-app transaction + decision reports
   - {id: REFRTRN,  job: JREFRTRN, time: "22:00:00", requires: [RECLIFE]}
   - {id: REFRDEC,  job: JREFRDEC, time: "22:02:00", requires: [RECLIFE]}
@@ -114,8 +117,8 @@ jobs:
   - {id: CPARDEC,  job: JCPARDEC, time: "22:52:00", requires: [RECLIFE]}
   - {id: PRTRTRN,  job: JPRTRTRN, time: "22:54:00", requires: [RECLIFE, PRTDRFT]}
   - {id: PRTRDEC,  job: JPRTRDEC, time: "22:56:00", requires: [RECLIFE, PRTDRFT]}
-  - {id: RSKRTRN,  job: JRSKRTRN, time: "22:57:00", requires: [RECLIFE, RSKMRGN]}
-  - {id: RSKRDEC,  job: JRSKRDEC, time: "22:58:00", requires: [RECLIFE, RSKMRGN]}
+  - {id: RSKRTRN,  job: JRSKRTRN, time: "22:57:00", requires: [RECLIFE, RSKCALL]}
+  - {id: RSKRDEC,  job: JRSKRDEC, time: "22:58:00", requires: [RECLIFE, RSKCALL]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
   # ---- BACKUP-DAILY (07 section 5): after all EOD streams, before the date roll
   - {id: BKREFSEC, job: JREFZSEC, time: "23:30:00", requires: [RECLIFE]}
@@ -155,47 +158,48 @@ jobs:
   - {id: BKRSKSRQ, job: JRSKZSRQ, time: "23:41:00", requires: [RECLIFE]}
   - {id: BKRSKPRQ, job: JRSKZPRQ, time: "23:41:00", requires: [RECLIFE]}
   - {id: BKRSKMGN, job: JRSKZMGN, time: "23:42:00", requires: [RECLIFE]}
+  - {id: BKRSKCAL, job: JRSKZCAL, time: "23:42:00", requires: [RECLIFE]}
   - {id: BKGLXBAL, job: JGLXZBAL, time: "23:42:00", requires: [RECLIFE]}
-  - {id: BKGLXPST, job: JGLXZPST, time: "23:42:00", requires: [RECLIFE]}
+  - {id: BKGLXPST, job: JGLXZPST, time: "23:43:00", requires: [RECLIFE]}
   - {id: BKGLXCOA, job: JGLXZCOA, time: "23:43:00", requires: [RECLIFE]}
   - {id: BKFEESCH, job: JFEEZSCH, time: "23:43:00", requires: [RECLIFE]}
-  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:43:00", requires: [RECLIFE]}
+  - {id: BKFEEWVR, job: JFEEZWVR, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKFEEINV, job: JFEEZINV, time: "23:44:00", requires: [RECLIFE]}
   - {id: BKADVPRD, job: JADVZPRD, time: "23:44:00", requires: [RECLIFE]}
-  - {id: BKADVADM, job: JADVZADM, time: "23:44:00", requires: [RECLIFE]}
+  - {id: BKADVADM, job: JADVZADM, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKADVPAY, job: JADVZPAY, time: "23:45:00", requires: [RECLIFE]}
   - {id: BKADVNOT, job: JADVZNOT, time: "23:45:00", requires: [RECLIFE]}
-  - {id: BKADVSUN, job: JADVZSUN, time: "23:45:00", requires: [RECLIFE]}
+  - {id: BKADVSUN, job: JADVZSUN, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKRECDEF, job: JRECZDEF, time: "23:46:00", requires: [RECLIFE]}
-  - {id: BKCLIRTN, job: JCLIZRTN, time: "23:46:00", requires: [RECLIFE, CLIRTRN]}
+  - {id: BKCLIRTN, job: JCLIZRTN, time: "23:47:00", requires: [RECLIFE, CLIRTRN]}
   - {id: BKCLIRDC, job: JCLIZRDC, time: "23:47:00", requires: [RECLIFE, CLIRDEC]}
   - {id: BKREFRTN, job: JREFZRTN, time: "23:47:00", requires: [RECLIFE, REFRTRN]}
-  - {id: BKREFRDC, job: JREFZRDC, time: "23:47:00", requires: [RECLIFE, REFRDEC]}
+  - {id: BKREFRDC, job: JREFZRDC, time: "23:48:00", requires: [RECLIFE, REFRDEC]}
   - {id: BKCSHRTN, job: JCSHZRTN, time: "23:48:00", requires: [RECLIFE, CSHRTRN]}
   - {id: BKCSHRDC, job: JCSHZRDC, time: "23:48:00", requires: [RECLIFE, CSHRDEC]}
-  - {id: BKORDRTN, job: JORDZRTN, time: "23:48:00", requires: [RECLIFE, ORDRTRN]}
+  - {id: BKORDRTN, job: JORDZRTN, time: "23:49:00", requires: [RECLIFE, ORDRTRN]}
   - {id: BKORDRDC, job: JORDZRDC, time: "23:49:00", requires: [RECLIFE, ORDRDEC]}
   - {id: BKTRDRTN, job: JTRDZRTN, time: "23:49:00", requires: [RECLIFE, TRDRTRN]}
-  - {id: BKTRDRDC, job: JTRDZRDC, time: "23:49:00", requires: [RECLIFE, TRDRDEC]}
+  - {id: BKTRDRDC, job: JTRDZRDC, time: "23:50:00", requires: [RECLIFE, TRDRDEC]}
   - {id: BKSTLRTN, job: JSTLZRTN, time: "23:50:00", requires: [RECLIFE, STLRTRN]}
   - {id: BKSTLRDC, job: JSTLZRDC, time: "23:50:00", requires: [RECLIFE, STLRDEC]}
-  - {id: BKPOSRTN, job: JPOSZRTN, time: "23:50:00", requires: [RECLIFE, POSRTRN]}
+  - {id: BKPOSRTN, job: JPOSZRTN, time: "23:51:00", requires: [RECLIFE, POSRTRN]}
   - {id: BKPOSRDC, job: JPOSZRDC, time: "23:51:00", requires: [RECLIFE, POSRDEC]}
   - {id: BKGLXRTN, job: JGLXZRTN, time: "23:51:00", requires: [RECLIFE, GLXRTRN]}
-  - {id: BKGLXRDC, job: JGLXZRDC, time: "23:51:00", requires: [RECLIFE, GLXRDEC]}
+  - {id: BKGLXRDC, job: JGLXZRDC, time: "23:52:00", requires: [RECLIFE, GLXRDEC]}
   - {id: BKRECRTN, job: JRECZRTN, time: "23:52:00", requires: [RECLIFE, RECRTRN]}
   - {id: BKRECRDC, job: JRECZRDC, time: "23:52:00", requires: [RECLIFE, RECRDEC]}
-  - {id: BKFEERTN, job: JFEEZRTN, time: "23:52:00", requires: [RECLIFE, FEERTRN]}
+  - {id: BKFEERTN, job: JFEEZRTN, time: "23:53:00", requires: [RECLIFE, FEERTRN]}
   - {id: BKFEERDC, job: JFEEZRDC, time: "23:53:00", requires: [RECLIFE, FEERDEC]}
   - {id: BKADVRTN, job: JADVZRTN, time: "23:53:00", requires: [RECLIFE, ADVRTRN]}
-  - {id: BKADVRDC, job: JADVZRDC, time: "23:53:00", requires: [RECLIFE, ADVRDEC]}
+  - {id: BKADVRDC, job: JADVZRDC, time: "23:54:00", requires: [RECLIFE, ADVRDEC]}
   - {id: BKCUSRTN, job: JCUSZRTN, time: "23:54:00", requires: [RECLIFE, CUSRTRN]}
   - {id: BKCUSRDC, job: JCUSZRDC, time: "23:54:00", requires: [RECLIFE, CUSRDEC]}
-  - {id: BKCPARTN, job: JCPAZRTN, time: "23:54:00", requires: [RECLIFE, CPARTRN]}
+  - {id: BKCPARTN, job: JCPAZRTN, time: "23:55:00", requires: [RECLIFE, CPARTRN]}
   - {id: BKCPARDC, job: JCPAZRDC, time: "23:55:00", requires: [RECLIFE, CPARDEC]}
   - {id: BKPRTRTN, job: JPRTZRTN, time: "23:55:00", requires: [RECLIFE, PRTRTRN]}
-  - {id: BKPRTRDC, job: JPRTZRDC, time: "23:55:00", requires: [RECLIFE, PRTRDEC]}
+  - {id: BKPRTRDC, job: JPRTZRDC, time: "23:56:00", requires: [RECLIFE, PRTRDEC]}
   - {id: BKRSKRTN, job: JRSKZRTN, time: "23:56:00", requires: [RECLIFE, RSKRTRN]}
   - {id: BKRSKRDC, job: JRSKZRDC, time: "23:56:00", requires: [RECLIFE, RSKRDEC]}
   # END GENERATED BACKUP-DAILY

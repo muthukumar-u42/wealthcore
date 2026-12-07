@@ -13,6 +13,7 @@
       * SRQ WCL.RSK.SECREQ.KSDS     SQ-HOUSE-PCT                       *
       * PRQ WCL.RSK.POSREQ.KSDS     PQ-HOUSE-REQ                       *
       * MGN WCL.RSK.ACCTMGN.KSDS    MG-EXCESS                          *
+      * CAL WCL.RSK.CALLS.KSDS      MC-OPEN-AMT                        *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -34,6 +35,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SMGN-KEY FILE STATUS IS WS-FS-S.
            SELECT BMGN-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SCAL-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SCAL-KEY FILE STATUS IS WS-FS-S.
+           SELECT BCAL-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -62,6 +68,12 @@
            05  FILLER                   PIC X(282).
        FD  BMGN-FILE RECORDING MODE F.
        01  BMGN-REC                      PIC X(300).
+       FD  SCAL-FILE.
+       01  SCAL-REC.
+           05  SCAL-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
+       FD  BCAL-FILE RECORDING MODE F.
+       01  BCAL-REC                      PIC X(200).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -89,6 +101,7 @@
        COPY RSKCSREQ.
        COPY RSKCPREQ.
        COPY RSKCAMGN.
+       COPY RSKCCALL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -105,6 +118,8 @@
                    PERFORM 1PRQ-COUNT
                WHEN 'MGN'
                    PERFORM 1MGN-COUNT
+               WHEN 'CAL'
+                   PERFORM 1CAL-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -211,6 +226,38 @@
                END-IF
            END-PERFORM
            CLOSE SMGN-FILE BMGN-FILE.
+      *----------------------------------------------------------------*
+       1CAL-COUNT.
+           MOVE 'WCL.RSK.CALLS.KSDS' TO WS-CLUSTER
+           MOVE 'MC-OPEN-AMT' TO WS-HASH-NAME
+           OPEN INPUT SCAL-FILE BCAL-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SCAL-FILE NEXT RECORD INTO RSK-CALL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD MC-OPEN-AMT TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BCAL-FILE INTO RSK-CALL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD MC-OPEN-AMT TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SCAL-FILE BCAL-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

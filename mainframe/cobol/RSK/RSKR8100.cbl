@@ -11,7 +11,8 @@
       *     AND THE BINDING RULE (RSK-BR-001/002/003);                 *
       *   3 TOTALS: MARGIN ACCOUNTS, MV, NET DEBIT, EQUITY,            *
       *     REQUIREMENTS, EXCESS, DEFICIENCIES.                        *
-      * IN   : RSKAMGN, RSKPREQ (KSDS)                                 *
+      *   2B MARGIN CALLS ISSUED AND MET TODAY (RSK-BR-021/022);       *
+      * IN   : RSKAMGN, RSKPREQ, RSKCALL (KSDS)                        *
       * OUT  : RPTOUT -> WCL.RSK.JRSKRTRN.TRNRPT(+1) (133, ASA)        *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -25,6 +26,9 @@
            SELECT PQ-FILE      ASSIGN TO RSKPREQ
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS PQF-KEY FILE STATUS IS WS-FS-PQ.
+           SELECT CALL-FILE    ASSIGN TO RSKCALL
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS MCF-KEY FILE STATUS IS WS-FS-MC.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -41,6 +45,10 @@
        01  PQF-REC.
            05  PQF-KEY                  PIC X(31).
            05  FILLER                   PIC X(169).
+       FD  CALL-FILE.
+       01  MCF-REC.
+           05  MCF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -52,7 +60,15 @@
        COPY WCRPTWS.
        COPY RSKCAMGN.
        COPY RSKCPREQ.
+       COPY RSKCCALL.
        01  WS-FS-MG                     PIC X(2).
+       01  WS-FS-MC                     PIC X(2).
+       01  WS-E-OA                      PIC --,---,--9.99.
+       01  WS-E-OP                      PIC --,---,--9.99.
+       01  WS-E-SA                      PIC --,---,--9.99.
+       01  WS-CALL-CNT                  PIC 9(7) VALUE 0.
+       01  WS-CALL-AMT                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-LIQ-CNT                   PIC 9(7) VALUE 0.
        01  WS-FS-PQ                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-E-MV                      PIC --,---,--9.99.
@@ -86,12 +102,13 @@
        0000-MAIN.
            MOVE 'RSKR8100' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
-           OPEN INPUT MG-FILE PQ-FILE
+           OPEN INPUT MG-FILE PQ-FILE CALL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-MG NOT = '00' OR WS-FS-PQ NOT = '00'
+              OR WS-FS-MC NOT = '00'
                MOVE 'U0101' TO RX-ABEND-CODE
-               MOVE 'OPEN FAILED ON RSKAMGN / RSKPREQ'
+               MOVE 'OPEN FAILED ON RSKAMGN / RSKPREQ / RSKCALL'
                  TO RX-ABEND-REASON
                PERFORM 9900-ABEND
            END-IF
@@ -100,9 +117,11 @@
            PERFORM 8000-RPT-OPEN
            PERFORM 1000-ACCOUNTS
            PERFORM 2000-POSITIONS
+           PERFORM 2500-CALLS
            PERFORM 3000-TOTALS
            PERFORM 8090-RPT-CLOSE
-           CLOSE MG-FILE PQ-FILE REJECT-FILE AUDHIST-FILE
+           CLOSE MG-FILE PQ-FILE CALL-FILE REJECT-FILE
+                 AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
       *> RULE RSK-BR-004 EQUITY, REQUIREMENTS AND EXCESS PER ACCOUNT
@@ -197,6 +216,43 @@
                MOVE '   NONE - NO MARGIN POSITION TODAY' TO RP-TEXT
                PERFORM 8020-RPT-DETAIL
            END-IF.
+      *> RULE RSK-BR-021 / 022 CALLS ISSUED AND MET TODAY
+       2500-CALLS.
+           MOVE 'MARGIN CALLS ISSUED AND MET TODAY (RSK-BR-021/022)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    ISSUED   SQ ST    CALL AMOUNT   OPEN AM'
+                  'OUNT  SELL TO MEET DUE      L MET BY'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ CALL-FILE INTO RSK-CALL-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND (MC-ISSUE-DATE = RX-BUS-DATE
+                       OR (MC-MET AND MC-MET-DATE = RX-BUS-DATE))
+                   ADD 1 TO WS-READ-CNT WS-CALL-CNT
+                   IF MC-ISSUE-DATE = RX-BUS-DATE
+                       ADD MC-ORIG-AMT TO WS-CALL-AMT
+                   END-IF
+                   MOVE MC-ORIG-AMT TO WS-E-OA
+                   MOVE MC-OPEN-AMT TO WS-E-OP
+                   MOVE MC-SELL-AMT TO WS-E-SA
+                   STRING MC-ACCOUNT-NO ' ' MC-ISSUE-DATE ' ' MC-SEQ
+                          ' ' MC-STATUS ' ' WS-E-OA ' ' WS-E-OP ' '
+                          WS-E-SA ' ' MC-DUE-DATE ' ' MC-LIQ-ALLOWED
+                          ' ' MC-MET-BY
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-CALL-CNT = 0
+               MOVE '   NONE - NO CALL ISSUED OR MET TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
        3000-TOTALS.
            MOVE 'TOTALS' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -235,6 +291,12 @@
            MOVE WS-T-DEFIC TO RP-E-AMT
            STRING 'ACCOUNTS IN DEFICIENCY       ' RP-E-CNT
                   ' DEFICIENCY    ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-CALL-AMT TO RP-E-AMT
+           MOVE WS-CALL-CNT TO RP-E-CNT
+           STRING 'CALLS ISSUED / MET TODAY     ' RP-E-CNT
+                  ' ISSUED AMOUNT ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE WS-ACCTS TO WS-CTL-COUNT

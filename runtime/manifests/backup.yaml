@@ -44,6 +44,7 @@ backups:
   - {app: RSK, abc: SRQ, cluster: WCL.RSK.SECREQ.KSDS,   dd: RSKSREQ,  hash: SQ-HOUSE-PCT}
   - {app: RSK, abc: PRQ, cluster: WCL.RSK.POSREQ.KSDS,   dd: RSKPREQ,  hash: PQ-HOUSE-REQ}
   - {app: RSK, abc: MGN, cluster: WCL.RSK.ACCTMGN.KSDS,  dd: RSKAMGN,  hash: MG-EXCESS}
+  - {app: RSK, abc: CAL, cluster: WCL.RSK.CALLS.KSDS,    dd: RSKCALL,  hash: MC-OPEN-AMT}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
