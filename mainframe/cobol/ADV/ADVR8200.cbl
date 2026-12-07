@@ -1,0 +1,401 @@
+      *================================================================*
+      * ADVR8200 - DAILY ADVISOR COMPENSATION DECISION REPORT          *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JADVRDEC STEP AD020 (AFTER SORT WCSRDECN).                 *
+      *   1 CLAWBACKS LOADED TODAY (CLAW LEGS, PD-BUS-DATE = TODAY):   *
+      *     SAME-PERIOD (CURRENT GRID) OR CROSS-PERIOD AT THE ORIGINAL *
+      *     LEG'S RATE (ADV-EX-7, ADV-BR-040);                         *
+      *   2 TRADES BOOKED TODAY THAT EARN NO CREDIT (NO SPLIT LEGS -   *
+      *     ERROR / HOUSE ACCOUNTS, ADV-BR-044);                       *
+      *   3 PAYOUT DECISIONS IN TODAY'S RUN (PAYOUT KSDS, RUN ID DATED *
+      *     TODAY): GRID TIER CROSSING (ADV-BR-031), GUARANTEE TOP-UP  *
+      *     (ADV-BR-053), DEFERRAL (ADV-EX-3), ADVISOR RECEIVABLE      *
+      *     (ADV-BR-041), SUNSET SPLIT;                                *
+      *   4 FORGIVABLE NOTE DECISIONS IN TODAY'S RUN (NOTE KSDS):      *
+      *     INSTALMENT FORGIVEN, FULLY FORGIVEN, TERMINATED ->         *
+      *     RECEIVABLE (ADV-BR-051);                                   *
+      *   5 EVERY ADV REJECT OF THE DAY; 6 DECISION SUMMARY.           *
+      * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
+      * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
+      * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. ADVR8200.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT PROD-FILE    ASSIGN TO ADVPROD
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS PRF-KEY FILE STATUS IS WS-FS-PR.
+           SELECT TRDMAST-FILE ASSIGN TO TRDMAST
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS TMF-KEY FILE STATUS IS WS-FS-TM.
+           SELECT PAYO-FILE    ASSIGN TO ADVPAYO
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS POF-KEY FILE STATUS IS WS-FS-PO.
+           SELECT NOTE-FILE    ASSIGN TO ADVNOTE
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS NTF-KEY FILE STATUS IS WS-FS-NT.
+           SELECT DECIN-FILE   ASSIGN TO DECIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT RPT-FILE     ASSIGN TO RPTOUT
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  PROD-FILE.
+       01  PRF-REC.
+           05  PRF-KEY                  PIC X(35).
+           05  FILLER                   PIC X(120).
+       FD  TRDMAST-FILE.
+       01  TMF-REC.
+           05  FILLER                   PIC X(5).
+           05  TMF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(2975).
+       FD  PAYO-FILE.
+       01  POF-REC.
+           05  POF-KEY                  PIC X(14).
+           05  FILLER                   PIC X(186).
+       FD  NOTE-FILE.
+       01  NTF-REC.
+           05  NTF-KEY                  PIC X(10).
+           05  FILLER                   PIC X(140).
+       FD  DECIN-FILE RECORDING MODE F.
+       01  DECIN-REC                    PIC X(400).
+       FD  RPT-FILE RECORDING MODE F.
+       01  RPT-REC                      PIC X(133).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       COPY WCRPTWS.
+       COPY WCRPTRJW.
+       COPY ADVCPROD.
+       COPY ADVCPAYO.
+       COPY ADVCNOTE.
+       01  WS-FS-PR                     PIC X(2).
+       01  WS-FS-TM                     PIC X(2).
+       01  WS-FS-PO                     PIC X(2).
+       01  WS-FS-NT                     PIC X(2).
+       01  WS-IN-EOF                    PIC X(1).
+       01  WS-SHOWN                     PIC 9(7).
+       01  WS-DECISION                  PIC X(34).
+       01  WS-E-RT                      PIC 9.9999.
+       01  WS-E-RT2                     PIC 9.9999.
+       01  WS-E-RTX                     PIC X(6).
+       01  WS-E-A1                      PIC ---,--9.99.
+       01  WS-E-A2                      PIC ---,--9.99.
+       01  WS-E-A3                      PIC ---,--9.99.
+       01  WS-E-A4                      PIC ---,--9.99.
+       01  WS-E-A5                      PIC ----,--9.99.
+       01  WS-E-A6                      PIC ---,---,--9.99.
+       01  WS-CNT.
+           05  WS-C-SAME                PIC 9(7) VALUE 0.
+           05  WS-C-CROSS               PIC 9(7) VALUE 0.
+           05  WS-T-CLAW                PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-NOCR                  PIC 9(7) VALUE 0.
+           05  WS-P-CNT                 PIC 9(7) VALUE 0.
+           05  WS-P-TIER                PIC 9(7) VALUE 0.
+           05  WS-P-GUAR                PIC 9(7) VALUE 0.
+           05  WS-P-DEF                 PIC 9(7) VALUE 0.
+           05  WS-P-RCV                 PIC 9(7) VALUE 0.
+           05  WS-P-SUN                 PIC 9(7) VALUE 0.
+           05  WS-T-NETPAY              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-N-INST                PIC 9(7) VALUE 0.
+           05  WS-N-FULL                PIC 9(7) VALUE 0.
+           05  WS-N-TERM                PIC 9(7) VALUE 0.
+       COPY WCTRDREC.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'ADVR8200' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
+           OPEN OUTPUT REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
+              OR WS-FS-PO NOT = '00' OR WS-FS-NT NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON ADVPROD/TRDMAST/ADVPAYO/ADVNOTE'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'ADV' TO RP-APP
+           MOVE 'DAILY ADVISOR COMPENSATION DECISION REPORT'
+             TO RP-TITLE
+           PERFORM 8000-RPT-OPEN
+           PERFORM 1000-CLAWBACKS
+           PERFORM 2000-NO-CREDIT
+           PERFORM 3000-PAYOUTS
+           PERFORM 4000-NOTES
+           PERFORM 8500-REJ-SECTION
+           PERFORM 5000-SUMMARY
+           PERFORM 8090-RPT-CLOSE
+           CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
+                 REJECT-FILE AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *> RULE ADV-BR-040 / ADV-EX-7 CLAWBACK RATE
+       1000-CLAWBACKS.
+           MOVE 'CLAWBACKS LOADED TODAY (CANCELLED TRADES)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  CANCEL RECORD        LG ORIGINAL TRADE   '
+                  '    ORIG PERIOD  RATE     CREDIT DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 0 TO WS-SHOWN
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PROD-FILE INTO ADV-PROD-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                   ADD 1 TO WS-READ-CNT
+                   IF PD-BUS-DATE = RX-BUS-DATE
+                      AND PD-SRC-CLAWBACK
+                       PERFORM 1100-CLAW-LINE
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-SHOWN = 0
+               MOVE '   NONE - NO CLAWBACK LOADED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       1100-CLAW-LINE.
+           ADD 1 TO WS-SHOWN
+           ADD PD-CREDIT TO WS-T-CLAW
+           IF PD-ORIG-PERIOD NOT = 0
+              AND PD-ORIG-PERIOD NOT = PD-PERIOD
+               ADD 1 TO WS-C-CROSS
+               MOVE 'CROSS PERIOD - ORIG RATE ADV-EX-7'
+                 TO WS-DECISION
+               MOVE PD-ORIG-RATE TO WS-E-RT
+               MOVE WS-E-RT TO WS-E-RTX
+           ELSE
+               MOVE '  GRID' TO WS-E-RTX
+               ADD 1 TO WS-C-SAME
+               MOVE 'SAME PERIOD - CURRENT GRID'
+                 TO WS-DECISION
+           END-IF
+           MOVE PD-CREDIT    TO WS-E-A1
+           STRING PD-ADVISOR-ID ' ' PD-TRADE-ID ' ' PD-LEG-NO '  '
+                  PD-ORIG-TRADE-ID ' ' PD-ORIG-PERIOD ' ' WS-E-RTX
+                  ' ' WS-E-A1 ' ' WS-DECISION
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> RULE ADV-BR-044 ERROR / HOUSE ACCOUNTS EARN NO CREDIT
+       2000-NO-CREDIT.
+           MOVE 'TRADES BOOKED TODAY EARNING NO PRODUCTION CREDIT'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'TRADE ID             ACCOUNT    SD SYMBOL     '
+                  'COMMISSION DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ TRDMAST-FILE INTO WC-TRADE-RECORD
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND TR-BUS-DATE = RX-BUS-DATE
+                  AND TR-ADV-SPLIT-CNT = 0
+                   ADD 1 TO WS-NOCR
+                   MOVE TR-COMMISSION TO WS-E-A1
+                   STRING TR-TRADE-ID ' ' TR-ACCOUNT-NO ' ' TR-SIDE
+                          ' ' TR-SYMBOL ' ' WS-E-A1
+                          ' NO SPLIT LEGS - NO CREDIT ADV-BR-044'
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-NOCR = 0
+               MOVE '   NONE - EVERY TRADE TODAY CARRIES ADVISOR CREDIT'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+      *> RULE ADV-BR-031/041/053, ADV-EX-3 PAYOUT ADJUSTMENTS
+       3000-PAYOUTS.
+           MOVE 'PAYOUT DECISIONS IN TODAY''S RUN (ADVPAYO)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PERIOD RATE S  RATE E   TIER ADJ   GUAR '
+                  'ADJ   DEFERRED RECEIVABLE     NET PAY PAY DATE'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PAYO-FILE INTO ADV-PAYOUT-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PO-RUN-ID(2:6) = RX-BUS-DATE(3:6)
+                   PERFORM 3100-PAYOUT-LINE
+               END-IF
+           END-PERFORM
+           IF WS-P-CNT = 0
+               MOVE '   NONE - NO PAYOUT CALCULATED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       3100-PAYOUT-LINE.
+           ADD 1 TO WS-P-CNT
+           ADD PO-NET TO WS-T-NETPAY
+           IF PO-TIER-ADJ NOT = 0
+               ADD 1 TO WS-P-TIER
+           END-IF
+           IF PO-GUAR-ADJ NOT = 0
+               ADD 1 TO WS-P-GUAR
+           END-IF
+           IF PO-DEFERRED NOT = 0
+               ADD 1 TO WS-P-DEF
+           END-IF
+           IF PO-RECEIVABLE NOT = 0
+               ADD 1 TO WS-P-RCV
+           END-IF
+           IF PO-SUNSET-ADJ NOT = 0
+               ADD 1 TO WS-P-SUN
+           END-IF
+           MOVE PO-RATE-START TO WS-E-RT
+           MOVE PO-RATE-END   TO WS-E-RT2
+           MOVE PO-TIER-ADJ   TO WS-E-A1
+           MOVE PO-GUAR-ADJ   TO WS-E-A2
+           MOVE PO-DEFERRED   TO WS-E-A3
+           MOVE PO-RECEIVABLE TO WS-E-A4
+           MOVE PO-NET        TO WS-E-A5
+           STRING PO-ADVISOR-ID ' ' PO-PERIOD ' ' WS-E-RT ' '
+                  WS-E-RT2 ' ' WS-E-A1 ' ' WS-E-A2 ' ' WS-E-A3 ' '
+                  WS-E-A4 ' ' WS-E-A5 ' ' PO-PAY-DATE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           IF PO-SUNSET-ADJ NOT = 0
+               MOVE PO-SUNSET-ADJ TO WS-E-A1
+               STRING '         SUNSET SPLIT ADJUSTMENT ' WS-E-A1
+                      DELIMITED BY SIZE INTO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+      *> RULE ADV-BR-051 FORGIVABLE NOTES
+       4000-NOTES.
+           MOVE 'FORGIVABLE NOTE DECISIONS IN TODAY''S RUN (ADVNOTE)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'NOTE ID    ADVISOR     PRINCIPAL INST     FORGIVEN '
+                  '       BALANCE     RECEIVABLE DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 0 TO WS-SHOWN
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ NOTE-FILE INTO ADV-NOTE-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND NT-RUN-ID(2:6) = RX-BUS-DATE(3:6)
+                   PERFORM 4100-NOTE-LINE
+               END-IF
+           END-PERFORM
+           IF WS-SHOWN = 0
+               MOVE '   NONE - NO NOTE AMORTISED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       4100-NOTE-LINE.
+           ADD 1 TO WS-SHOWN
+           EVALUATE TRUE
+               WHEN NT-TERMINATED
+                   ADD 1 TO WS-N-TERM
+                   MOVE 'TERMINATED - BALANCE RECEIVABLE'
+                     TO WS-DECISION
+               WHEN NT-FORGIVEN
+                   ADD 1 TO WS-N-FULL
+                   MOVE 'FULLY FORGIVEN' TO WS-DECISION
+               WHEN OTHER
+                   ADD 1 TO WS-N-INST
+                   MOVE 'INSTALMENT FORGIVEN' TO WS-DECISION
+           END-EVALUATE
+           MOVE NT-PRINCIPAL    TO WS-E-A6
+           MOVE NT-FORGIVEN-AMT TO WS-E-A5
+           MOVE NT-BALANCE      TO WS-E-A1
+           MOVE NT-RECEIVABLE   TO WS-E-A2
+           STRING NT-NOTE-ID ' ' NT-ADVISOR-ID ' ' WS-E-A6 ' '
+                  NT-FORGIVEN-CNT '/' NT-TERM-MONTHS ' ' WS-E-A5 ' '
+                  WS-E-A1 ' ' WS-E-A2 ' ' WS-DECISION
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+       5000-SUMMARY.
+           MOVE 'DECISION SUMMARY' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE WS-C-SAME TO RP-E-CNT
+           STRING 'CLAWBACKS SAME PERIOD        ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-C-CROSS TO RP-E-CNT
+           STRING 'CLAWBACKS CROSS PERIOD       ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-T-CLAW TO RP-E-AMT
+           STRING 'CLAWBACK CREDIT TODAY        ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-NOCR TO RP-E-CNT
+           STRING 'TRADES WITHOUT CREDIT        ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-CNT TO RP-E-CNT
+           MOVE WS-T-NETPAY TO RP-E-AMT
+           STRING 'ADVISORS PAID TODAY          ' RP-E-CNT
+                  '  NET ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-TIER TO RP-E-CNT
+           STRING '  GRID TIER CROSSING         ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-GUAR TO RP-E-CNT
+           STRING '  GUARANTEE TOP-UP           ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-DEF TO RP-E-CNT
+           STRING '  DEFERRAL APPLIED           ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-RCV TO RP-E-CNT
+           STRING '  ADVISOR RECEIVABLE         ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-SUN TO RP-E-CNT
+           STRING '  SUNSET SPLIT               ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-N-INST TO RP-E-CNT
+           STRING 'NOTES - INSTALMENT FORGIVEN  ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-N-FULL TO RP-E-CNT
+           STRING 'NOTES - FULLY FORGIVEN       ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-N-TERM TO RP-E-CNT
+           STRING 'NOTES - TERMINATED           ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE RJ-TODAY-CNT TO RP-E-CNT
+           STRING 'ADV REJECTS / EXCEPTIONS     ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           COMPUTE WS-CTL-COUNT = WS-C-SAME + WS-C-CROSS + WS-NOCR
+                                + WS-P-CNT + WS-SHOWN + RJ-TODAY-CNT
+           MOVE WS-T-NETPAY TO WS-CTL-AMOUNT.
+       COPY WCRPTRJP.
+       COPY WCRPTP.
+       COPY WCPSTD.

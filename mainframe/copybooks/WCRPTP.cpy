@@ -54,8 +54,11 @@
                ADD 1 TO RP-LINE-CNT
            END-IF.
        8020-RPT-DETAIL.
+      *    THE PAGE HEADER REUSES RP-LINE: KEEP THE PENDING DETAIL TEXT
            IF RP-LINE-CNT >= RP-MAX-LINES
+               MOVE RP-TEXT TO RP-HOLD
                PERFORM 8010-RPT-HEADER
+               MOVE RP-HOLD TO RP-TEXT
            END-IF
            MOVE ' ' TO RP-CC
            WRITE RPT-REC FROM RP-LINE

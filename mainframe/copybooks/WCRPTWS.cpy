@@ -22,6 +22,7 @@
        01  RP-LINE.
            05  RP-CC                    PIC X(1).
            05  RP-TEXT                  PIC X(132).
+       01  RP-HOLD                      PIC X(132).
        01  RP-E-BDATE                   PIC X(10).
        01  RP-E-PAGE                    PIC ZZZ9.
        01  RP-E-CNT                     PIC Z,ZZZ,ZZ9.
