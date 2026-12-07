@@ -80,6 +80,8 @@ gdg:
   # stage outputs
   - {base: WCL.ORD.JORDCAPT.ORDOUT,    limit: 10, lrecl: 3000}
   - {base: WCL.ORD.JORDCAPT.ROUTED,    limit: 10, lrecl: 3000}
+  - {base: WCL.ORD.JORDRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.ORD.JORDRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDEXLD.EXECVAL,   limit: 10, lrecl: 150}
   - {base: WCL.TRD.JTRDAVGP.EXECSRT,   limit: 10, lrecl: 150}
   - {base: WCL.TRD.JTRDAVGP.TRDOUT,    limit: 10, lrecl: 3000}
@@ -310,4 +312,12 @@ gdg:
   - {base: WCL.CSH.JCSHZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.CSH.JCSHZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.CSH.JCSHZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.ORD.JORDZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.ORD.JORDZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.ORD.JORDZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.ORD.JORDZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.ORD.JORDZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.ORD.JORDZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.ORD.JORDZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.ORD.JORDZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS

@@ -256,9 +256,21 @@ class Executor:
                     sysout.write_text(f"CSV003I REQUESTED MODULE {pgm} NOT FOUND\n")
                     self._disp(newly, ok=False)
                     return res
+                # z/OS DISP=MOD positions at end of data even for OPEN OUTPUT;
+                # GnuCOBOL truncates, so keep what an earlier step wrote
+                # (e.g. REJECTS(+1),DISP=MOD in a second step of the job)
+                kept = {}
+                for ddn, chain in st.dds.items():
+                    if (len(chain) == 1 and chain[0].disp[0] == "MOD" and not infos[ddn].get("sysout")
+                            and os.path.isfile(paths[ddn]) and os.path.getsize(paths[ddn]) > 0):
+                        kept[ddn] = Path(paths[ddn]).read_bytes()
                 p = subprocess.run(["cobcrun", pgm], env=env, capture_output=True, text=True,
                                    cwd=str(self.work / "tmp"))
                 rc = p.returncode
+                for ddn, old in kept.items():
+                    cur = Path(paths[ddn]).read_bytes() if os.path.exists(paths[ddn]) else b""
+                    if not cur.startswith(old):
+                        Path(paths[ddn]).write_bytes(old + cur)
                 err = "\n".join(x for x in p.stderr.splitlines() if "compiled against libxml" not in x)
                 out = p.stdout + (("\n" + err) if err.strip() else "")
         except Exception as e:  # noqa: BLE001
