@@ -65,6 +65,7 @@ reports:
   - {app: CLI, abc: RDC, gdg: WCL.CLI.JCLIRDEC.DECRPT, dd: DECRPT, after: CLIRDEC}
   - {app: REF, abc: RTN, gdg: WCL.REF.JREFRTRN.TRNRPT, dd: TRNRPT, after: REFRTRN}
   - {app: REF, abc: RDC, gdg: WCL.REF.JREFRDEC.DECRPT, dd: DECRPT, after: REFRDEC}
+  - {app: REF, abc: PXT, gdg: WCL.REF.JREFPRXT.PRICEXT, dd: PRICEXT, after: REFPRXT, lrecl: 120, recfm: FB}
   - {app: CSH, abc: RTN, gdg: WCL.CSH.JCSHRTRN.TRNRPT, dd: TRNRPT, after: CSHRTRN}
   - {app: CSH, abc: RDC, gdg: WCL.CSH.JCSHRDEC.DECRPT, dd: DECRPT, after: CSHRDEC}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}

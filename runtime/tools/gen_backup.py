@@ -43,7 +43,7 @@ def load():
                  rec01=re.search(r"^\s+01\s+([A-Z0-9-]+)", txt, re.M).group(1),
                  job=f"J{b['app']}Z{b['abc']}", proc=f"P{b['app']}Z{b['abc']}")
     for r in man.setdefault("reports", []):
-        r.update(job=f"J{r['app']}Z{r['abc']}", proc=f"P{r['app']}Z{r['abc']}", lrecl=r.get("lrecl", 133))
+        r.update(job=f"J{r['app']}Z{r['abc']}", proc=f"P{r['app']}Z{r['abc']}", lrecl=r.get("lrecl", 133), recfm=r.get("recfm", "FBA"))
     return man
 
 
@@ -351,7 +351,7 @@ def proc_rpt(r) -> str:
          "//PS010    EXEC PGM=IDCAMS",
          f"//SRCRPT   DD DSN={src},DISP=SHR",
          f"//DLY      DD DSN={q}.DLY(+1),",
-         f"//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FBA,LRECL={lr})",
+         f"//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM={r['recfm']},LRECL={lr})",
          "//SYSPRINT DD SYSOUT=*",
          "//SYSIN    DD *",
          "  REPRO INFILE(SRCRPT) OUTFILE(DLY)",
@@ -376,7 +376,7 @@ def proc_rpt(r) -> str:
               f"//{cp}    EXEC PGM=IDCAMS,COND=((0,NE,PS020),(1,NE,{dec}))",
               f"//FROM     DD DSN={q}.{prev}(+1),DISP=SHR",
               f"//TO       DD DSN={q}.{nxt}(+1),",
-              f"//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FBA,LRECL={lr})",
+              f"//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM={r['recfm']},LRECL={lr})",
               "//SYSPRINT DD SYSOUT=*",
               "//SYSIN    DD *",
               "  REPRO INFILE(FROM) OUTFILE(TO)",

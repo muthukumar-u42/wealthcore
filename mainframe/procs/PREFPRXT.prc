@@ -1,0 +1,17 @@
+//PREFPRXT PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PREFPRXT - PX010 REFB2600 DAILY PRICE EXTRACT ->                   *
+//*            WCL.REF.JREFPRXT.PRICEXT(+1); WCL_REF.REF_PRICE SYNC    *
+//*            WHEN DATASRC IS SET                                     *
+//*--------------------------------------------------------------------*
+//PX010    EXEC PGM=REFB2600
+//PRICEDLY DD DSN=&HLQ..REF.PRICEDLY.KSDS,DISP=SHR
+//PRICEXT  DD DSN=&HLQ..REF.JREFPRXT.PRICEXT(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=120)
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..REF.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*

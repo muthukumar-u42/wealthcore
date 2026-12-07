@@ -91,6 +91,7 @@ gdg:
   - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
   - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}
+  - {base: WCL.REF.JREFPRXT.PRICEXT,   limit: 10, lrecl: 120}
   - {base: WCL.REF.JREFRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.REF.JREFRDEC.DECRPT,    limit: 10, lrecl: 133}
   # stage outputs
@@ -416,6 +417,10 @@ gdg:
   - {base: WCL.REF.JREFZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.REF.JREFZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.REF.JREFZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.REF.JREFZPXT.PRICEXT.DLY,          limit: 10, lrecl: 120}
+  - {base: WCL.REF.JREFZPXT.PRICEXT.WKY,          limit: 8 , lrecl: 120}
+  - {base: WCL.REF.JREFZPXT.PRICEXT.MTH,          limit: 13, lrecl: 120}
+  - {base: WCL.REF.JREFZPXT.PRICEXT.YRL,          limit: 7 , lrecl: 120}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}

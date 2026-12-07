@@ -13,3 +13,10 @@ ALTER TABLE ref_reg_param ALTER COLUMN value TYPE numeric(17,8);
 ALTER TABLE ref_reg_param ADD COLUMN IF NOT EXISTS description varchar(40);
 ALTER TABLE ref_reg_param DROP CONSTRAINT IF EXISTS ref_reg_param_pk;
 ALTER TABLE ref_reg_param ADD CONSTRAINT ref_reg_param_pk PRIMARY KEY (param_id, eff_from);
+-- REFB2600 (JREFPRXT) syncs the validated daily prices from WCL.REF.PRICEDLY.KSDS; REFSP012 needs the hierarchy
+-- rank (REF-BR-020), the stale flag / unchanged days (REF-BR-023) and whether valuation may use the price
+-- (USABLE N while PENDING-REVIEW, REF-BR-021).
+ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS source_rank    integer;
+ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS stale_flag     varchar(2);
+ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS unchanged_days integer;
+ALTER TABLE ref_price ADD COLUMN IF NOT EXISTS usable         char(1);
