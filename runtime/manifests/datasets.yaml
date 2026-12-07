@@ -100,6 +100,9 @@ gdg:
   - {base: WCL.ORD.JORDRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ORD.JORDRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDDBMR.CTLRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.TRD.JTRDCXEX.CXLREQ,    limit: 10, lrecl: 200}
+  - {base: WCL.TRD.JTRDCXEX.CXLOUT,    limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDCXEX.CTLRPT,    limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDEXLD.EXECVAL,   limit: 10, lrecl: 150}
@@ -442,6 +445,10 @@ gdg:
   - {base: WCL.TRD.JTRDZDBM.CTLRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.TRD.JTRDZDBM.CTLRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.TRD.JTRDZDBM.CTLRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.TRD.JTRDZCXE.CTLRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.TRD.JTRDZCXE.CTLRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.TRD.JTRDZCXE.CTLRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.TRD.JTRDZCXE.CTLRPT.YRL,           limit: 7 , lrecl: 133}
   - {base: WCL.TRD.JTRDZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.TRD.JTRDZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.TRD.JTRDZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}

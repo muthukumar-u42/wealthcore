@@ -25,9 +25,10 @@ jobs:
   # ---- TRD-EOD 16:30 ET
   - {id: TRDEXLD,  job: JTRDEXLD, time: "16:30:00", when: {file: execs.yaml}, requires: [ORDCAPT, GLXSTL1]}
   - {id: TRDAVGP,  job: JTRDAVGP, time: "16:45:00", when: {file: execs.yaml}, requires: [TRDEXLD]}
+  - {id: TRDCXEX,  job: JTRDCXEX, time: "16:55:00", requires: [TRDAVGP, GLXSTL1]}
   - {id: TRDCXLP,  job: JTRDCXLP, time: "17:00:00", when: {file: cxlreq.yaml}, requires: [TRDAVGP, GLXSTL1]}
-  - {id: FEEDISC,  job: JFEEDISC, time: "17:10:00", requires: [TRDAVGP, TRDCXLP, GLXSTL1]}
-  - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXLP, FEEDISC, GLXSTL1]}
+  - {id: FEEDISC,  job: JFEEDISC, time: "17:10:00", requires: [TRDAVGP, TRDCXEX, TRDCXLP, GLXSTL1]}
+  - {id: TRDCONF,  job: JTRDCONF, time: "17:15:00", requires: [TRDAVGP, TRDCXEX, TRDCXLP, FEEDISC, GLXSTL1]}
   - {id: GLXTRD,   job: JGLXPOST, time: "17:30:00", requires: [TRDCONF], symbols: {APP: TRD}}
   - {id: GLXFEE,   job: JGLXPOST, time: "17:35:00", requires: [GLXTRD, FEEDISC], symbols: {APP: FEE}}
   # ---- REF reference data: corporate-action calendar, vendor security master, EOD prices
@@ -189,28 +190,29 @@ jobs:
   - {id: BKORDRTN, job: JORDZRTN, time: "23:44:00", requires: [RECLIFE, ORDRTRN]}
   - {id: BKORDRDC, job: JORDZRDC, time: "23:45:00", requires: [RECLIFE, ORDRDEC]}
   - {id: BKTRDDBM, job: JTRDZDBM, time: "23:45:00", requires: [RECLIFE, TRDDBMR]}
+  - {id: BKTRDCXE, job: JTRDZCXE, time: "23:45:00", requires: [RECLIFE, TRDCXEX]}
   - {id: BKTRDRTN, job: JTRDZRTN, time: "23:45:00", requires: [RECLIFE, TRDRTRN]}
-  - {id: BKTRDRDC, job: JTRDZRDC, time: "23:45:00", requires: [RECLIFE, TRDRDEC]}
+  - {id: BKTRDRDC, job: JTRDZRDC, time: "23:46:00", requires: [RECLIFE, TRDRDEC]}
   - {id: BKSTLRTN, job: JSTLZRTN, time: "23:46:00", requires: [RECLIFE, STLRTRN]}
   - {id: BKSTLRDC, job: JSTLZRDC, time: "23:46:00", requires: [RECLIFE, STLRDEC]}
   - {id: BKPOSRTN, job: JPOSZRTN, time: "23:46:00", requires: [RECLIFE, POSRTRN]}
-  - {id: BKPOSRDC, job: JPOSZRDC, time: "23:46:00", requires: [RECLIFE, POSRDEC]}
+  - {id: BKPOSRDC, job: JPOSZRDC, time: "23:47:00", requires: [RECLIFE, POSRDEC]}
   - {id: BKGLXRTN, job: JGLXZRTN, time: "23:47:00", requires: [RECLIFE, GLXRTRN]}
   - {id: BKGLXRDC, job: JGLXZRDC, time: "23:47:00", requires: [RECLIFE, GLXRDEC]}
   - {id: BKRECRTN, job: JRECZRTN, time: "23:47:00", requires: [RECLIFE, RECRTRN]}
-  - {id: BKRECRDC, job: JRECZRDC, time: "23:47:00", requires: [RECLIFE, RECRDEC]}
+  - {id: BKRECRDC, job: JRECZRDC, time: "23:48:00", requires: [RECLIFE, RECRDEC]}
   - {id: BKFEERTN, job: JFEEZRTN, time: "23:48:00", requires: [RECLIFE, FEERTRN]}
   - {id: BKFEERDC, job: JFEEZRDC, time: "23:48:00", requires: [RECLIFE, FEERDEC]}
   - {id: BKADVRTN, job: JADVZRTN, time: "23:48:00", requires: [RECLIFE, ADVRTRN]}
-  - {id: BKADVRDC, job: JADVZRDC, time: "23:48:00", requires: [RECLIFE, ADVRDEC]}
+  - {id: BKADVRDC, job: JADVZRDC, time: "23:49:00", requires: [RECLIFE, ADVRDEC]}
   - {id: BKCUSRTN, job: JCUSZRTN, time: "23:49:00", requires: [RECLIFE, CUSRTRN]}
   - {id: BKCUSRDC, job: JCUSZRDC, time: "23:49:00", requires: [RECLIFE, CUSRDEC]}
   - {id: BKCPARTN, job: JCPAZRTN, time: "23:49:00", requires: [RECLIFE, CPARTRN]}
-  - {id: BKCPARDC, job: JCPAZRDC, time: "23:49:00", requires: [RECLIFE, CPARDEC]}
+  - {id: BKCPARDC, job: JCPAZRDC, time: "23:50:00", requires: [RECLIFE, CPARDEC]}
   - {id: BKPRTRTN, job: JPRTZRTN, time: "23:50:00", requires: [RECLIFE, PRTRTRN]}
   - {id: BKPRTRDC, job: JPRTZRDC, time: "23:50:00", requires: [RECLIFE, PRTRDEC]}
   - {id: BKRSKRTN, job: JRSKZRTN, time: "23:50:00", requires: [RECLIFE, RSKRTRN]}
-  - {id: BKRSKRDC, job: JRSKZRDC, time: "23:50:00", requires: [RECLIFE, RSKRDEC]}
+  - {id: BKRSKRDC, job: JRSKZRDC, time: "23:51:00", requires: [RECLIFE, RSKRDEC]}
   - {id: BKRPTNTC, job: JRPTZNTC, time: "23:51:00", requires: [RECLIFE, RPTNOTC]}
   - {id: BKRPTRTN, job: JRPTZRTN, time: "23:51:00", requires: [RECLIFE, RPTRTRN]}
   - {id: BKRPTRDC, job: JRPTZRDC, time: "23:51:00", requires: [RECLIFE, RPTRDEC]}
