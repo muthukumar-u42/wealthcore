@@ -85,6 +85,8 @@ jobs:
   - {id: STLRDEC,  job: JSTLRDEC, time: "22:24:00", requires: [RECLIFE]}
   - {id: POSRTRN,  job: JPOSRTRN, time: "22:26:00", requires: [RECLIFE]}
   - {id: POSRDEC,  job: JPOSRDEC, time: "22:28:00", requires: [RECLIFE]}
+  - {id: GLXRTRN,  job: JGLXRTRN, time: "22:30:00", requires: [RECLIFE]}
+  - {id: GLXRDEC,  job: JGLXRDEC, time: "22:32:00", requires: [RECLIFE]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
   # ---- BACKUP-DAILY (07 section 5): after all EOD streams, before the date roll
   - {id: BKREFSEC, job: JREFZSEC, time: "23:30:00", requires: [RECLIFE]}
@@ -137,4 +139,6 @@ jobs:
   - {id: BKSTLRDC, job: JSTLZRDC, time: "23:53:00", requires: [RECLIFE, STLRDEC]}
   - {id: BKPOSRTN, job: JPOSZRTN, time: "23:54:00", requires: [RECLIFE, POSRTRN]}
   - {id: BKPOSRDC, job: JPOSZRDC, time: "23:54:00", requires: [RECLIFE, POSRDEC]}
+  - {id: BKGLXRTN, job: JGLXZRTN, time: "23:55:00", requires: [RECLIFE, GLXRTRN]}
+  - {id: BKGLXRDC, job: JGLXZRDC, time: "23:55:00", requires: [RECLIFE, GLXRDEC]}
   # END GENERATED BACKUP-DAILY

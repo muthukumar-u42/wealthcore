@@ -117,6 +117,8 @@ gdg:
   - {base: WCL.CSH.JCSHFDIC.BANKALOC,  limit: 10, lrecl: 100}
   - {base: WCL.GLX.JGLXPOST.JOURNAL,   limit: 10, lrecl: 200}
   - {base: WCL.GLX.JGLXTBAL.TBALRPT,   limit: 10, lrecl: 133}
+  - {base: WCL.GLX.JGLXRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.GLX.JGLXRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVPAYC.PAYRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVNOTE.NOTERPT,   limit: 13, lrecl: 133}
   - {base: WCL.REC.JRECTRDS.BREAKS,    limit: 10, lrecl: 250}
@@ -350,4 +352,12 @@ gdg:
   - {base: WCL.POS.JPOSZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.POS.JPOSZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.POS.JPOSZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.GLX.JGLXZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.GLX.JGLXZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.GLX.JGLXZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.GLX.JGLXZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.GLX.JGLXZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.GLX.JGLXZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.GLX.JGLXZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.GLX.JGLXZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS
