@@ -73,6 +73,8 @@ gdg:
   - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
   - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}
+  - {base: WCL.REF.JREFRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.REF.JREFRDEC.DECRPT,    limit: 10, lrecl: 133}
   # stage outputs
   - {base: WCL.ORD.JORDCAPT.ORDOUT,    limit: 10, lrecl: 3000}
   - {base: WCL.ORD.JORDCAPT.ROUTED,    limit: 10, lrecl: 3000}
@@ -282,6 +284,14 @@ gdg:
   - {base: WCL.REC.JRECZDEF.DEFN.WKY,             limit: 8 , lrecl: 200}
   - {base: WCL.REC.JRECZDEF.DEFN.MTH,             limit: 13, lrecl: 200}
   - {base: WCL.REC.JRECZDEF.DEFN.YRL,             limit: 7 , lrecl: 200}
+  - {base: WCL.REF.JREFZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.REF.JREFZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.REF.JREFZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.REF.JREFZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.REF.JREFZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.REF.JREFZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.REF.JREFZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.REF.JREFZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.CSH.JCSHZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
