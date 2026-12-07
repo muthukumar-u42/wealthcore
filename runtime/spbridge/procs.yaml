@@ -348,3 +348,32 @@ TRDSP005:
     - {name: p_rows,          type: "char(2000)", mode: out}
     - {name: p_result_code,   type: "char(4)",    mode: out}
     - {name: p_result_msg,    type: "char(200)",  mode: out}
+TRDSP003:
+  schema: wcl_trd
+  module: TRDSP003
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_trade_id,      type: "char(20)",   mode: in}
+    - {name: p_req_type,      type: "char(1)",    mode: in}
+    - {name: p_maker,         type: "char(8)",    mode: in}
+    - {name: p_maker_role,    type: "char(8)",    mode: in}
+    - {name: p_reason_cd,     type: "char(4)",    mode: in}
+    - {name: p_reason_text,   type: "char(60)",   mode: in}
+    - {name: p_cancel_req_id, type: "char(16)",   mode: out}
+    - {name: p_status,        type: "char(2)",    mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}
+TRDSP004:
+  schema: wcl_trd
+  module: TRDSP004
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_cancel_req_id, type: "char(16)",   mode: in}
+    - {name: p_decision,      type: "char(1)",    mode: in}
+    - {name: p_checker,       type: "char(8)",    mode: in}
+    - {name: p_checker_role,  type: "char(8)",    mode: in}
+    - {name: p_decision_text, type: "char(60)",   mode: in}
+    - {name: p_status,        type: "char(2)",    mode: out}
+    - {name: p_trade_id,      type: "char(20)",   mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}

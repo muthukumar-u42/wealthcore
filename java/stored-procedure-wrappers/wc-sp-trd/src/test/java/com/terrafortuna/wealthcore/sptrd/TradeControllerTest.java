@@ -7,11 +7,13 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CancelRequestResult;
 import com.terrafortuna.wealthcore.spclient.TradeBlotterPage;
 import com.terrafortuna.wealthcore.spclient.TradeInfo;
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(TradeController.class)
@@ -76,5 +79,42 @@ class TradeControllerTest {
                 .thenThrow(new WcException.BusinessRule(new SpResultCode("1001", "DATE FROM IS AFTER DATE TO")));
         mvc.perform(get("/api/trades").param("advisor", "ADV10001").param("from", "20260320").param("to", "20260316"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void makerRequestIs201PendingAndBadBodyIs400() throws Exception {
+        when(sp.requestCancel(anyString(), eq("WC20260316ORD0000417"), eq("C"), eq("OPS01"), eq("TRD-OPS"),
+                eq("ERRB"), any())).thenReturn(new CancelRequestResult("CX20260318000001", "WC20260316ORD0000417",
+                        "PE", new SpResultCode("0000", "CANCEL REQUEST CX20260318000001 (C) ... PENDING CHECKER")));
+        mvc.perform(post("/api/trades/WC20260316ORD0000417/cancel-requests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"C\",\"maker\":\"OPS01\",\"makerRole\":\"TRD-OPS\","
+                        + "\"reasonCode\":\"ERRB\",\"reasonText\":\"WRONG ACCOUNT\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.cancelRequestId").value("CX20260318000001"))
+                .andExpect(jsonPath("$.status").value("PE"));
+        mvc.perform(post("/api/trades/WC20260316ORD0000417/cancel-requests").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"type\":\"X\",\"maker\":\"OPS01\",\"makerRole\":\"TRD-OPS\",\"reasonCode\":\"ERRB\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void checkerSameAsMakerIs403AndApproveIs200() throws Exception {
+        when(sp.decideCancel(anyString(), eq("CX20260318000001"), eq("A"), eq("OPS01"), any(), any()))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1403",
+                        "CTR-BR-020 CHECKER OPS01 IS THE MAKER OF CX20260318000001 - SEGREGATION OF DUTIES")));
+        mvc.perform(post("/api/trades/cancel-requests/CX20260318000001/decision")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"decision\":\"A\",\"checker\":\"OPS01\",\"checkerRole\":\"TRD-SUP\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.ruleId").value("CTR-BR-020"));
+        when(sp.decideCancel(anyString(), eq("CX20260318000001"), eq("A"), eq("SUP01"), any(), any()))
+                .thenReturn(new CancelRequestResult("CX20260318000001", "WC20260316ORD0000417", "AP",
+                        new SpResultCode("0000", "CANCEL REQUEST CX20260318000001 APPROVED BY SUP01")));
+        mvc.perform(post("/api/trades/cancel-requests/CX20260318000001/decision")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"decision\":\"A\",\"checker\":\"SUP01\",\"checkerRole\":\"TRD-SUP\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AP"))
+                .andExpect(jsonPath("$.tradeId").value("WC20260316ORD0000417"));
     }
 }

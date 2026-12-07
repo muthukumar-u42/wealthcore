@@ -79,6 +79,66 @@ public class TradeSpClient {
         });
     }
 
+    /**
+     * TRDSP003 maker request (TR06): {@code type} C cancel or R cancel + rebill; the maker must hold TRD-OPS.
+     * 1001 bad input, 1403 role, 1404 unknown trade, 1409 cancel record / already cancelled / open request.
+     */
+    public CancelRequestResult requestCancel(String requestId, String tradeId, String type, String maker,
+            String makerRole, String reasonCode, String reasonText) {
+        return OrderSpClient.withRetry(() -> requestCancelOnce(requestId, tradeId, type, maker, makerRole,
+                reasonCode, reasonText), CancelRequestResult::result);
+    }
+
+    public CancelRequestResult requestCancelOnce(String requestId, String tradeId, String type, String maker,
+            String makerRole, String reasonCode, String reasonText) {
+        String sql = "CALL " + schema + ".trdsp003(?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(tradeId));
+            cs.setString(3, nz(type));
+            cs.setString(4, nz(maker));
+            cs.setString(5, nz(makerRole));
+            cs.setString(6, nz(reasonCode));
+            cs.setString(7, nz(reasonText));
+            for (int i = 8; i <= 11; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new CancelRequestResult(s(cs, 8), nz(tradeId), s(cs, 9), new SpResultCode(s(cs, 10), s(cs, 11)));
+        });
+    }
+
+    /**
+     * TRDSP004 checker decision (TR07): {@code decision} A approve or R reject (text required); checker must hold
+     * TRD-SUP and differ from the maker (GS-27). 1403 role / same user, 1404 unknown request, 1409 not pending.
+     */
+    public CancelRequestResult decideCancel(String requestId, String cancelReqId, String decision, String checker,
+            String checkerRole, String text) {
+        return OrderSpClient.withRetry(() -> decideCancelOnce(requestId, cancelReqId, decision, checker, checkerRole,
+                text), CancelRequestResult::result);
+    }
+
+    public CancelRequestResult decideCancelOnce(String requestId, String cancelReqId, String decision,
+            String checker, String checkerRole, String text) {
+        String sql = "CALL " + schema + ".trdsp004(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(cancelReqId));
+            cs.setString(3, nz(decision));
+            cs.setString(4, nz(checker));
+            cs.setString(5, nz(checkerRole));
+            cs.setString(6, nz(text));
+            for (int i = 7; i <= 10; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new CancelRequestResult(nz(cancelReqId), s(cs, 8), s(cs, 7),
+                    new SpResultCode(s(cs, 9), s(cs, 10)));
+        });
+    }
+
     private static String nz(String v) {
         return v == null ? "" : v;
     }

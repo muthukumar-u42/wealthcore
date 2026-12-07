@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,6 +23,13 @@ class TradeSpContractIT {
     static final String ACCT = "AC0000IT01";
     static TradeSpClient sp;
     static JdbcTemplate jdbc;
+    static final List<String> REQS = new ArrayList<>();
+
+    static String rid() {
+        String r = UUID.randomUUID().toString();
+        REQS.add(r);
+        return r;
+    }
 
     @BeforeAll
     static void connect() {
@@ -46,6 +55,10 @@ class TradeSpContractIT {
     @AfterAll
     static void cleanup() {
         if (jdbc != null) {
+            jdbc.update("DELETE FROM wcl_trd.trd_cancel_req WHERE trade_id LIKE 'WCIT2026031%'");
+            for (String r : REQS) {
+                jdbc.update("DELETE FROM wcl_trd.trd_sp_request_log WHERE request_id = ?", r);
+            }
             jdbc.update("DELETE FROM wcl_trd.trd_trade WHERE run_id = 'ITTRDSP000000001'");
         }
     }
@@ -89,5 +102,54 @@ class TradeSpContractIT {
                 .isEqualTo("1001");
         assertThat(sp.blotterOnce(UUID.randomUUID().toString(), "A", ACCT, "20260320", "20260316", null, null, 0)
                 .result().code()).isEqualTo("1001");
+    }
+
+    @Test
+    void cancelMakerCheckerWithSegregationOfDuties() {
+        String t = "WCIT20260316TRD0002";
+        String mk = rid();
+        var made = sp.requestCancelOnce(mk, t, "C", "OPS01", "TRD-OPS", "ERRB", "BOOKED TO WRONG ACCOUNT");
+        assertThat(made.result().code()).isEqualTo("0000");
+        assertThat(made.cancelReqId()).matches("CX\\d{14}");
+        assertThat(made.pending()).isTrue();
+        // replay: same request id -> same request, no second row
+        var replay = sp.requestCancelOnce(mk, t, "C", "OPS01", "TRD-OPS", "ERRB", "BOOKED TO WRONG ACCOUNT");
+        assertThat(replay.cancelReqId()).isEqualTo(made.cancelReqId());
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM wcl_trd.trd_cancel_req WHERE trade_id = ?",
+                Integer.class, t)).isEqualTo(1);
+        // one open request per trade; maker needs TRD-OPS
+        assertThat(sp.requestCancelOnce(rid(), t, "R", "OPS02", "TRD-OPS", "ERRP", null).result().code())
+                .isEqualTo("1409");
+        assertThat(sp.requestCancelOnce(rid(), "WCIT20260316TRD0001", "C", "SUP01", "TRD-SUP", "ERRB", null)
+                .result().code()).isEqualTo("1403");
+        // cancel records and cancelled trades are final; unknown trade
+        assertThat(sp.requestCancelOnce(rid(), "WCIT20260317TRD0003", "C", "OPS01", "TRD-OPS", "ERRB", null)
+                .result().code()).isEqualTo("1409");
+        assertThat(sp.requestCancelOnce(rid(), "WCIT20260316TRD0001", "C", "OPS01", "TRD-OPS", "ERRB", null)
+                .result().code()).isEqualTo("1409");
+        assertThat(sp.requestCancelOnce(rid(), "WCIT00000000TRD0000", "C", "OPS01", "TRD-OPS", "ERRB", null)
+                .result().code()).isEqualTo("1404");
+        // GS-27: maker = checker rejected; wrong role rejected; still pending
+        String id = made.cancelReqId();
+        var same = sp.decideCancelOnce(rid(), id, "A", "OPS01", "TRD-SUP", null);
+        assertThat(same.result().code()).isEqualTo("1403");
+        assertThat(same.result().message()).contains("SEGREGATION OF DUTIES");
+        assertThat(sp.decideCancelOnce(rid(), id, "A", "OPS02", "TRD-OPS", null).result().code())
+                .isEqualTo("1403");
+        assertThat(sp.decideCancelOnce(rid(), id, "R", "SUP01", "TRD-SUP", "").result().code()).isEqualTo("1001");
+        // different checker -> AP; a second decision is 409; replay of the approval returns AP
+        String ck = rid();
+        var ok = sp.decideCancelOnce(ck, id, "A", "SUP01", "TRD-SUP", "VERIFIED WITH DESK");
+        assertThat(ok.result().code()).isEqualTo("0000");
+        assertThat(ok.approved()).isTrue();
+        assertThat(ok.tradeId()).isEqualTo(t);
+        assertThat(sp.decideCancelOnce(rid(), id, "R", "SUP02", "TRD-SUP", "LATE").result().code())
+                .isEqualTo("1409");
+        assertThat(sp.decideCancelOnce(ck, id, "A", "SUP01", "TRD-SUP", "VERIFIED WITH DESK").status())
+                .isEqualTo("AP");
+        assertThat(jdbc.queryForObject("SELECT maker || '/' || checker || '/' || status FROM wcl_trd.trd_cancel_req"
+                + " WHERE cancel_req_id = ?", String.class, id)).isEqualTo("OPS01/SUP01/AP");
+        assertThat(sp.decideCancelOnce(rid(), "CX00000000000000", "A", "SUP01", "TRD-SUP", null).result().code())
+                .isEqualTo("1404");
     }
 }

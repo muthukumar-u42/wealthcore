@@ -3,16 +3,20 @@ package com.terrafortuna.wealthcore.sptrd;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CancelRequestResult;
 import com.terrafortuna.wealthcore.spclient.TradeBlotterPage;
 import com.terrafortuna.wealthcore.spclient.TradeInfo;
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
 import java.util.LinkedHashMap;
+import jakarta.validation.Valid;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -25,6 +29,10 @@ import org.springframework.web.bind.annotation.RestController;
  *       number and the original trade of a cancel record; 404 unknown trade (1404).</li>
  *   <li>GET /api/trades?account=|advisor=[&amp;from=yyyyMMdd][&amp;to=][&amp;status=][&amp;after=][&amp;size=20] ->
  *       TRDSP005 blotter: one page, newest trade date first, with more / nextKey (keyset); 400 bad filter (1001).</li>
+ *   <li>POST /api/trades/{tradeId}/cancel-requests -> TRDSP003 maker (TR06): 201 with the cancel request id,
+ *       status PE; 403 maker not TRD-OPS (1403); 404 unknown trade; 409 already cancelled / open request.</li>
+ *   <li>POST /api/trades/cancel-requests/{cancelReqId}/decision -> TRDSP004 checker (TR07): 200 AP / RJ; 403
+ *       checker not TRD-SUP or checker = maker (GS-27); 404 unknown request; 409 not pending.</li>
  * </ul>
  * Other business rejects are 422 with the rule id; technical failures 503.
  */
@@ -93,10 +101,41 @@ public class TradeController {
         return ResponseEntity.ok(body);
     }
 
+    @PostMapping("/{tradeId}/cancel-requests")
+    public ResponseEntity<Map<String, Object>> requestCancel(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String tradeId, @Valid @RequestBody CancelRequest req) {
+        String rid = Correlation.orNew(requestId);
+        CancelRequestResult r = sp.requestCancel(rid, tradeId, req.type(), req.maker(), req.makerRole(),
+                req.reasonCode(), req.reasonText());
+        return ResponseEntity.status(HttpStatus.CREATED).body(cancelBody(r, rid));
+    }
+
+    @PostMapping("/cancel-requests/{cancelReqId}/decision")
+    public ResponseEntity<Map<String, Object>> decideCancel(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String cancelReqId, @Valid @RequestBody CancelDecision req) {
+        String rid = Correlation.orNew(requestId);
+        CancelRequestResult r = sp.decideCancel(rid, cancelReqId, req.decision(), req.checker(), req.checkerRole(),
+                req.text());
+        return ResponseEntity.ok(cancelBody(r, rid));
+    }
+
+    private static Map<String, Object> cancelBody(CancelRequestResult r, String rid) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("cancelRequestId", r.cancelReqId());
+        body.put("tradeId", r.tradeId());
+        body.put("status", r.status());
+        body.put("message", r.result().message());
+        body.put("requestId", rid);
+        return body;
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
             case "1001" -> HttpStatus.BAD_REQUEST;
+            case "1403" -> HttpStatus.FORBIDDEN;
             case "1404" -> HttpStatus.NOT_FOUND;
             case "1409" -> HttpStatus.CONFLICT;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
