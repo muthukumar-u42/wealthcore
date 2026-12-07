@@ -4,6 +4,7 @@ SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
 Output: database/postgres/seed/01_golden.sql  (idempotent: ON CONFLICT DO NOTHING)
 """
 from __future__ import annotations
+import sys
 from pathlib import Path
 import yaml
 
@@ -67,6 +68,28 @@ def luhn8(acct: str) -> str:
     return str((10 - t % 10) % 10)
 
 
+def calendar_rows() -> list[str]:
+    """NYSE / SIFMA calendars, same records as the VSAM load (seedgen.calendar_records; REF-BR-010/012)."""
+    sys.path.insert(0, str(ROOT / "database/seed"))
+    sys.path.insert(0, str(ROOT / "runtime"))
+    import seedgen
+    from wcrt.copybook import Copybook
+    cb = Copybook.load(ROOT / "mainframe/copybooks/REFCCAL.cpy")
+    rows = []
+    for raw in seedgen.calendar_records(cb):
+        r = {k: str(cb.get(raw, k)).strip() for k in ("CA-CAL-ID", "CA-DATE", "CA-IS-BUS-DAY", "CA-EARLY-CLOSE",
+                                                       "CA-MONTH-END", "CA-QTR-END", "CA-YEAR-END",
+                                                       "CA-BUS-DAY-SEQ", "CA-HOLIDAY-NAME")}
+        d = r["CA-DATE"]
+        rows.append(f"({lit(d[:4] + '-' + d[4:6] + '-' + d[6:])}, {lit(r['CA-CAL-ID'])}, {lit(r['CA-IS-BUS-DAY'])}, "
+                    f"{lit(r['CA-EARLY-CLOSE'])}, {lit(r['CA-MONTH-END'])}, {lit(r['CA-QTR-END'])}, "
+                    f"{lit(r['CA-YEAR-END'])}, {int(r['CA-BUS-DAY-SEQ'])}, {lit(r['CA-HOLIDAY-NAME'] or None)}, 'SEED')")
+    cols = "cal_date, cal_id, is_bus_day, early_close, month_end, qtr_end, year_end, bus_day_seq, holiday_name, run_id"
+    upd = ", ".join(f"{c} = EXCLUDED.{c}" for c in cols.split(", ")[2:])
+    return [f"INSERT INTO wcl_ref.ref_calendar ({cols}) VALUES\n" + ",\n".join(rows[i:i + 500])
+            + f"\nON CONFLICT ON CONSTRAINT ref_calendar_pk DO UPDATE SET {upd};" for i in range(0, len(rows), 500)]
+
+
 def lit(v):
     if v is None:
         return "NULL"
@@ -101,6 +124,7 @@ def main():
                        f"run_id) VALUES ({lit(r['AC-ACCOUNT-NO'] + x['AC-RST-CODE'])}, {lit(r['AC-ACCOUNT-NO'])}, "
                        f"{lit(x['AC-RST-CODE'])}, 'SEED', '2026-01-02', {lit(exp)}, 'SEED') "
                        "ON CONFLICT ON CONSTRAINT cli_restriction_pk DO NOTHING;")
+    out += calendar_rows()
     p = ROOT / "database/postgres/seed/01_golden.sql"
     p.write_text("\n".join(out) + "\n")
     print(f"{len(out) - 4} rows -> {p}")

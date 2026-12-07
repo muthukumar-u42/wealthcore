@@ -142,6 +142,24 @@ REFSP011:
     - {name: p_tradable,    type: "char(1)",    mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP010:
+  schema: wcl_ref
+  module: REFSP010
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_function,    type: "char(4)",    mode: in}
+    - {name: p_calendar,    type: "char(5)",    mode: in}
+    - {name: p_date_in,     type: "char(8)",    mode: in}
+    - {name: p_date_in2,    type: "char(8)",    mode: in}
+    - {name: p_days,        type: "num(5,0)",   mode: in}
+    - {name: p_date_out,    type: "char(8)",    mode: out}
+    - {name: p_count,       type: "num(7,0)",   mode: out}
+    - {name: p_is_bus_day,  type: "char(1)",    mode: out}
+    - {name: p_month_end,   type: "char(1)",    mode: out}
+    - {name: p_early_close, type: "char(1)",    mode: out}
+    - {name: p_holiday,     type: "char(30)",   mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
 REFSP015:
   schema: wcl_ref
   module: REFSP015

@@ -9,7 +9,8 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the REF stored procedures: REFSP011 security lookup, REFSP015 CUSIP validate.
+ * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP015 CUSIP
+ * validate.
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class RefSpClient {
@@ -53,6 +54,51 @@ public class RefSpClient {
             WcException.raiseIfFailed(last.result());
         }
         return last;
+    }
+
+    /** REFSP010 functions. */
+    public enum DayFunction {
+        ADD("ADD "), COUNT("CNT "), INFO("INFO");
+
+        final String code;
+
+        DayFunction(String code) {
+            this.code = code;
+        }
+    }
+
+    /**
+     * REFSP010. {@code calendar} NYSE (default when blank) or SIFMA; dates yyyyMMdd. Throws BusinessRule on 1001
+     * (bad function / calendar / date / range) and 1404 (outside the loaded calendar, REF-BR-013).
+     */
+    public BusinessDayCalc businessDays(String requestId, DayFunction fn, String calendar, String date, String date2,
+            int days) {
+        return OrderSpClient.withRetry(() -> businessDaysOnce(requestId, fn, calendar, date, date2, days),
+                BusinessDayCalc::result);
+    }
+
+    public BusinessDayCalc businessDaysOnce(String requestId, DayFunction fn, String calendar, String date,
+            String date2, int days) {
+        String sql = "CALL " + schema + ".refsp010(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, fn.code);
+            cs.setString(3, calendar == null ? "" : calendar);
+            cs.setString(4, date == null ? "" : date);
+            cs.setString(5, date2 == null ? "" : date2);
+            cs.setBigDecimal(6, java.math.BigDecimal.valueOf(days));
+            for (int i = 7; i <= 14; i++) {
+                int t = i == 8 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            return new BusinessDayCalc(trim(cs.getString(7)),
+                    cs.getBigDecimal(8) == null ? 0 : cs.getBigDecimal(8).intValue(),
+                    "Y".equals(trim(cs.getString(9))), "Y".equals(trim(cs.getString(10))),
+                    "Y".equals(trim(cs.getString(11))), trim(cs.getString(12)),
+                    new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
     }
 
     public SecurityInfo lookupOnce(String requestId, KeyType type, String value) {

@@ -10,8 +10,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
+import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import com.terrafortuna.wealthcore.spclient.SecurityInfo;
 import org.junit.jupiter.api.Test;
@@ -70,5 +72,25 @@ class RefControllerTest {
         mvc.perform(get("/api/ref/cusip/99Z1TF107/validation"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.isin").value("US99Z1TF1078"));
+    }
+
+    @Test
+    void addBusinessDaysRollsGoodFriday() throws Exception {
+        when(sp.businessDays(anyString(), eq(DayFunction.ADD), eq("NYSE"), eq("20260403"), eq(""), eq(0)))
+                .thenReturn(new BusinessDayCalc("20260406", 0, true, false, false, "GOOD FRIDAY",
+                        new SpResultCode("0000", "NYSE 20260403 0 BUSINESS DAYS = 20260406")));
+        mvc.perform(get("/api/ref/calendars/NYSE/add").param("date", "20260403").param("days", "0"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.date").value("20260406"))
+                .andExpect(jsonPath("$.holiday").value("GOOD FRIDAY"));
+    }
+
+    @Test
+    void dateOutsideCalendarIs404() throws Exception {
+        when(sp.businessDays(anyString(), eq(DayFunction.INFO), eq("NYSE"), eq("20301231"), eq(""), eq(0)))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1404",
+                        "REF-BR-013 NYSE 20301231 IS OUTSIDE THE LOADED CALENDAR")));
+        mvc.perform(get("/api/ref/calendars/NYSE/days/20301231")).andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.resultCode").value("1404"));
     }
 }

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
+import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,7 +16,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_ref.refsp011/015 -> wc-spbridge -> GnuCOBOL. Runs only when
+ * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_ref.refsp010/011/015 -> wc-spbridge -> GnuCOBOL. Runs only when
  * WC_PG_URL is set (database/postgres/setup.sh done, REFSP011/015 + REFU0150 compiled with runtime/wcbuild.py).
  * The golden CUSIPs come from documentation/srs/tools/golden-values.json.
  */
@@ -76,6 +77,42 @@ class RefSpContractIT {
     @Test
     void unknownSecurityThrows1404() {
         assertThatThrownBy(() -> sp.lookup(rid(), KeyType.SECURITY_ID, "NOPE"))
+                .isInstanceOf(WcException.BusinessRule.class);
+    }
+
+    @Test
+    void settlementAndHolidayRoll() {
+        var t2 = sp.businessDays(rid(), DayFunction.ADD, "NYSE", "20260316", "", 2);
+        assertThat(t2.date()).isEqualTo("20260318");
+        var gf = sp.businessDays(rid(), DayFunction.ADD, "NYSE", "20260402", "", 1);
+        assertThat(gf.date()).as("T+1 over Good Friday").isEqualTo("20260406");
+        var rolled = sp.businessDays(rid(), DayFunction.ADD, "", "20260403", "", 0);
+        assertThat(rolled.date()).isEqualTo("20260406");
+        assertThat(rolled.holiday()).isEqualTo("GOOD FRIDAY");
+        var back = sp.businessDays(rid(), DayFunction.ADD, "NYSE", "20260404", "", -1);
+        assertThat(back.date()).isEqualTo("20260402");
+        var sifma = sp.businessDays(rid(), DayFunction.ADD, "SIFMA", "20261009", "", 1);
+        assertThat(sifma.date()).as("SIFMA closed on Columbus Day").isEqualTo("20261013");
+    }
+
+    @Test
+    void countAndInfo() {
+        assertThat(sp.businessDays(rid(), DayFunction.COUNT, "NYSE", "20260316", "20260319", 0).count()).isEqualTo(3);
+        assertThat(sp.businessDays(rid(), DayFunction.COUNT, "NYSE", "20260227", "20260331", 0).count())
+                .isEqualTo(22);
+        var me = sp.businessDays(rid(), DayFunction.INFO, "NYSE", "20260331", "", 0);
+        assertThat(me.businessDay()).isTrue();
+        assertThat(me.monthEnd()).isTrue();
+        assertThat(sp.businessDays(rid(), DayFunction.INFO, "NYSE", "20261127", "", 0).earlyClose()).isTrue();
+    }
+
+    @Test
+    void calendarErrors() {
+        assertThatThrownBy(() -> sp.businessDays(rid(), DayFunction.INFO, "NYSE", "20301231", "", 0))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("REF-BR-013");
+        assertThatThrownBy(() -> sp.businessDays(rid(), DayFunction.COUNT, "NYSE", "20260319", "20260316", 0))
+                .isInstanceOf(WcException.BusinessRule.class);
+        assertThatThrownBy(() -> sp.businessDays(rid(), DayFunction.ADD, "LSE", "20260316", "", 1))
                 .isInstanceOf(WcException.BusinessRule.class);
     }
 }

@@ -3,8 +3,10 @@ package com.terrafortuna.wealthcore.spref;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
+import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import com.terrafortuna.wealthcore.spclient.SecurityInfo;
 import java.util.LinkedHashMap;
@@ -26,6 +28,10 @@ import org.springframework.web.bind.annotation.RestController;
  *       REF-BR-003; tradable only when ACTIVE, REF-BR-004).</li>
  *   <li>GET /api/ref/cusip/{cusip}/validation -> REFSP015: 200 valid, 422 check-digit mismatch (REF-BR-001)
  *       with the expected digit, 200 with the computed digit for an 8-character base.</li>
+ *   <li>GET /api/ref/calendars/{cal}/add?date=yyyyMMdd&amp;days=n -> REFSP010 ADD (REF-BR-010; a non-business date
+ *       is rolled first, REF-BR-011), GET /api/ref/calendars/{cal}/count?from=&amp;to= -> CNT (business days after
+ *       from up to to), GET /api/ref/calendars/{cal}/days/{date} -> INFO (business day, month end, early close,
+ *       holiday). 400 bad input (1001), 404 outside the loaded calendar (REF-BR-013).</li>
  * </ul>
  * 404 unknown security (1404), 400 bad lookup key or characters (1001 on lookup, 1012), 503 technical.
  */
@@ -82,6 +88,39 @@ public class RefController {
         body.put("message", c.result().message());
         HttpStatus st = "1001".equals(c.result().code()) ? HttpStatus.UNPROCESSABLE_ENTITY : HttpStatus.OK;
         return ResponseEntity.status(st).body(body);
+    }
+
+    @GetMapping("/calendars/{cal}/add")
+    public Map<String, Object> addBusinessDays(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String cal, @RequestParam String date, @RequestParam int days) {
+        return dayBody(sp.businessDays(Correlation.orNew(requestId), DayFunction.ADD, cal, date, "", days));
+    }
+
+    @GetMapping("/calendars/{cal}/count")
+    public Map<String, Object> countBusinessDays(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String cal, @RequestParam String from, @RequestParam String to) {
+        return dayBody(sp.businessDays(Correlation.orNew(requestId), DayFunction.COUNT, cal, from, to, 0));
+    }
+
+    @GetMapping("/calendars/{cal}/days/{date}")
+    public Map<String, Object> dayInfo(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String cal, @PathVariable String date) {
+        return dayBody(sp.businessDays(Correlation.orNew(requestId), DayFunction.INFO, cal, date, "", 0));
+    }
+
+    private static Map<String, Object> dayBody(BusinessDayCalc d) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("date", d.date());
+        body.put("count", d.count());
+        body.put("businessDay", d.businessDay());
+        body.put("monthEnd", d.monthEnd());
+        body.put("earlyClose", d.earlyClose());
+        body.put("holiday", d.holiday());
+        body.put("message", d.result().message());
+        return body;
     }
 
     @ExceptionHandler(WcException.BusinessRule.class)
