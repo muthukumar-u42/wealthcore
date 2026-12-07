@@ -160,6 +160,20 @@ REFSP010:
     - {name: p_holiday,     type: "char(30)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP014:
+  schema: wcl_ref
+  module: REFSP014
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_param_id,    type: "char(16)",   mode: in}
+    - {name: p_as_of,       type: "char(8)",    mode: in}
+    - {name: p_value,       type: "num(9,8)",   mode: out}
+    - {name: p_eff_from,    type: "char(8)",    mode: out}
+    - {name: p_eff_to,      type: "char(8)",    mode: out}
+    - {name: p_approved_by, type: "char(8)",    mode: out}
+    - {name: p_description, type: "char(40)",   mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
 REFSP015:
   schema: wcl_ref
   module: REFSP015

@@ -51,6 +51,12 @@ MAP = {
     # FS-SCHED-ID is X(8) on VSAM (E-07): the PG key carries the same 8 characters
     "FEESCHD": ("wcl_fee.fee_schedule", {"schedule_id": lambda r: str(r["FS-SCHED-ID"])[:8], "method": "FS-METHOD",
                                          "eff_from": "FS-EFF-FROM", "eff_to": "FS-EFF-TO"}),
+    # REF-BR-040 dated parameters (same rows as WCL.REF.PARAM.KSDS; REFSP014)
+    "REFPARM": ("wcl_ref.ref_reg_param", {"param_id": "PM-PARAM-ID", "eff_from": "PM-EFF-FROM",
+                                          "eff_to": "PM-EFF-TO", "value": "PM-VALUE",
+                                          "approved_by": "PM-APPROVED-BY",
+                                          # PM-DESCRIPTION is X(40) on VSAM: same 40 characters here
+                                          "description": lambda r: str(r.get("PM-DESCRIPTION") or "")[:40]}),
     # CSH balance as of the seed date (CB-LAST-MOVE-DATE); CSHSP001/002 read the latest row
     "CSHBAL": ("wcl_csh.csh_balance", {"account_no": "CB-ACCOUNT-NO", "bus_date": "CB-LAST-MOVE-DATE",
                                        "cash_bal": "CB-CASH-BAL", "margin_bal": "CB-MARGIN-DEBIT",

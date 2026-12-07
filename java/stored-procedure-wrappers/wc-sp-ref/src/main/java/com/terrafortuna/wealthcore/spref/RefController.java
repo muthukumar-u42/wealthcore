@@ -5,6 +5,7 @@ import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
+import com.terrafortuna.wealthcore.spclient.ParamValue;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
@@ -32,6 +33,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       is rolled first, REF-BR-011), GET /api/ref/calendars/{cal}/count?from=&amp;to= -> CNT (business days after
  *       from up to to), GET /api/ref/calendars/{cal}/days/{date} -> INFO (business day, month end, early close,
  *       holiday). 400 bad input (1001), 404 outside the loaded calendar (REF-BR-013).</li>
+ *   <li>GET /api/ref/params/{id}[?asOf=yyyyMMdd] -> REFSP014: the value effective on the date with its range
+ *       (REF-BR-040); 404 unknown or not effective (1404), 409 overlapping ranges (1409).</li>
  * </ul>
  * 404 unknown security (1404), 400 bad lookup key or characters (1001 on lookup, 1012), 503 technical.
  */
@@ -111,6 +114,22 @@ public class RefController {
         return dayBody(sp.businessDays(Correlation.orNew(requestId), DayFunction.INFO, cal, date, "", 0));
     }
 
+    @GetMapping("/params/{id}")
+    public Map<String, Object> parameter(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String id, @RequestParam(defaultValue = "") String asOf) {
+        ParamValue v = sp.parameter(Correlation.orNew(requestId), id, asOf);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("paramId", v.paramId());
+        body.put("value", v.value());
+        body.put("effFrom", v.effFrom());
+        body.put("effTo", v.effTo());
+        body.put("approvedBy", v.approvedBy());
+        body.put("description", v.description());
+        body.put("message", v.result().message());
+        return body;
+    }
+
     private static Map<String, Object> dayBody(BusinessDayCalc d) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("date", d.date());
@@ -127,6 +146,7 @@ public class RefController {
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
             case "1404" -> HttpStatus.NOT_FOUND;
+            case "1409" -> HttpStatus.CONFLICT;
             case "1001", "1012" -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };

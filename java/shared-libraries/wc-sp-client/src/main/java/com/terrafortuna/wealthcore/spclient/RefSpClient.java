@@ -9,8 +9,8 @@ import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP015 CUSIP
- * validate.
+ * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP014 parameter
+ * read, REFSP015 CUSIP validate.
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class RefSpClient {
@@ -98,6 +98,32 @@ public class RefSpClient {
                     "Y".equals(trim(cs.getString(9))), "Y".equals(trim(cs.getString(10))),
                     "Y".equals(trim(cs.getString(11))), trim(cs.getString(12)),
                     new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
+    }
+
+    /**
+     * REFSP014. {@code asOf} yyyyMMdd (trade date for fees, business date for rates; blank = today). Throws
+     * BusinessRule on 1001 (bad id / date), 1404 (unknown or no value effective) and 1409 (overlapping ranges).
+     */
+    public ParamValue parameter(String requestId, String paramId, String asOf) {
+        return OrderSpClient.withRetry(() -> parameterOnce(requestId, paramId, asOf), ParamValue::result);
+    }
+
+    public ParamValue parameterOnce(String requestId, String paramId, String asOf) {
+        String sql = "CALL " + schema + ".refsp014(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, paramId == null ? "" : paramId);
+            cs.setString(3, asOf == null ? "" : asOf);
+            for (int i = 4; i <= 10; i++) {
+                int t = i == 4 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            return new ParamValue(paramId == null ? "" : paramId.strip().toUpperCase(), asOf == null ? "" : asOf,
+                    cs.getBigDecimal(4), trim(cs.getString(5)), trim(cs.getString(6)), trim(cs.getString(7)),
+                    trim(cs.getString(8)), new SpResultCode(trim(cs.getString(9)), trim(cs.getString(10))));
         });
     }
 

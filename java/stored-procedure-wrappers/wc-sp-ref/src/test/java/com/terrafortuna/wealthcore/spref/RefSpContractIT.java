@@ -16,12 +16,13 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_ref.refsp010/011/015 -> wc-spbridge -> GnuCOBOL. Runs only when
+ * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_ref.refsp010/011/014/015 -> wc-spbridge -> GnuCOBOL. Runs only when
  * WC_PG_URL is set (database/postgres/setup.sh done, REFSP011/015 + REFU0150 compiled with runtime/wcbuild.py).
  * The golden CUSIPs come from documentation/srs/tools/golden-values.json.
  */
 class RefSpContractIT {
     static RefSpClient sp;
+    static JdbcTemplate jdbc;
 
     @BeforeAll
     static void connect() {
@@ -29,7 +30,8 @@ class RefSpContractIT {
         assumeTrue(url != null && !url.isBlank(), "WC_PG_URL not set - contract test skipped");
         var ds = new DriverManagerDataSource(url, System.getenv().getOrDefault("WC_PG_USER", "wcl"),
                 System.getenv().getOrDefault("WC_PG_PASSWORD", "wcl"));
-        sp = new RefSpClient(new JdbcTemplate(ds), "wcl_ref");
+        jdbc = new JdbcTemplate(ds);
+        sp = new RefSpClient(jdbc, "wcl_ref");
     }
 
     static String rid() {
@@ -114,5 +116,36 @@ class RefSpContractIT {
                 .isInstanceOf(WcException.BusinessRule.class);
         assertThatThrownBy(() -> sp.businessDays(rid(), DayFunction.ADD, "LSE", "20260316", "", 1))
                 .isInstanceOf(WcException.BusinessRule.class);
+    }
+
+    @Test
+    void parameterByEffectiveDate() {
+        var taf = sp.parameter(rid(), "TAF_PER_SHARE", "20260316");
+        assertThat(taf.value()).isEqualByComparingTo("0.000166");
+        var old = sp.parameter(rid(), "sec31_rate", "20240101");
+        assertThat(old.value()).isEqualByComparingTo("8.00");
+        assertThat(old.effTo()).isEqualTo("20240521");
+        var now = sp.parameter(rid(), "SEC31_RATE", "20260316");
+        assertThat(now.value()).isEqualByComparingTo("27.80");
+        assertThat(now.effFrom()).isEqualTo("20250101");
+        assertThatThrownBy(() -> sp.parameter(rid(), "SEC31_RATE", "20240601"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NO VALUE EFFECTIVE");
+        assertThatThrownBy(() -> sp.parameter(rid(), "NOPE", "20260316"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
+    }
+
+    @Test
+    void overlappingRangesAreRefused() {
+        jdbc.update("DELETE FROM wcl_ref.ref_reg_param WHERE param_id = 'ZZ_OVERLAP_IT'");
+        jdbc.update("INSERT INTO wcl_ref.ref_reg_param (param_id, eff_from, eff_to, value, approved_by) VALUES "
+                + "('ZZ_OVERLAP_IT', '2026-01-01', '2026-12-31', 1, 'IT'), "
+                + "('ZZ_OVERLAP_IT', '2026-06-01', '9999-12-31', 2, 'IT')");
+        try {
+            assertThat(sp.parameter(rid(), "ZZ_OVERLAP_IT", "20260301").value()).isEqualByComparingTo("1");
+            assertThatThrownBy(() -> sp.parameter(rid(), "ZZ_OVERLAP_IT", "20260701"))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("OVERLAPPING");
+        } finally {
+            jdbc.update("DELETE FROM wcl_ref.ref_reg_param WHERE param_id = 'ZZ_OVERLAP_IT'");
+        }
     }
 }

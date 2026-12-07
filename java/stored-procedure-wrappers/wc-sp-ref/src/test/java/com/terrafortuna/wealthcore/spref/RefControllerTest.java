@@ -12,10 +12,12 @@ import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
+import com.terrafortuna.wealthcore.spclient.ParamValue;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
 import com.terrafortuna.wealthcore.spclient.SecurityInfo;
+import java.math.BigDecimal;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -92,5 +94,24 @@ class RefControllerTest {
                         "REF-BR-013 NYSE 20301231 IS OUTSIDE THE LOADED CALENDAR")));
         mvc.perform(get("/api/ref/calendars/NYSE/days/20301231")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.resultCode").value("1404"));
+    }
+
+    @Test
+    void parameterValueWithRange() throws Exception {
+        when(sp.parameter(anyString(), eq("SEC31_RATE"), eq("20240101"))).thenReturn(new ParamValue("SEC31_RATE",
+                "20240101", new BigDecimal("8.00000000"), "20230227", "20240521", "REFSUP01",
+                "SEC SECTION 31 FEE USD PER MILLION", new SpResultCode("0000", "SEC31_RATE = 8.00000000")));
+        mvc.perform(get("/api/ref/params/SEC31_RATE").param("asOf", "20240101"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.value").value(8.0))
+                .andExpect(jsonPath("$.effTo").value("20240521"));
+    }
+
+    @Test
+    void overlappingRangesIs409() throws Exception {
+        when(sp.parameter(anyString(), eq("BAD"), eq(""))).thenThrow(new WcException.BusinessRule(
+                new SpResultCode("1409", "REF-BR-040 BAD HAS OVERLAPPING RANGES ON 20261208")));
+        mvc.perform(get("/api/ref/params/BAD")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.resultCode").value("1409"));
     }
 }
