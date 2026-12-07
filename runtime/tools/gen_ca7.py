@@ -70,6 +70,9 @@ def stream_of(job: str, sid: str) -> str:
             return name
     if re.match(r"^J[A-Z]{3}Z[A-Z]{3}$", job):
         return "BACKUP-DAILY"
+    # per-app daily transaction / decision reports (22:00-22:59, after REC-EOD)
+    if re.match(r"^J[A-Z]{3}R(TRN|DEC)$", job):
+        return "RPT-DAILY"
     return "GLX-EOD" if job.startswith("JGLX") else "PREOPEN"
 
 

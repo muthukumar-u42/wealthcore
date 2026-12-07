@@ -32,6 +32,12 @@ clusters:
   - {name: WCL.CPA.EVENT.KSDS,     copybook: CPACEVNT, key: EV-EVENT-ID,    app: CPA}
   - {name: WCL.CPA.HOLDSNAP.KSDS,  copybook: CPACHSNP, key: HS-KEY,         app: CPA}
   - {name: WCL.CPA.ENTL.KSDS,      copybook: CPACENTL, key: EN-KEY,         app: CPA}
+  - {name: WCL.PRT.VALDLY.KSDS,    copybook: PRTCVALD, key: VD-KEY,         app: PRT}
+  - {name: WCL.PRT.ACCTVAL.KSDS,   copybook: PRTCAVAL, key: AV-KEY,         app: PRT}
+  - {name: WCL.PRT.RETURNS.KSDS,   copybook: PRTCRETN, key: PF-KEY,         app: PRT}
+  - {name: WCL.PRT.MODEL.KSDS,     copybook: PRTCMODL, key: MD-MODEL-ID,    app: PRT}
+  - {name: WCL.PRT.ACCTMDL.KSDS,   copybook: PRTCAMDL, key: MA-ACCOUNT-NO,  app: PRT}
+  - {name: WCL.PRT.DRIFT.KSDS,     copybook: PRTCDRFT, key: DR-KEY,         app: PRT}
   - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
   - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
   - {name: WCL.ADV.GRID.KSDS,      copybook: ADVCGRID, key: GR-GRID-ID,     app: ADV}
@@ -112,6 +118,7 @@ gdg:
   - {base: WCL.CSH.IN.JOURNAL,         limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHJRNL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCPAPAYD.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.PRT.JPRTDRFT.DRIFT,     limit: 10, lrecl: 300}
   - {base: WCL.CSH.IN.ACH,             limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHACH.MOVES,      limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHACH.NACHA,      limit: 30, lrecl: 94}
@@ -144,6 +151,8 @@ gdg:
   - {base: WCL.CUS.JCUSRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CPA.JCPARTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CPA.JCPARDEC.DECRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.PRT.JPRTRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.PRT.JPRTRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSWHIF.WHIFRPT,   limit: 10, lrecl: 133}
   # GL posting requests from every subledger (GLX-BR-010)
   - {base: WCL.GLX.IN.TRD,             limit: 10, lrecl: 250}
@@ -170,6 +179,7 @@ gdg:
   - {base: WCL.CLI.REJECTS,                 limit: 40, lrecl: 400}
   - {base: WCL.CUS.REJECTS,                 limit: 40, lrecl: 400}
   - {base: WCL.CPA.REJECTS,                 limit: 40, lrecl: 400}
+  - {base: WCL.PRT.REJECTS,                 limit: 40, lrecl: 400}
   - {base: WCL.REF.JREFZSEC.SECMAST.DLY,          limit: 10, lrecl: 1200}
   - {base: WCL.REF.JREFZSEC.SECMAST.WKY,          limit: 8 , lrecl: 1200}
   - {base: WCL.REF.JREFZSEC.SECMAST.MTH,          limit: 13, lrecl: 1200}
@@ -282,6 +292,30 @@ gdg:
   - {base: WCL.CPA.JCPAZENT.CPAENTL.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.CPA.JCPAZENT.CPAENTL.MTH,          limit: 13, lrecl: 200}
   - {base: WCL.CPA.JCPAZENT.CPAENTL.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZVAL.PRTVALD.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.PRT.JPRTZVAL.PRTVALD.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZVAL.PRTVALD.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.PRT.JPRTZVAL.PRTVALD.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZAVL.PRTAVAL.DLY,          limit: 10, lrecl: 300}
+  - {base: WCL.PRT.JPRTZAVL.PRTAVAL.WKY,          limit: 8 , lrecl: 300}
+  - {base: WCL.PRT.JPRTZAVL.PRTAVAL.MTH,          limit: 13, lrecl: 300}
+  - {base: WCL.PRT.JPRTZAVL.PRTAVAL.YRL,          limit: 7 , lrecl: 300}
+  - {base: WCL.PRT.JPRTZRET.PRTRETN.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.PRT.JPRTZRET.PRTRETN.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZRET.PRTRETN.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.PRT.JPRTZRET.PRTRETN.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZMDL.PRTMODL.DLY,          limit: 10, lrecl: 200}
+  - {base: WCL.PRT.JPRTZMDL.PRTMODL.WKY,          limit: 8 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZMDL.PRTMODL.MTH,          limit: 13, lrecl: 200}
+  - {base: WCL.PRT.JPRTZMDL.PRTMODL.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.PRT.JPRTZAMD.PRTAMDL.DLY,          limit: 10, lrecl: 80}
+  - {base: WCL.PRT.JPRTZAMD.PRTAMDL.WKY,          limit: 8 , lrecl: 80}
+  - {base: WCL.PRT.JPRTZAMD.PRTAMDL.MTH,          limit: 13, lrecl: 80}
+  - {base: WCL.PRT.JPRTZAMD.PRTAMDL.YRL,          limit: 7 , lrecl: 80}
+  - {base: WCL.PRT.JPRTZDRF.PRTDRFT.DLY,          limit: 10, lrecl: 300}
+  - {base: WCL.PRT.JPRTZDRF.PRTDRFT.WKY,          limit: 8 , lrecl: 300}
+  - {base: WCL.PRT.JPRTZDRF.PRTDRFT.MTH,          limit: 13, lrecl: 300}
+  - {base: WCL.PRT.JPRTZDRF.PRTDRFT.YRL,          limit: 7 , lrecl: 300}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.DLY,          limit: 10, lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.MTH,          limit: 13, lrecl: 150}
@@ -438,4 +472,12 @@ gdg:
   - {base: WCL.CPA.JCPAZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.CPA.JCPAZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.CPA.JCPAZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.PRT.JPRTZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.PRT.JPRTZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.PRT.JPRTZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.PRT.JPRTZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.PRT.JPRTZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.PRT.JPRTZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.PRT.JPRTZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.PRT.JPRTZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS

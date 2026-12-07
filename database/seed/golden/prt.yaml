@@ -1,0 +1,30 @@
+# Golden PRT reference data: model portfolios (PRT_MODEL / PRT_MODEL_TARGET). All data synthetic.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+# Buckets EQ (EQ/ET/MF), FI (CB/TS), CA (cash + sweep). Bands: absolute points / relative % of
+# target (PRT-BR-020 defaults 5.00 / 25.00); MD-MIN-VALUE = rebalance-queue floor (PRT-BR-021).
+# Account assignments (WCL.PRT.ACCTMDL.KSDS) are made online (PR02); the golden accounts are not
+# advisory, so none are seeded.
+PRTMODL:
+  copybook: PRTCMODL
+  cluster: WCL.PRT.MODEL.KSDS
+  defaults: {MD-STATUS: A, MD-MIN-VALUE: 25000.00, MD-TARGET-CNT: 3, MD-EFF-DATE: 20250101,
+             MD-APPROVED-BY: ICMTEE01}
+  records:
+    # PRT-EX-4: balanced 60/35/5 at the default 5.00-point band
+    - {MD-MODEL-ID: BAL60355, MD-NAME: "BALANCED 60/35/5", MD-RISK-LEVEL: 3,
+       MD-TARGET: [{MD-TGT-BUCKET: EQ, MD-TGT-PCT: 60.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: FI, MD-TGT-PCT: 35.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: CA, MD-TGT-PCT: 5.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00}]}
+    # PRT-EX-4 variant: same weights, tight 4.00-point band
+    - {MD-MODEL-ID: BAL6035T, MD-NAME: "BALANCED 60/35/5 TIGHT BAND", MD-RISK-LEVEL: 3,
+       MD-TARGET: [{MD-TGT-BUCKET: EQ, MD-TGT-PCT: 60.00, MD-BAND-ABS: 4.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: FI, MD-TGT-PCT: 35.00, MD-BAND-ABS: 4.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: CA, MD-TGT-PCT: 5.00, MD-BAND-ABS: 4.00, MD-BAND-REL: 25.00}]}
+    - {MD-MODEL-ID: GRO80155, MD-NAME: "GROWTH 80/15/5", MD-RISK-LEVEL: 4,
+       MD-TARGET: [{MD-TGT-BUCKET: EQ, MD-TGT-PCT: 80.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: FI, MD-TGT-PCT: 15.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: CA, MD-TGT-PCT: 5.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00}]}
+    - {MD-MODEL-ID: INC30601, MD-NAME: "INCOME 30/60/10", MD-RISK-LEVEL: 2,
+       MD-TARGET: [{MD-TGT-BUCKET: EQ, MD-TGT-PCT: 30.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: FI, MD-TGT-PCT: 60.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00},
+                   {MD-TGT-BUCKET: CA, MD-TGT-PCT: 10.00, MD-BAND-ABS: 5.00, MD-BAND-REL: 25.00}]}

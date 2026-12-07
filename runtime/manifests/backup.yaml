@@ -35,6 +35,12 @@ backups:
   - {app: CPA, abc: EVT, cluster: WCL.CPA.EVENT.KSDS,    dd: CPAEVNT,  hash: EV-RATE}
   - {app: CPA, abc: HSN, cluster: WCL.CPA.HOLDSNAP.KSDS, dd: CPAHSNP,  hash: HS-SETTLED-QTY}
   - {app: CPA, abc: ENT, cluster: WCL.CPA.ENTL.KSDS,     dd: CPAENTL,  hash: EN-GROSS-CASH}
+  - {app: PRT, abc: VAL, cluster: WCL.PRT.VALDLY.KSDS,   dd: PRTVALD,  hash: VD-MV-TD}
+  - {app: PRT, abc: AVL, cluster: WCL.PRT.ACCTVAL.KSDS,  dd: PRTAVAL,  hash: AV-ACCT-VALUE}
+  - {app: PRT, abc: RET, cluster: WCL.PRT.RETURNS.KSDS,  dd: PRTRETN,  hash: PF-EMV}
+  - {app: PRT, abc: MDL, cluster: WCL.PRT.MODEL.KSDS,    dd: PRTMODL,  hash: MD-MIN-VALUE}
+  - {app: PRT, abc: AMD, cluster: WCL.PRT.ACCTMDL.KSDS,  dd: PRTAMDL,  hash: ""}
+  - {app: PRT, abc: DRF, cluster: WCL.PRT.DRIFT.KSDS,    dd: PRTDRFT,  hash: DR-ACCT-VALUE}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
@@ -76,3 +82,5 @@ reports:
   - {app: CUS, abc: RDC, gdg: WCL.CUS.JCUSRDEC.DECRPT, dd: DECRPT, after: CUSRDEC}
   - {app: CPA, abc: RTN, gdg: WCL.CPA.JCPARTRN.TRNRPT, dd: TRNRPT, after: CPARTRN}
   - {app: CPA, abc: RDC, gdg: WCL.CPA.JCPARDEC.DECRPT, dd: DECRPT, after: CPARDEC}
+  - {app: PRT, abc: RTN, gdg: WCL.PRT.JPRTRTRN.TRNRPT, dd: TRNRPT, after: PRTRTRN}
+  - {app: PRT, abc: RDC, gdg: WCL.PRT.JPRTRDEC.DECRPT, dd: DECRPT, after: PRTRDEC}
