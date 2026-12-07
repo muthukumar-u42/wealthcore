@@ -202,9 +202,9 @@ def main() -> int:
               ("DOC" if "CIP CL00010003 SCORE 070 STATUS DOC" in k16 else "?") + "->" + s(cl, "CL00010003", "CC-CIP-STATUS"))
         check("CLI-BR-020 documented account OPEN, RST-CIP lifted", "OPEN|[]",
               f"{s(ac, 'AC00010003', 'AC-STATUS')}|{rst('AC00010003')}")
-        check("CLI-BR-020 OWEN 30 -> REJ, account CLOSING", "REJ|CLOSING",
+        check("CLI-BR-020 OWEN 30 -> REJ, CLOSING, empty -> CLOSED by JCLICLOS (CLI-BR-031)", "REJ|CLOSED",
               f"{s(cl, 'CL00010004', 'CC-CIP-STATUS')}|{s(ac, 'AC00010004', 'AC-STATUS')}")
-        check("CLI-BR-020 IRIS DOC not verified in 30 days (deadline 04-15) -> CLOSING 04-16", "CLOSING|20260416|RST-CIP",
+        check("CLI-BR-020 IRIS DOC not verified by 04-15 -> CLOSING, empty -> CLOSED 04-16", "CLOSED|20260416|RST-CIP",
               f"{s(ac, 'AC00010005', 'AC-STATUS')}|{s(ac, 'AC00010005', 'AC-STATUS-DATE')}|{','.join(rst('AC00010005'))}")
         check("CLI-BR-020 CIP-EXPR alert raised once", 1, kall.count("ALERT CIP-EXPR CL00010005"))
         # ---- watch list

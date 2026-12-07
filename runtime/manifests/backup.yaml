@@ -63,6 +63,7 @@ backups:
 reports:
   - {app: CLI, abc: RTN, gdg: WCL.CLI.JCLIRTRN.TRNRPT, dd: TRNRPT, after: CLIRTRN}
   - {app: CLI, abc: RDC, gdg: WCL.CLI.JCLIRDEC.DECRPT, dd: DECRPT, after: CLIRDEC}
+  - {app: CLI, abc: CLS, gdg: WCL.CLI.JCLICLOS.CLOSRPT, dd: CLOSRPT, after: CLICLOS}
   - {app: REF, abc: RTN, gdg: WCL.REF.JREFRTRN.TRNRPT, dd: TRNRPT, after: REFRTRN}
   - {app: REF, abc: RDC, gdg: WCL.REF.JREFRDEC.DECRPT, dd: DECRPT, after: REFRDEC}
   - {app: REF, abc: PXT, gdg: WCL.REF.JREFPRXT.PRICEXT, dd: PRICEXT, after: REFPRXT, lrecl: 120, recfm: FB}
