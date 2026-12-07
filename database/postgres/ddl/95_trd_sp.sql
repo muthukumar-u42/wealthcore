@@ -43,3 +43,11 @@ CREATE TABLE IF NOT EXISTS trd_sp_request_log (
     CONSTRAINT trd_sp_request_log_pk PRIMARY KEY (request_id)
 );
 COMMENT ON TABLE trd_sp_request_log IS 'TRD SP idempotency log (WC-SP-004); ref_id = cancel request / confirm request id';
+
+-- TRDSP002 confirm reprint requests (TR05) are TRD_CONFIRM rows keyed RP + yyyymmdd + seq;
+-- payload {type REPRINT, tradeId, confirmNo, requestedBy, delivery M/E, status QUEUED}.
+CREATE SEQUENCE IF NOT EXISTS trd_confirm_req_seq MAXVALUE 999999 CYCLE;
+-- (jsonb_extract_path_text form: GixSQL does not pass the ->> operator through)
+CREATE INDEX IF NOT EXISTS trd_confirm_reprint_ix2
+    ON trd_confirm (jsonb_extract_path_text(payload, 'tradeId'), jsonb_extract_path_text(payload, 'status'))
+    WHERE jsonb_extract_path_text(payload, 'type') = 'REPRINT';

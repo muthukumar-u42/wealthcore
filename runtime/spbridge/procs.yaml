@@ -377,3 +377,41 @@ TRDSP004:
     - {name: p_trade_id,      type: "char(20)",   mode: out}
     - {name: p_result_code,   type: "char(4)",    mode: out}
     - {name: p_result_msg,    type: "char(200)",  mode: out}
+TRDSP006:
+  schema: wcl_trd
+  module: TRDSP006
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_account_no,    type: "char(10)",   mode: in}
+    - {name: p_security_id,   type: "char(12)",   mode: in}
+    - {name: p_side,          type: "char(2)",    mode: in}
+    - {name: p_quantity,      type: "num(13,4)",  mode: in}
+    - {name: p_price,         type: "num(9,6)",   mode: in}
+    - {name: p_accrued,       type: "num(11,2)",  mode: in}
+    - {name: p_trade_date,    type: "char(8)",    mode: in}
+    - {name: p_sched_id,      type: "char(8)",    mode: in}
+    - {name: p_edelivery,     type: "char(1)",    mode: in}
+    - {name: p_hh_aum,        type: "num(13,2)",  mode: in}
+    - {name: p_principal,     type: "num(13,2)",  mode: out}
+    - {name: p_commission,    type: "num(9,2)",   mode: out}
+    - {name: p_sec_fee,       type: "num(7,2)",   mode: out}
+    - {name: p_taf_fee,       type: "num(7,2)",   mode: out}
+    - {name: p_handling,      type: "num(7,2)",   mode: out}
+    - {name: p_net_amount,    type: "num(13,2)",  mode: out}
+    - {name: p_waiver_cd,     type: "char(2)",    mode: out}
+    - {name: p_sched_used,    type: "char(8)",    mode: out}
+    - {name: p_asset_class,   type: "char(2)",    mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}
+TRDSP002:
+  schema: wcl_trd
+  module: TRDSP002
+  params:
+    - {name: p_request_id,    type: "char(36)",   mode: in}
+    - {name: p_trade_id,      type: "char(20)",   mode: in}
+    - {name: p_requested_by,  type: "char(8)",    mode: in}
+    - {name: p_delivery,      type: "char(1)",    mode: in}
+    - {name: p_reprint_id,    type: "char(16)",   mode: out}
+    - {name: p_confirm_no,    type: "char(12)",   mode: out}
+    - {name: p_result_code,   type: "char(4)",    mode: out}
+    - {name: p_result_msg,    type: "char(200)",  mode: out}

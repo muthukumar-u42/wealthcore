@@ -4,7 +4,10 @@ package com.terrafortuna.wealthcore.sptrd;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import com.terrafortuna.wealthcore.spclient.ChargesQuery;
+import com.terrafortuna.wealthcore.spclient.ChargesWhatIf;
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -56,6 +59,7 @@ class TradeSpContractIT {
     static void cleanup() {
         if (jdbc != null) {
             jdbc.update("DELETE FROM wcl_trd.trd_cancel_req WHERE trade_id LIKE 'WCIT2026031%'");
+            jdbc.update("DELETE FROM wcl_trd.trd_confirm WHERE payload->>'tradeId' LIKE 'WCIT2026031%'");
             for (String r : REQS) {
                 jdbc.update("DELETE FROM wcl_trd.trd_sp_request_log WHERE request_id = ?", r);
             }
@@ -151,5 +155,77 @@ class TradeSpContractIT {
                 + " WHERE cancel_req_id = ?", String.class, id)).isEqualTo("OPS01/SUP01/AP");
         assertThat(sp.decideCancelOnce(rid(), "CX00000000000000", "A", "SUP01", "TRD-SUP", null).result().code())
                 .isEqualTo("1404");
+    }
+
+    static ChargesWhatIf what(String acct, String sec, String side, String qty, String px, String ai, boolean ed,
+            String aum) {
+        return sp.chargesOnce(UUID.randomUUID().toString(), new ChargesQuery(acct, sec, side, new BigDecimal(qty),
+                new BigDecimal(px), new BigDecimal(ai), "20260316", null, ed, new BigDecimal(aum)));
+    }
+
+    @Test
+    void chargesWhatIfMatchesTheSrsWorkedExamples() {
+        // TRD-EX-1 GT-001 buy 1,250 @ 42.1728, household AUM 412,000 (handling waived)
+        var ex1 = what("AC00004417", "TFAC", "B", "1250", "42.1728", "0", false, "412000");
+        assertThat(ex1.result().code()).isEqualTo("0000");
+        assertThat(ex1.principal()).isEqualByComparingTo("52716.00");
+        assertThat(ex1.commission()).isEqualByComparingTo("127.72");
+        assertThat(ex1.netAmount()).isEqualByComparingTo("52843.72");
+        assertThat(ex1.scheduleUsed()).isEqualTo("EQ-STD-0");
+        // TRD-EX-4 GT-003 sell 800 @ 118.40: SEC 31 and TAF
+        var ex4 = what("AC00003388", "TFAC", "S", "800", "118.40", "0", true, "0");
+        assertThat(ex4.commission()).isEqualByComparingTo("169.72");
+        assertThat(ex4.secFee()).isEqualByComparingTo("2.64");
+        assertThat(ex4.tafFee()).isEqualByComparingTo("0.14");
+        assertThat(ex4.netAmount()).isEqualByComparingTo("94547.50");
+        // TRD-EX-5 TAF cap: 60,000 shares x 0.000166 = 9.96 -> 8.30; commission capped at 500.00
+        var ex5 = what("AC00003388", "TFAC", "S", "60000", "10", "0", true, "0");
+        assertThat(ex5.tafFee()).isEqualByComparingTo("8.30");
+        assertThat(ex5.commission()).isEqualByComparingTo("500.00");
+        // TRD-EX-7 GT-002 bond: $100,000 face @ 101.375 + AI 1,341.67, $2.50 per bond
+        var ex7 = what("AC00004417", "NWND31", "B", "100000", "101.375", "1341.67", true, "0");
+        assertThat(ex7.principal()).isEqualByComparingTo("101375.00");
+        assertThat(ex7.commission()).isEqualByComparingTo("250.00");
+        assertThat(ex7.netAmount()).isEqualByComparingTo("102966.67");
+        assertThat(ex7.assetClass()).isEqualTo("CB");
+        // TRD-BR-032 wrap account; TRD-BR-036 handling (no e-delivery, AUM under 250,000) on a minimum commission
+        var wrap = what("AC50000002", "TFAC", "B", "100", "50", "0", false, "0");
+        assertThat(wrap.waiverCode()).isEqualTo("WR");
+        assertThat(wrap.commission()).isEqualByComparingTo("0");
+        var small = what("AC00003388", "TFAC", "B", "100", "50", "0", false, "1000");
+        assertThat(small.commission()).isEqualByComparingTo("35.00");
+        assertThat(small.handling()).isEqualByComparingTo("5.95");
+        assertThat(small.netAmount()).isEqualByComparingTo("5040.95");
+        assertThat(what("AC00009999", "TFAC", "B", "100", "50", "0", true, "0").result().code()).isEqualTo("1404");
+        assertThat(what("AC00003388", "TFAC", "X", "100", "50", "0", true, "0").result().code()).isEqualTo("1001");
+    }
+
+    @Test
+    void confirmReprintQueuesOncePerTrade() {
+        String t = "WCIT20260316TRD0002";
+        String r1 = rid();
+        var q = sp.reprintOnce(r1, t, "SVC01", "M");
+        assertThat(q.result().code()).isEqualTo("0000");
+        assertThat(q.reprintId()).matches("RP\\d{14}");
+        assertThat(q.confirmNo()).isEqualTo("C26031600417");
+        assertThat(jdbc.queryForObject("SELECT payload->>'status' || '/' || (payload->>'delivery') || '/'"
+                + " || (payload->>'confirmKind') FROM wcl_trd.trd_confirm WHERE confirm_id = ?", String.class,
+                q.reprintId())).isEqualTo("QUEUED/M/TRADE");
+        // replay returns the same reprint; a second request for the trade is refused while one is queued
+        assertThat(sp.reprintOnce(r1, t, "SVC01", "M").reprintId()).isEqualTo(q.reprintId());
+        assertThat(sp.reprintOnce(rid(), t, "SVC02", "E").result().code()).isEqualTo("1409");
+        // TRD-BR-052 the cancel record reprints its cancel confirm
+        var cx = sp.reprintOnce(rid(), "WCIT20260317TRD0003", "SVC01", "E");
+        assertThat(cx.result().code()).isEqualTo("0000");
+        assertThat(jdbc.queryForObject("SELECT payload->>'confirmKind' FROM wcl_trd.trd_confirm WHERE confirm_id = ?",
+                String.class, cx.reprintId())).isEqualTo("CANCEL");
+        // TRD-BR-050 no confirm issued yet; unknown trade; bad delivery
+        jdbc.update("INSERT INTO wcl_trd.trd_trade (trade_id, account_no, trade_date, run_id, status)"
+                + " VALUES ('WCIT20260318TRD0004', 'AC0000IT02', DATE '2026-03-18', 'ITTRDSP000000001', 'BK')");
+        var nc = sp.reprintOnce(rid(), "WCIT20260318TRD0004", "SVC01", "M");
+        assertThat(nc.result().code()).isEqualTo("1409");
+        assertThat(nc.result().message()).contains("TRD-BR-050");
+        assertThat(sp.reprintOnce(rid(), "WCIT00000000TRD0000", "SVC01", "M").result().code()).isEqualTo("1404");
+        assertThat(sp.reprintOnce(rid(), t, "SVC01", "X").result().code()).isEqualTo("1001");
     }
 }

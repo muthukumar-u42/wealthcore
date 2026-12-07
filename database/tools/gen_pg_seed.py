@@ -58,7 +58,12 @@ MAP = {
                                                            ("S66", "AM-REG-S66")) if r.get(f) == "Y")}),
     # FS-SCHED-ID is X(8) on VSAM (E-07): the PG key carries the same 8 characters
     "FEESCHD": ("wcl_fee.fee_schedule", {"schedule_id": lambda r: str(r["FS-SCHED-ID"])[:8], "method": "FS-METHOD",
-                                         "eff_from": "FS-EFF-FROM", "eff_to": "FS-EFF-TO"}),
+                                         "eff_from": "FS-EFF-FROM", "eff_to": "FS-EFF-TO",
+                                         # 96_fee_sched_ext.sql: min / max / per-1,000 for TRDSP006 (TRD-BR-030/031)
+                                         "min_amt": lambda r: r.get("FS-MIN") or 0,
+                                         "max_amt": lambda r: r.get("FS-MAX") or 0,
+                                         "per_1000": lambda r: r.get("FS-PER-1000") or 0,
+                                         "description": lambda r: str(r.get("FS-DESCRIPTION") or "")[:40]}),
     # REF-BR-040 dated parameters (same rows as WCL.REF.PARAM.KSDS; REFSP014)
     "REFPARM": ("wcl_ref.ref_reg_param", {"param_id": "PM-PARAM-ID", "eff_from": "PM-EFF-FROM",
                                           "eff_to": "PM-EFF-TO", "value": "PM-VALUE",
@@ -146,6 +151,18 @@ def main():
                        f"run_id) VALUES ({lit(r['AC-ACCOUNT-NO'] + x['AC-RST-CODE'])}, {lit(r['AC-ACCOUNT-NO'])}, "
                        f"{lit(x['AC-RST-CODE'])}, 'SEED', '2026-01-02', {lit(exp)}, 'SEED') "
                        "ON CONFLICT ON CONSTRAINT cli_restriction_pk DO NOTHING;")
+    # FEE tiers (FS-TIER): cumulative principal bands, the last band open (FS-TIER-SIZE 0 -> to_amt NULL)
+    d = doc["FEESCHD"]
+    for r in d["records"]:
+        sid = str(r["FS-SCHED-ID"])[:8]
+        out.append(f"DELETE FROM wcl_fee.fee_tier WHERE schedule_id = {lit(sid)};")
+        lo = 0
+        for i, t in enumerate(r.get("FS-TIER", []) or [], start=1):
+            size = t["FS-TIER-SIZE"]
+            hi = None if not size else lo + size
+            out.append("INSERT INTO wcl_fee.fee_tier (schedule_id, tier_seq, from_amt, to_amt, rate, run_id) VALUES "
+                       f"({lit(sid)}, {i}, {lo}, {'NULL' if hi is None else hi}, {t['FS-TIER-RATE']}, 'SEED');")
+            lo = hi if hi is not None else lo
     out += calendar_rows()
     p = ROOT / "database/postgres/seed/01_golden.sql"
     p.write_text("\n".join(out) + "\n")

@@ -4,6 +4,9 @@ package com.terrafortuna.wealthcore.sptrd;
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.CancelRequestResult;
+import com.terrafortuna.wealthcore.spclient.ChargesQuery;
+import com.terrafortuna.wealthcore.spclient.ChargesWhatIf;
+import com.terrafortuna.wealthcore.spclient.ReprintResult;
 import com.terrafortuna.wealthcore.spclient.TradeBlotterPage;
 import com.terrafortuna.wealthcore.spclient.TradeInfo;
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
@@ -33,6 +36,10 @@ import org.springframework.web.bind.annotation.RestController;
  *       status PE; 403 maker not TRD-OPS (1403); 404 unknown trade; 409 already cancelled / open request.</li>
  *   <li>POST /api/trades/cancel-requests/{cancelReqId}/decision -> TRDSP004 checker (TR07): 200 AP / RJ; 403
  *       checker not TRD-SUP or checker = maker (GS-27); 404 unknown request; 409 not pending.</li>
+ *   <li>POST /api/trades/{tradeId}/confirm-reprints -> TRDSP002 (TR05): 202 with the reprint id and confirm
+ *       number; 404 unknown trade; 409 no confirm issued yet or a reprint already queued.</li>
+ *   <li>POST /api/trades/charges-what-if -> TRDSP006: principal, commission, SEC / TAF, handling and net as the
+ *       booking chain would charge them (TRD-BR-030..037); 404 unknown account / security / schedule.</li>
  * </ul>
  * Other business rejects are 422 with the rule id; technical failures 503.
  */
@@ -119,6 +126,44 @@ public class TradeController {
         CancelRequestResult r = sp.decideCancel(rid, cancelReqId, req.decision(), req.checker(), req.checkerRole(),
                 req.text());
         return ResponseEntity.ok(cancelBody(r, rid));
+    }
+
+    @PostMapping("/{tradeId}/confirm-reprints")
+    public ResponseEntity<Map<String, Object>> reprint(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String tradeId, @Valid @RequestBody ReprintRequest req) {
+        String rid = Correlation.orNew(requestId);
+        ReprintResult r = sp.reprint(rid, tradeId, req.requestedBy(), req.delivery());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("reprintId", r.reprintId());
+        body.put("tradeId", r.tradeId());
+        body.put("confirmNo", r.confirmNo());
+        body.put("message", r.result().message());
+        body.put("requestId", rid);
+        return ResponseEntity.status(HttpStatus.ACCEPTED).body(body);
+    }
+
+    @PostMapping("/charges-what-if")
+    public ResponseEntity<Map<String, Object>> charges(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @Valid @RequestBody ChargesRequest req) {
+        String rid = Correlation.orNew(requestId);
+        ChargesWhatIf c = sp.charges(rid, new ChargesQuery(req.accountNo(), req.securityId(), req.side(),
+                req.quantity(), req.price(), req.accruedInterest(), req.tradeDate(), req.scheduleId(), req.eDelivery(),
+                req.householdAum()));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("principal", c.principal());
+        body.put("commission", c.commission());
+        body.put("secFee", c.secFee());
+        body.put("tafFee", c.tafFee());
+        body.put("handling", c.handling());
+        body.put("totalCharges", c.totalCharges());
+        body.put("netAmount", c.netAmount());
+        body.put("waiverCode", c.waiverCode().isEmpty() ? null : c.waiverCode());
+        body.put("scheduleUsed", c.scheduleUsed());
+        body.put("assetClass", c.assetClass());
+        body.put("requestId", rid);
+        return ResponseEntity.ok(body);
     }
 
     private static Map<String, Object> cancelBody(CancelRequestResult r, String rid) {

@@ -14,6 +14,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.CancelRequestResult;
+import com.terrafortuna.wealthcore.spclient.ChargesWhatIf;
+import com.terrafortuna.wealthcore.spclient.ReprintResult;
 import com.terrafortuna.wealthcore.spclient.TradeBlotterPage;
 import com.terrafortuna.wealthcore.spclient.TradeInfo;
 import com.terrafortuna.wealthcore.spclient.TradeSpClient;
@@ -116,5 +118,42 @@ class TradeControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("AP"))
                 .andExpect(jsonPath("$.tradeId").value("WC20260316ORD0000417"));
+    }
+
+    @Test
+    void chargesWhatIfIs200AndBadSideIs400() throws Exception {
+        when(sp.charges(anyString(), any())).thenReturn(new ChargesWhatIf(new BigDecimal("94720.00"),
+                new BigDecimal("169.72"), new BigDecimal("2.64"), new BigDecimal("0.14"), BigDecimal.ZERO.setScale(2),
+                new BigDecimal("94547.50"), "", "EQ-STD-0", "EQ", new SpResultCode("0000", "S TFAC (EQ) ...")));
+        mvc.perform(post("/api/trades/charges-what-if").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"accountNo\":\"AC00003388\",\"securityId\":\"TFAC\",\"side\":\"S\",\"quantity\":800,"
+                        + "\"price\":118.40,\"tradeDate\":\"20260316\",\"eDelivery\":true}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCharges").value(172.50))
+                .andExpect(jsonPath("$.netAmount").value(94547.50))
+                .andExpect(jsonPath("$.waiverCode").doesNotExist());
+        mvc.perform(post("/api/trades/charges-what-if").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"accountNo\":\"AC00003388\",\"securityId\":\"TFAC\",\"side\":\"X\",\"quantity\":800,"
+                        + "\"price\":118.40,\"tradeDate\":\"20260316\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void reprintIs202AndUnconfirmedIs409() throws Exception {
+        when(sp.reprint(anyString(), eq("WC20260316ORD0000417"), eq("SVC01"), eq("M"))).thenReturn(
+                new ReprintResult("WC20260316ORD0000417", "RP20260318000001", "C26031600417",
+                        new SpResultCode("0000", "REPRINT RP20260318000001 OF TRADE CONFIRM C26031600417 QUEUED (M)")));
+        mvc.perform(post("/api/trades/WC20260316ORD0000417/confirm-reprints").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"requestedBy\":\"SVC01\",\"delivery\":\"M\"}"))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.reprintId").value("RP20260318000001"))
+                .andExpect(jsonPath("$.confirmNo").value("C26031600417"));
+        when(sp.reprint(anyString(), eq("WC20260318ORD0000999"), anyString(), anyString())).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1409",
+                        "TRD-BR-050 TRADE WC20260318ORD0000999 HAS NO CONFIRM YET (ISSUED BY T+1)")));
+        mvc.perform(post("/api/trades/WC20260318ORD0000999/confirm-reprints").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"requestedBy\":\"SVC01\",\"delivery\":\"E\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.ruleId").value("TRD-BR-050"));
     }
 }

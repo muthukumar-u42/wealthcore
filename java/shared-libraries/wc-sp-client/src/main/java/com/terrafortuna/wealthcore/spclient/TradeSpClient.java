@@ -139,6 +139,65 @@ public class TradeSpClient {
         });
     }
 
+    /** TRDSP006 charges what-if (read-only). 1001 bad input; 1404 account / security / schedule / parameter. */
+    public ChargesWhatIf charges(String requestId, ChargesQuery q) {
+        return OrderSpClient.withRetry(() -> chargesOnce(requestId, q), ChargesWhatIf::result);
+    }
+
+    public ChargesWhatIf chargesOnce(String requestId, ChargesQuery q) {
+        String sql = "CALL " + schema + ".trdsp006(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(q.accountNo()));
+            cs.setString(3, nz(q.securityId()));
+            cs.setString(4, nz(q.side()));
+            cs.setBigDecimal(5, zero(q.quantity()));
+            cs.setBigDecimal(6, zero(q.price()));
+            cs.setBigDecimal(7, zero(q.accruedInterest()));
+            cs.setString(8, nz(q.tradeDate()));
+            cs.setString(9, nz(q.scheduleId()));
+            cs.setString(10, q.eDelivery() ? "Y" : "N");
+            cs.setBigDecimal(11, zero(q.householdAum()));
+            for (int i = 12; i <= 22; i++) {
+                int t = i <= 17 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            return new ChargesWhatIf(n(cs, 12), n(cs, 13), n(cs, 14), n(cs, 15), n(cs, 16), n(cs, 17), s(cs, 18),
+                    s(cs, 19), s(cs, 20), new SpResultCode(s(cs, 21), s(cs, 22)));
+        });
+    }
+
+    /**
+     * TRDSP002 confirm reprint (TR05): {@code delivery} M mail or E e-delivery. 1001 bad input, 1404 unknown trade,
+     * 1409 no confirm issued yet (TRD-BR-050) or a reprint already queued.
+     */
+    public ReprintResult reprint(String requestId, String tradeId, String requestedBy, String delivery) {
+        return OrderSpClient.withRetry(() -> reprintOnce(requestId, tradeId, requestedBy, delivery),
+                ReprintResult::result);
+    }
+
+    public ReprintResult reprintOnce(String requestId, String tradeId, String requestedBy, String delivery) {
+        String sql = "CALL " + schema + ".trdsp002(?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(tradeId));
+            cs.setString(3, nz(requestedBy));
+            cs.setString(4, nz(delivery));
+            for (int i = 5; i <= 8; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new ReprintResult(nz(tradeId), s(cs, 5), s(cs, 6), new SpResultCode(s(cs, 7), s(cs, 8)));
+        });
+    }
+
+    private static BigDecimal zero(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
+    }
+
     private static String nz(String v) {
         return v == null ? "" : v;
     }
