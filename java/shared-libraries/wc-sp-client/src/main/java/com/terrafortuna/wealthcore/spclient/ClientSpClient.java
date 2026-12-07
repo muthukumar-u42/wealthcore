@@ -78,6 +78,40 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP009 restriction maintenance (CL04): {@code action} A add (reason required, {@code effTo} yyyyMMdd or null
+     * for open-ended) or R remove. 1001 bad input / unknown code, 1030 system-owned code (RST-CIP / RST-KYC /
+     * RST-90D / RST-PDT), 1031 closed account, 1404 account or active code not found, 1409 already active or the
+     * 5 restriction slots are in use.
+     */
+    public RestrictionResult restriction(String requestId, String accountNo, String action, String code,
+            String reason, String effTo, String user) {
+        return OrderSpClient.withRetry(() -> restrictionOnce(requestId, accountNo, action, code, reason, effTo, user),
+                RestrictionResult::result);
+    }
+
+    public RestrictionResult restrictionOnce(String requestId, String accountNo, String action, String code,
+            String reason, String effTo, String user) {
+        String sql = "CALL " + schema + ".clisp009(?,?,?,?,?,?,?,?,?,?,?)";
+        String acct = nz(accountNo).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, acct);
+            cs.setString(3, nz(action));
+            cs.setString(4, nz(code).toUpperCase());
+            cs.setString(5, nz(reason));
+            cs.setString(6, nz(effTo));
+            cs.setString(7, nz(user));
+            for (int i = 8; i <= 11; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new RestrictionResult(acct, trim(cs.getString(8)), trim(cs.getString(9)),
+                    new SpResultCode(trim(cs.getString(10)), trim(cs.getString(11))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

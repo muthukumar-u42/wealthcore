@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -17,6 +18,7 @@ import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
+import com.terrafortuna.wealthcore.spclient.RestrictionResult;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -81,5 +83,44 @@ class CliControllerTest {
         when(sp.account(anyString(), eq("AC99999999"), isNull())).thenThrow(new WcException.BusinessRule(
                 new SpResultCode("1404", "ACCOUNT AC99999999 NOT FOUND")));
         mvc.perform(get("/api/cli/accounts/AC99999999")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void addRestrictionCreated() throws Exception {
+        when(sp.restriction(anyString(), eq("AC00006120"), eq("A"), eq("RST-LEGL"), eq("COURT ORDER 77"),
+                isNull(), eq("CSV01"))).thenReturn(new RestrictionResult("AC00006120", "AC00006120RST-LEGL",
+                        "RST-LEGL", new SpResultCode("0000", "RST-LEGL ADDED")));
+        mvc.perform(post("/api/cli/accounts/AC00006120/restrictions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"RST-LEGL\",\"reason\":\"COURT ORDER 77\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.restrictionId").value("AC00006120RST-LEGL"))
+                .andExpect(jsonPath("$.activeRestrictions[0]").value("RST-LEGL"));
+    }
+
+    @Test
+    void addDuplicateIsConflictAndSystemCodeIs422() throws Exception {
+        when(sp.restriction(anyString(), anyString(), eq("A"), eq("RST-LEGL"), anyString(), isNull(), anyString()))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1409", "RST-LEGL IS ALREADY ACTIVE")));
+        when(sp.restriction(anyString(), anyString(), eq("A"), eq("RST-90D"), anyString(), isNull(), anyString()))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1030", "CLI-BR-030 RST-90D IS SET BY RSK")));
+        mvc.perform(post("/api/cli/accounts/AC00006120/restrictions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"RST-LEGL\",\"reason\":\"X\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isConflict());
+        mvc.perform(post("/api/cli/accounts/AC00006120/restrictions").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"code\":\"RST-90D\",\"reason\":\"X\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isUnprocessableEntity());
+    }
+
+    @Test
+    void removeRestriction() throws Exception {
+        when(sp.restriction(anyString(), eq("AC00006120"), eq("R"), eq("RST-LEGL"), isNull(), isNull(), eq("CSV02")))
+                .thenReturn(new RestrictionResult("AC00006120", "AC00006120RST-LEGL", "",
+                        new SpResultCode("0000", "RST-LEGL LIFTED")));
+        when(sp.restriction(anyString(), eq("AC00006120"), eq("R"), eq("RST-FRZE"), isNull(), isNull(), eq("CSV02")))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1404", "RST-FRZE IS NOT ACTIVE")));
+        mvc.perform(delete("/api/cli/accounts/AC00006120/restrictions/RST-LEGL").param("user", "CSV02"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.activeRestrictions").isEmpty());
+        mvc.perform(delete("/api/cli/accounts/AC00006120/restrictions/RST-FRZE").param("user", "CSV02"))
+                .andExpect(status().isNotFound());
     }
 }

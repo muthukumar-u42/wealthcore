@@ -415,3 +415,18 @@ TRDSP002:
     - {name: p_confirm_no,    type: "char(12)",   mode: out}
     - {name: p_result_code,   type: "char(4)",    mode: out}
     - {name: p_result_msg,    type: "char(200)",  mode: out}
+CLISP009:
+  schema: wcl_cli
+  module: CLISP009
+  params:
+    - {name: p_request_id,     type: "char(36)",   mode: in}
+    - {name: p_account_no,     type: "char(10)",   mode: in}
+    - {name: p_action,         type: "char(1)",    mode: in}
+    - {name: p_rst_code,       type: "char(8)",    mode: in}
+    - {name: p_reason,         type: "char(120)",  mode: in}
+    - {name: p_eff_to,         type: "char(8)",    mode: in}
+    - {name: p_user,           type: "char(8)",    mode: in}
+    - {name: p_restriction_id, type: "char(20)",   mode: out}
+    - {name: p_active_codes,   type: "char(60)",   mode: out}
+    - {name: p_result_code,    type: "char(4)",    mode: out}
+    - {name: p_result_msg,     type: "char(200)",  mode: out}

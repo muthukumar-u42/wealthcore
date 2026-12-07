@@ -7,10 +7,12 @@ import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
+import com.terrafortuna.wealthcore.spclient.RestrictionResult;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
  *       the X-Request-Id header is the idempotency key (WC-SP-004: a replay returns the same account).</li>
  *   <li>GET /api/cli/accounts/{account} -> CLISP006. {account} may carry the digit ({@code AC00004417-2}) or pass
  *       {@code ?check=2}; a wrong digit is 422 CLI-BR-001.</li>
+ *   <li>POST /api/cli/accounts/{account}/restrictions -> CLISP009 add (CL04, after the servicing approval): 201
+ *       with the active codes; 409 already active or 5 slots in use; 422 system-owned code (1030) or closed
+ *       account (1031).</li>
+ *   <li>DELETE /api/cli/accounts/{account}/restrictions/{code}?user= -> CLISP009 remove: 200 with the active
+ *       codes; 404 code not active.</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -82,10 +89,37 @@ public class CliController {
         return ResponseEntity.ok(body);
     }
 
+    @PostMapping("/accounts/{account}/restrictions")
+    public ResponseEntity<Map<String, Object>> addRestriction(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @RequestBody RestrictionRequest req) {
+        RestrictionResult r = sp.restriction(Correlation.orNew(requestId), account, "A", req.code(), req.reason(),
+                req.effTo(), req.user());
+        return ResponseEntity.status(HttpStatus.CREATED).body(restrictionBody(r));
+    }
+
+    @DeleteMapping("/accounts/{account}/restrictions/{code}")
+    public ResponseEntity<Map<String, Object>> removeRestriction(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @PathVariable String code, @RequestParam String user) {
+        RestrictionResult r = sp.restriction(Correlation.orNew(requestId), account, "R", code, null, null, user);
+        return ResponseEntity.ok(restrictionBody(r));
+    }
+
+    private static Map<String, Object> restrictionBody(RestrictionResult r) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", r.accountNo());
+        body.put("restrictionId", r.restrictionId());
+        body.put("activeRestrictions", r.active());
+        body.put("message", r.result().message());
+        return body;
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
             case "1404" -> HttpStatus.NOT_FOUND;
+            case "1409" -> HttpStatus.CONFLICT;
             case "1000" -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };

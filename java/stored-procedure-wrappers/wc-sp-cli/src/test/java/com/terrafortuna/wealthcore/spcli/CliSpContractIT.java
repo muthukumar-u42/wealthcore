@@ -9,6 +9,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import java.util.UUID;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -98,5 +99,57 @@ class CliSpContractIT {
                 .hasMessageContaining("CLI-BR-006");
         var ok = sp.openAccount(rid(), new OpenAccountRequest("CL00003001", "AD", "ADV10002", "EQ-STD-0", "", "", "{}"));
         assertThat(ok.status()).isEqualTo("OPEN");
+    }
+
+    static final String RST_ACCT = "AC00006120";
+
+    @AfterAll
+    static void dropRestrictions() {
+        if (jdbc != null) {
+            // AC00006120 carries no restriction in the golden seed
+            jdbc.update("DELETE FROM wcl_cli.cli_restriction WHERE account_no = ?", RST_ACCT);
+        }
+    }
+
+    @Test
+    void cl04RestrictionLifecycleDrivesTradingBlocks() {
+        dropRestrictions();
+        var add = sp.restriction(rid(), RST_ACCT, "A", "RST-LEGL", "COURT ORDER 2026-117", null, "CSV01");
+        assertThat(add.restrictionId()).isEqualTo(RST_ACCT + "RST-LEGL");
+        assertThat(add.active()).containsExactly("RST-LEGL");
+        var info = sp.account(rid(), RST_ACCT, null);
+        assertThat(info.restrictions()).contains("RST-LEGL");
+        assertThat(info.buyBlocked()).isTrue();
+        assertThat(info.sellBlocked()).isTrue();
+        assertThat(jdbc.queryForObject("SELECT reason FROM wcl_cli.cli_restriction WHERE restriction_id = ?",
+                String.class, RST_ACCT + "RST-LEGL")).endsWith("(BY CSV01)");
+
+        assertThatThrownBy(() -> sp.restriction(rid(), RST_ACCT, "A", "RST-LEGL", "AGAIN", null, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("ALREADY ACTIVE");
+        assertThatThrownBy(() -> sp.restriction(rid(), RST_ACCT, "A", "RST-PDT", "X", null, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("CLI-BR-030");
+
+        String req = rid();
+        var lift = sp.restriction(req, RST_ACCT, "R", "RST-LEGL", null, null, "CSV02");
+        assertThat(lift.active()).doesNotContain("RST-LEGL");
+        assertThat(sp.restriction(req, RST_ACCT, "R", "RST-LEGL", null, null, "CSV02").result().code())
+                .as("replay of the same request id").isEqualTo("0000");
+        assertThatThrownBy(() -> sp.restriction(rid(), RST_ACCT, "R", "RST-LEGL", null, null, "CSV02"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT ACTIVE");
+        assertThat(sp.account(rid(), RST_ACCT, null).buyBlocked()).isFalse();
+    }
+
+    @Test
+    void cl04FiveSlotLimit() {
+        dropRestrictions();
+        jdbc.update("INSERT INTO wcl_cli.cli_restriction (restriction_id, account_no, code, eff_from, eff_to, reason,"
+                + " upd_seq) VALUES (?, ?, 'RST-KYC', CURRENT_DATE, DATE '9999-12-31', 'IT KYC HOLD', 1)",
+                RST_ACCT + "RST-KYC", RST_ACCT);
+        for (String c : new String[] {"RST-OFAC", "RST-LEGL", "RST-FRZE", "RST-DECD"}) {
+            sp.restriction(rid(), RST_ACCT, "A", c, "IT SLOT " + c, "20991231", "CSV01");
+        }
+        assertThatThrownBy(() -> sp.restriction(rid(), RST_ACCT, "A", "RST-ESCH", "IT SLOT 6", null, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("5");
+        dropRestrictions();
     }
 }
