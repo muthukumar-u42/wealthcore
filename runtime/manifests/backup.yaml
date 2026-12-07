@@ -70,6 +70,7 @@ reports:
   - {app: CSH, abc: RDC, gdg: WCL.CSH.JCSHRDEC.DECRPT, dd: DECRPT, after: CSHRDEC}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
+  - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}
   - {app: TRD, abc: RTN, gdg: WCL.TRD.JTRDRTRN.TRNRPT, dd: TRNRPT, after: TRDRTRN}
   - {app: TRD, abc: RDC, gdg: WCL.TRD.JTRDRDEC.DECRPT, dd: DECRPT, after: TRDRDEC}
   - {app: STL, abc: RTN, gdg: WCL.STL.JSTLRTRN.TRNRPT, dd: TRNRPT, after: STLRTRN}

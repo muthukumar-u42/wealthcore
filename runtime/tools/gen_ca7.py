@@ -73,6 +73,9 @@ def stream_of(job: str, sid: str) -> str:
     # per-app daily transaction / decision reports (22:00-22:59, after REC-EOD)
     if re.match(r"^J[A-Z]{3}R(TRN|DEC)$", job):
         return "RPT-DAILY"
+    # post-close DB2 mirrors for the stored procedures (e.g. JTRDDBMR) run with them, after REC-EOD
+    if re.match(r"^J[A-Z]{3}DBMR$", job):
+        return "RPT-DAILY"
     return "GLX-EOD" if job.startswith("JGLX") else "PREOPEN"
 
 
