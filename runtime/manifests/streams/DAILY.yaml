@@ -73,6 +73,8 @@ jobs:
   # ---- DAILY REPORTS 22:00-22:59 ET (PROGRESS item 0): per-app transaction + decision reports
   - {id: REFRTRN,  job: JREFRTRN, time: "22:00:00", requires: [RECLIFE]}
   - {id: REFRDEC,  job: JREFRDEC, time: "22:02:00", requires: [RECLIFE]}
+  - {id: CLIRTRN,  job: JCLIRTRN, time: "22:04:00", requires: [CLIASYN, CLIREVW]}
+  - {id: CLIRDEC,  job: JCLIRDEC, time: "22:06:00", requires: [CLIASYN, CLIREVW]}
   - {id: CSHRTRN,  job: JCSHRTRN, time: "22:10:00", requires: [CSHACCR, RECLIFE]}
   - {id: CSHRDEC,  job: JCSHRDEC, time: "22:12:00", requires: [CSHACCR, RECLIFE]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
@@ -113,8 +115,10 @@ jobs:
   - {id: BKADVSUN, job: JADVZSUN, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:47:00", requires: [RECLIFE]}
   - {id: BKRECDEF, job: JRECZDEF, time: "23:47:00", requires: [RECLIFE]}
-  - {id: BKREFRTN, job: JREFZRTN, time: "23:48:00", requires: [RECLIFE, REFRTRN]}
-  - {id: BKREFRDC, job: JREFZRDC, time: "23:48:00", requires: [RECLIFE, REFRDEC]}
-  - {id: BKCSHRTN, job: JCSHZRTN, time: "23:49:00", requires: [RECLIFE, CSHRTRN]}
-  - {id: BKCSHRDC, job: JCSHZRDC, time: "23:49:00", requires: [RECLIFE, CSHRDEC]}
+  - {id: BKCLIRTN, job: JCLIZRTN, time: "23:48:00", requires: [RECLIFE, CLIRTRN]}
+  - {id: BKCLIRDC, job: JCLIZRDC, time: "23:48:00", requires: [RECLIFE, CLIRDEC]}
+  - {id: BKREFRTN, job: JREFZRTN, time: "23:49:00", requires: [RECLIFE, REFRTRN]}
+  - {id: BKREFRDC, job: JREFZRDC, time: "23:49:00", requires: [RECLIFE, REFRDEC]}
+  - {id: BKCSHRTN, job: JCSHZRTN, time: "23:50:00", requires: [RECLIFE, CSHRTRN]}
+  - {id: BKCSHRDC, job: JCSHZRDC, time: "23:50:00", requires: [RECLIFE, CSHRDEC]}
   # END GENERATED BACKUP-DAILY

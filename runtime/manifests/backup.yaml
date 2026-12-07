@@ -45,6 +45,8 @@ backups:
   - {app: REC, abc: DEF, cluster: WCL.REC.DEFN.KSDS,     dd: DEFN,     hash: ""}
 # report datasets (PROGRESS item 0): copy the newest report generation, verify lines/pages
 reports:
+  - {app: CLI, abc: RTN, gdg: WCL.CLI.JCLIRTRN.TRNRPT, dd: TRNRPT, after: CLIRTRN}
+  - {app: CLI, abc: RDC, gdg: WCL.CLI.JCLIRDEC.DECRPT, dd: DECRPT, after: CLIRDEC}
   - {app: REF, abc: RTN, gdg: WCL.REF.JREFRTRN.TRNRPT, dd: TRNRPT, after: REFRTRN}
   - {app: REF, abc: RDC, gdg: WCL.REF.JREFRDEC.DECRPT, dd: DECRPT, after: REFRDEC}
   - {app: CSH, abc: RTN, gdg: WCL.CSH.JCSHRTRN.TRNRPT, dd: TRNRPT, after: CSHRTRN}
