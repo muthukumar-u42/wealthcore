@@ -3,8 +3,8 @@
 SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
 
 Per step: evaluate COND, allocate DDs (GDG relative generations, NEW/MOD/
-SHR/OLD, concatenation, in-stream data, DUMMY, SYSOUT, PATH=), run the
-program (GnuCOBOL module via cobcrun with DD_<ddname> variables, or a
+SHR/OLD, concatenation, GDG base = all generations, in-stream data,
+DUMMY, SYSOUT, PATH=), run the program (GnuCOBOL module via cobcrun with DD_<ddname> variables, or a
 built-in utility: IDCAMS, SORT/ICEMAN, IEBGENER, IEFBR14, WCLAND, DSNUTILB,
 WCCOMPAR), apply DISP normal/abnormal processing and record the step in
 the execution history. An abend is RETURN-CODE 222 with a 'WCABEND Uxxxx'
@@ -162,6 +162,19 @@ class Executor:
             if dd.disp[0] == "NEW":
                 p.write_bytes(b"")
             return str(p), {"temp": True, "lrecl": dd.lrecl}
+        ge = self.cat.entries.get(dsn)
+        if ge and ge.get("type") == "GDG" and dd.disp[0] != "NEW":
+            # z/OS: a GDG base name without a relative number allocates every
+            # catalogued generation as one concatenation, oldest first (an
+            # empty base gives an empty input here, so quiet days still run)
+            gens = snapshot.get(dsn, ge.get("gens", []))
+            p = spool / f"{st.label}.{dd.name}.{dsn}.gdgall"  # unique per concatenated DD
+            with open(p, "wb") as out:
+                for g in gens:
+                    gp = self.cat.path(self.cat.gen_name(dsn, g))
+                    if gp.exists():
+                        out.write(gp.read_bytes())
+            return str(p), {"dsn": dsn, "base": dsn, "all_gens": list(gens), "lrecl": ge.get("lrecl")}
         m = re.match(r"^(.*)\(([+-]?\d+)\)$", dsn)
         if m and int(m.group(2)) <= 0:
             base, rel = m.group(1), int(m.group(2))

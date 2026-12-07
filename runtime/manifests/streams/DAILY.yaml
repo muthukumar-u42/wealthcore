@@ -70,6 +70,9 @@ jobs:
   - {id: CLITAXD,  job: JCLITAXD, time: "21:15:00", requires: [CLIKYCS]}
   # VSAM <-> Postgres account sync (no-ops RC 0 when DATASRC is unset)
   - {id: CLIASYN,  job: JCLIASYN, time: "21:20:00", requires: [CLITAXD]}
+  # ---- DAILY REPORTS 22:00-22:59 ET (PROGRESS item 0): per-app transaction + decision reports
+  - {id: CSHRTRN,  job: JCSHRTRN, time: "22:10:00", requires: [CSHACCR, RECLIFE]}
+  - {id: CSHRDEC,  job: JCSHRDEC, time: "22:12:00", requires: [CSHACCR, RECLIFE]}
   # BEGIN GENERATED BACKUP-DAILY (gen_backup.py)
   # ---- BACKUP-DAILY (07 section 5): after all EOD streams, before the date roll
   - {id: BKREFSEC, job: JREFZSEC, time: "23:30:00", requires: [RECLIFE]}
@@ -108,4 +111,6 @@ jobs:
   - {id: BKADVSUN, job: JADVZSUN, time: "23:46:00", requires: [RECLIFE]}
   - {id: BKRECBRK, job: JRECZBRK, time: "23:47:00", requires: [RECLIFE]}
   - {id: BKRECDEF, job: JRECZDEF, time: "23:47:00", requires: [RECLIFE]}
+  - {id: BKCSHRTN, job: JCSHZRTN, time: "23:48:00", requires: [RECLIFE, CSHRTRN]}
+  - {id: BKCSHRDC, job: JCSHZRDC, time: "23:48:00", requires: [RECLIFE, CSHRDEC]}
   # END GENERATED BACKUP-DAILY

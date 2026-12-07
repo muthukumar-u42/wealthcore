@@ -98,6 +98,8 @@ gdg:
   - {base: WCL.CSH.JCSHACH.MOVES,      limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHACH.NACHA,      limit: 30, lrecl: 94}
   - {base: WCL.CSH.JCSHMINT.MOVES,     limit: 13, lrecl: 150}
+  - {base: WCL.CSH.JCSHRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.CSH.JCSHRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CSH.JCSHACCR.ACCROUT,   limit: 10, lrecl: 100}
   - {base: WCL.CSH.JCSHFDIC.ALOCRAW,   limit: 5,  lrecl: 100}
   - {base: WCL.CSH.JCSHFDIC.BANKALOC,  limit: 10, lrecl: 100}
@@ -120,22 +122,22 @@ gdg:
   - {base: WCL.GLX.IN.FEE,             limit: 10, lrecl: 250}
   - {base: WCL.GLX.IN.CSH,             limit: 10, lrecl: 250}
   # reject files (one per job family)
-  - {base: WCL.ORD.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.TRD.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.STL.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.POS.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.CSH.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.GLX.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.FEE.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.ADV.REJECTS,            limit: 10, lrecl: 400}
-  - {base: WCL.REC.REJECTS,            limit: 10, lrecl: 400}
+  - {base: WCL.ORD.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.TRD.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.STL.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.POS.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.CSH.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.GLX.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.FEE.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.ADV.REJECTS,            limit: 40, lrecl: 400}
+  - {base: WCL.REC.REJECTS,            limit: 40, lrecl: 400}
   # backups (07 §5: daily 10, weekly 4, monthly 1)
   - {base: WCL.BKP.DAILY.TRDMAST,      limit: 10, lrecl: 3000}
   - {base: WCL.BKP.DAILY.LOTMAST,      limit: 10, lrecl: 250}
   # BEGIN GENERATED BACKUP GDGS (gen_backup.py)
-  - {base: WCL.REF.REJECTS,                 limit: 10, lrecl: 400}
-  - {base: WCL.CLI.REJECTS,                 limit: 10, lrecl: 400}
-  - {base: WCL.CUS.REJECTS,                 limit: 10, lrecl: 400}
+  - {base: WCL.REF.REJECTS,                 limit: 40, lrecl: 400}
+  - {base: WCL.CLI.REJECTS,                 limit: 40, lrecl: 400}
+  - {base: WCL.CUS.REJECTS,                 limit: 40, lrecl: 400}
   - {base: WCL.REF.JREFZSEC.SECMAST.DLY,          limit: 10, lrecl: 1200}
   - {base: WCL.REF.JREFZSEC.SECMAST.WKY,          limit: 8 , lrecl: 1200}
   - {base: WCL.REF.JREFZSEC.SECMAST.MTH,          limit: 13, lrecl: 1200}
@@ -280,4 +282,12 @@ gdg:
   - {base: WCL.REC.JRECZDEF.DEFN.WKY,             limit: 8 , lrecl: 200}
   - {base: WCL.REC.JRECZDEF.DEFN.MTH,             limit: 13, lrecl: 200}
   - {base: WCL.REC.JRECZDEF.DEFN.YRL,             limit: 7 , lrecl: 200}
+  - {base: WCL.CSH.JCSHZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.CSH.JCSHZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.CSH.JCSHZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.CSH.JCSHZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.CSH.JCSHZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.CSH.JCSHZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.CSH.JCSHZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.CSH.JCSHZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS
