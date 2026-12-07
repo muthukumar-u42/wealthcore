@@ -44,7 +44,28 @@ class OrderControllerTest {
                         .header("X-WC-Request-Id", "3f6c0d4e-1111-2222-3333-444455556666"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderId").value("O260316000000417"))
-                .andExpect(jsonPath("$.requestId").value("3f6c0d4e-1111-2222-3333-444455556666"));
+                .andExpect(jsonPath("$.requestId").value("3f6c0d4e-1111-2222-3333-444455556666"))
+                .andExpect(jsonPath("$.suitability").value("PASSED"));
+    }
+
+    @Test
+    void suitabilityWarningHoldsTheOrder() throws Exception {
+        when(sp.submitOrder(any())).thenReturn(new SubmitOrderResult("O261208900000016", new SpResultCode("0000",
+                "ORDER O261208900000016 ACCEPTED STATUS NW - HELD FOR ACKNOWLEDGEMENT (ORDSP007): ORD-BR-030 ORD-BR-032")));
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(GT001))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.suitability").value("HELD"))
+                .andExpect(jsonPath("$.warnings[0]").value("ORD-BR-030"))
+                .andExpect(jsonPath("$.warnings[1]").value("ORD-BR-032"));
+    }
+
+    @Test
+    void solicitedSuitabilityFailIs422() throws Exception {
+        when(sp.submitOrder(any())).thenThrow(new WcException.BusinessRule(
+                new SpResultCode("1030", "ORD-BR-030 SUITABILITY FAIL - HITS: ORD-BR-030 ORD-BR-032")));
+        mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(GT001))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.ruleId").value("ORD-BR-030"));
     }
 
     @Test

@@ -47,6 +47,16 @@ def compile_one(p: Path) -> tuple[bool, str]:
                             "-i", str(p), "-o", str(pre), "-p"], capture_output=True, text=True)
         if r.returncode:
             return False, r.stdout + r.stderr
+        # gixpp 1.0.21 sometimes expands a COPY / EXEC SQL but leaves the
+        # directive line active (line-number collisions between a member
+        # and the program, or a COPY right before a section header); cobc
+        # then fails with confusing duplicate-name errors, so say so here.
+        stale = [f"{n}: {ln.strip()}" for n, ln in enumerate(pre.read_text().splitlines(), 1)
+                 if re.match(r"^ {7}\s*(COPY\s+\S+\.|EXEC SQL\s*$)", ln)]
+        if stale:
+            return False, ("gixpp left directive lines active in " + pre.name + " (shift the"
+                           " member by a line or put a data item after the last COPY):\n  "
+                           + "\n  ".join(stale))
         src = pre
     cmd = ["cobc", "-m", "-std=ibm", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"), "-o", str(so), str(src)]
     if "EXEC SQL" in text:

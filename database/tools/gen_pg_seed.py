@@ -29,7 +29,15 @@ MAP = {
                                         "fee_schedule_id": lambda r: (
                                             str(r.get("AC-ADV-FEE-SCHED") or "").strip() or None),
                                         "margin_agreement_date": lambda r: "2020-01-15"
-                                        if r.get("AC-MARGIN-AGREEMENT") == "Y" else None}),
+                                        if r.get("AC-MARGIN-AGREEMENT") == "Y" else None,
+                                        # account-level suitability profile (93_ord_ext.sql; ORDSP001 -> ORDB1100)
+                                        "risk_tolerance": "AC-RISK-TOLERANCE", "objective": "AC-OBJECTIVE",
+                                        "time_horizon": "AC-TIME-HORIZON", "liquidity_need": "AC-LIQUIDITY-NEED",
+                                        "conc_exempt": "AC-CONC-EXEMPT", "profile_date": "AC-PROFILE-DATE",
+                                        "client_age": "AC-CLIENT-AGE",
+                                        "avg_equity_12m": lambda r: r.get("AC-AVG-EQUITY-12M") or 0,
+                                        "purchases_12m": lambda r: r.get("AC-PURCHASES-12M") or 0,
+                                        "costs_12m": lambda r: r.get("AC-COSTS-12M") or 0}),
     # CLI client master + investment profile (profile id = client id; CLISP002 reads both)
     "CLICLNT": ("wcl_cli.cli_client", {"client_id": "CC-CLIENT-ID", "type": "CC-CLIENT-TYPE",
                                        "name": lambda r: (str(r.get("CC-FIRST-NAME") or "") + " "

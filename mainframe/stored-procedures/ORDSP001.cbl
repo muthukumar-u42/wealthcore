@@ -11,11 +11,15 @@
       *   IDEMPOTENT ON P-REQUEST-ID (WC-SP-004): A REPEAT RETURNS THE *
       *   FIRST RESULT. VALIDATES QTY (ORD-BR-001), LIMIT PRICE        *
       *   (ORD-BR-002), TIF (ORD-BR-003), ACCOUNT OPEN (ORD-BR-010),   *
-      *   SECURITY ACTIVE (ORD-BR-012). ACCEPTED -> ORD_ORDER ROW,     *
-      *   STATUS NW, ORDER ID O + YYMMDD + 9-DIGIT SEQUENCE.           *
+      *   SECURITY ACTIVE (ORD-BR-012), THEN SUITABILITY (ORD-BR-030.. *
+      *   036) WITH THE BATCH ENGINE ORDB1100 (ORDCPSUI): FA REJECTS   *
+      *   (CODE 1030-1036); WARNINGS HOLD THE ORDER (SUIT_RESULT WH,   *
+      *   ONE WA ROW PER HIT IN ORD_CHECK_RESULT) UNTIL ORDSP007       *
+      *   ACKNOWLEDGES THEM. ACCEPTED -> ORD_ORDER ROW, STATUS NW,     *
+      *   ORDER ID O + YYMMDD + 9-DIGIT SEQUENCE.                      *
       * RESULT : 0000 OK; 1xxx BUSINESS REJECT (RULE ID IN MESSAGE);   *
       *          8xxx TECHNICAL (WC-SP-002).                           *
-      * RULES  : ORD-BR-001/002/003/010/012, WC-SP-002, WC-SP-004      *
+      * RULES  : ORD-BR-001/002/003/010/012/030-036, WC-SP-002/004/005 *
       *================================================================*
        IDENTIFICATION DIVISION.
        PROGRAM-ID. ORDSP001.
@@ -47,6 +51,18 @@
        01  WS-DATE                      PIC 9(8).
        01  WS-CNT                       PIC S9(9) COMP-5.
        01  WS-E-SQLCODE                 PIC -9(9).
+       01  WS-H-SUIT                    PIC X(2).
+       01  WS-H-RULE                    PIC X(10).
+       01  WS-H-SEV                     PIC X(2).
+       01  WS-H-VALUE                   PIC S9(13)V99 COMP-3.
+       01  WS-H-THRESH                  PIC X(40).
+       01  WS-I                         PIC S9(4) COMP.
+       COPY ORDCSHVR.
+       COPY ORDCSUIT.
+      *> GIXPP 1.0.21 LEAVES THE LAST WORKING-STORAGE COPY ACTIVE (AND
+      *> COBC EXPANDS IT TWICE) WHEN A SECTION HEADER FOLLOWS IT, SO A
+      *> DATA ITEM MUST CLOSE THE SECTION.
+       01  WS-END-OF-WS                 PIC X(1).
        LINKAGE SECTION.
        COPY ORDCSP01.
        PROCEDURE DIVISION USING P-REQUEST-ID P-ACCOUNT-NO P-SIDE
@@ -76,7 +92,19 @@
            END-IF
            PERFORM 2000-VALIDATE
            IF P-RESULT-CODE = '0000'
+               PERFORM 2500-SUITABILITY
+           END-IF
+      *> RULE ORD-BR-030..036 A FAILED SUITABILITY CHECK REJECTS
+           IF P-RESULT-CODE = '0000' AND SU-FAIL
+               MOVE WS-S-RULE-CODE TO P-RESULT-CODE
+               STRING WS-S-RULE-ID ' SUITABILITY FAIL - HITS: '
+                      WS-S-RULES DELIMITED BY SIZE INTO P-RESULT-MSG
+           END-IF
+           IF P-RESULT-CODE = '0000'
                PERFORM 3000-INSERT-ORDER
+           END-IF
+           IF P-RESULT-CODE = '0000' AND SU-RESULT = 'WH'
+               PERFORM 3500-CHECK-ROWS
            END-IF
            IF P-RESULT-CODE(1:1) NOT = '8'
                PERFORM 4000-LOG-REQUEST
@@ -105,6 +133,7 @@
            END-IF.
       *> RULE WC-SP-005 SHARED VALIDATION PARAGRAPHS
        COPY ORDCPVAL.
+       COPY ORDCPSUI.
        3000-INSERT-ORDER.
            EXEC SQL
                SELECT NEXTVAL('wcl_ord.ord_order_seq') INTO :WS-H-SEQ
@@ -122,15 +151,16 @@
            MOVE P-SOLICITED TO WS-H-SOL
            MOVE P-ENTERED-BY TO WS-H-USER
            MOVE P-CHANNEL TO WS-H-CHAN
+           MOVE SU-RESULT TO WS-H-SUIT
            EXEC SQL
                INSERT INTO WCL_ORD.ORD_ORDER
                    (ORDER_ID, ACCOUNT_NO, SIDE, SECURITY_ID, QTY,
                     ORDER_TYPE, LIMIT_PX, TIF, STATUS, ENTERED_BY,
-                    CHANNEL, SOLICITED, CREATED_TS)
+                    CHANNEL, SOLICITED, CREATED_TS, SUIT_RESULT)
                VALUES (:WS-H-ORDER-ID, :WS-H-ACCT, :WS-H-SIDE,
                     :WS-H-SEC, :WS-H-QTY, :WS-H-TYPE, :WS-H-LIMIT,
                     :WS-H-TIF, 'NW', :WS-H-USER, :WS-H-CHAN,
-                    :WS-H-SOL, CURRENT_TIMESTAMP)
+                    :WS-H-SOL, CURRENT_TIMESTAMP, :WS-H-SUIT)
            END-EXEC
            IF SQLCODE NOT = 0
                PERFORM 9000-SQL-ERROR
@@ -138,8 +168,60 @@
            END-IF
            MOVE WS-H-ORDER-ID TO P-ORDER-ID
            MOVE '0000' TO P-RESULT-CODE
-           STRING 'ORDER ' WS-H-ORDER-ID ' ACCEPTED STATUS NW'
-               DELIMITED BY SIZE INTO P-RESULT-MSG.
+           IF SU-RESULT = 'WH'
+               STRING 'ORDER ' WS-H-ORDER-ID ' ACCEPTED STATUS NW - '
+                      'HELD FOR ACKNOWLEDGEMENT (ORDSP007): '
+                      WS-S-RULES DELIMITED BY SIZE INTO P-RESULT-MSG
+           ELSE
+               STRING 'ORDER ' WS-H-ORDER-ID ' ACCEPTED STATUS NW'
+                   DELIMITED BY SIZE INTO P-RESULT-MSG
+           END-IF.
+      *> ONE WA ROW PER WARNING; ORDSP007 CLEARS THEM
+       3500-CHECK-ROWS.
+           PERFORM VARYING WS-I FROM 1 BY 1
+                   UNTIL WS-I > SU-HIT-CNT OR WS-I > 5
+                      OR P-RESULT-CODE NOT = '0000'
+               MOVE SPACES TO WS-H-RULE
+               STRING 'ORD-BR-' SU-HIT-RULE(WS-I)(6:3)
+                      DELIMITED BY SIZE INTO WS-H-RULE
+               MOVE SU-HIT-SEVERITY(WS-I) TO WS-H-SEV
+               MOVE -1 TO WS-H-VALUE
+               EVALUATE SU-HIT-RULE(WS-I)(6:3)
+                   WHEN '030'
+                       COMPUTE WS-H-VALUE = SU-SEC-RISK-CLASS
+                                          - SU-RISK-TOLERANCE
+                       MOVE 'RISK CLASS <= TOLERANCE + 1'
+                         TO WS-H-THRESH
+                   WHEN '031'
+                       MOVE SU-CONC-PCT-POST TO WS-H-VALUE
+                       MOVE 'ISSUER <= 20% OF ACCOUNT MV'
+                         TO WS-H-THRESH
+                   WHEN '032'
+                       MOVE 'NO LEVERAGED/INVERSE/PENNY FOR INCOME'
+                         TO WS-H-THRESH
+                   WHEN '033'
+                       MOVE 'PROFILE UPDATED WITHIN 36 MONTHS'
+                         TO WS-H-THRESH
+                   WHEN '034'
+                       MOVE 'CASH AFTER TRADE >= 5% OF MV'
+                         TO WS-H-THRESH
+                   WHEN '035'
+                       MOVE 'AGE 75+ HORIZON < 3Y: BOND <= 10Y'
+                         TO WS-H-THRESH
+                   WHEN OTHER
+                       MOVE 'TURNOVER <= 4.0 AND COST/EQUITY <= 15%'
+                         TO WS-H-THRESH
+               END-EVALUATE
+               EXEC SQL
+                   INSERT INTO WCL_ORD.ORD_CHECK_RESULT
+                       (ORDER_ID, RULE_ID, RESULT, VALUE, THRESHOLD)
+                   VALUES (:WS-H-ORDER-ID, TRIM(:WS-H-RULE), :WS-H-SEV,
+                        NULLIF(:WS-H-VALUE, -1), TRIM(:WS-H-THRESH))
+               END-EXEC
+               IF SQLCODE NOT = 0
+                   PERFORM 9000-SQL-ERROR
+               END-IF
+           END-PERFORM.
        4000-LOG-REQUEST.
            MOVE P-ORDER-ID TO WS-H-ORDER-ID
            MOVE P-RESULT-CODE TO WS-H-CODE

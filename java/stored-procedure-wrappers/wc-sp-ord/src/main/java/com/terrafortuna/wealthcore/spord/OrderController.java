@@ -29,7 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * ORD stored-procedure wrapper.
  * <ul>
- *   <li>POST /api/orders -> ORDSP001 submit: 201 with the order id.</li>
+ *   <li>POST /api/orders -> ORDSP001 submit: 201 with the order id; when suitability warns (ORD-BR-030..036)
+ *       the order is held for acknowledgement: suitability HELD plus the warning rule ids. A solicited
+ *       suitability fail is a 422 (1030..1036).</li>
  *   <li>POST /api/orders/check -> ORDSP004 what-if: 200 when every pre-trade check passes.</li>
  *   <li>GET /api/orders/blotter?account=|enteredBy=[&amp;status=OP][&amp;after=][&amp;size=20] -> ORDSP006: one
  *       page newest first with more / nextKey (keyset); 422 on a bad filter (1001).</li>
@@ -64,6 +66,8 @@ public class OrderController {
         body.put("orderId", r.orderId());
         body.put("resultCode", r.result().code());
         body.put("message", r.result().message());
+        body.put("suitability", r.heldForAcknowledgement() ? "HELD" : "PASSED");
+        body.put("warnings", r.suitabilityHits());
         body.put("requestId", rid);
         body.put("correlationId", Correlation.orNew(correlationId));
         return ResponseEntity.status(HttpStatus.CREATED).body(body);

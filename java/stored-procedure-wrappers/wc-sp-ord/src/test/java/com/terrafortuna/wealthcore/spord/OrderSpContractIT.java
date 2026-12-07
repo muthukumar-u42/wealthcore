@@ -137,4 +137,40 @@ class OrderSpContractIT {
         assertThat(sp.blotterOnce(UUID.randomUUID().toString(), "A", "AC00004417", "", null, 21).result().code())
                 .isEqualTo("1001");
     }
+
+    static SubmitOrderRequest leveraged(String rid, String solicited) {
+        // AC00009002: risk tolerance 2, objective INCOME; ZLVG3X is a class-5 LEVERAGED-ET
+        return new SubmitOrderRequest(rid, "AC00009002", "B", "ZLVG3X", new BigDecimal("100"), "MK", null,
+                "DAY", solicited, "ADV10001", "AP");
+    }
+
+    @Test
+    void suitabilityWarnsUnsolicitedAndRejectsSolicited() {
+        // ORD-BR-030 (class 5 vs tolerance 2) and ORD-BR-032 (leveraged for INCOME): WA unsolicited -> held
+        var held = sp.callOnce(leveraged(UUID.randomUUID().toString(), "U"));
+        assertThat(held.result().code()).isEqualTo("0000");
+        assertThat(held.heldForAcknowledgement()).isTrue();
+        assertThat(held.suitabilityHits()).containsExactly("ORD-BR-030", "ORD-BR-032");
+        var jdbc = new JdbcTemplate(new DriverManagerDataSource(System.getenv("WC_PG_URL"),
+                System.getenv().getOrDefault("WC_PG_USER", "wcl"), System.getenv().getOrDefault("WC_PG_PASSWORD", "wcl")));
+        assertThat(jdbc.queryForObject("SELECT suit_result FROM wcl_ord.ord_order WHERE order_id = ?", String.class,
+                held.orderId())).isEqualTo("WH");
+        assertThat(jdbc.queryForList("SELECT rule_id || ':' || result FROM wcl_ord.ord_check_result"
+                + " WHERE order_id = ? ORDER BY rule_id", String.class, held.orderId()))
+                .containsExactly("ORD-BR-030:WA", "ORD-BR-032:WA");
+        // the same trade solicited fails: rejected 1030 and nothing is stored
+        var fail = sp.callOnce(leveraged(UUID.randomUUID().toString(), "S"));
+        assertThat(fail.result().code()).isEqualTo("1030");
+        assertThat(fail.orderId()).isBlank();
+        assertThat(fail.suitabilityHits()).containsExactly("ORD-BR-030", "ORD-BR-032");
+        // ORDSP004 what-if reports the same outcomes without writing
+        assertThat(sp.checkOnce(leveraged(UUID.randomUUID().toString(), "S")).code()).isEqualTo("1030");
+        var wi = sp.checkOnce(leveraged(UUID.randomUUID().toString(), "U"));
+        assertThat(wi.code()).isEqualTo("0000");
+        assertThat(wi.message()).contains("WARNINGS NEED ACKNOWLEDGEMENT: ORD-BR-030 ORD-BR-032");
+        // a suitable trade stores PA
+        var ok = sp.callOnce(req(UUID.randomUUID().toString(), "AC00004417", "10"));
+        assertThat(jdbc.queryForObject("SELECT suit_result FROM wcl_ord.ord_order WHERE order_id = ?", String.class,
+                ok.orderId())).isEqualTo("PA");
+    }
 }

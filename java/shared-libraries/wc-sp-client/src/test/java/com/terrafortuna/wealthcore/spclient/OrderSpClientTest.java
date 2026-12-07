@@ -65,4 +65,20 @@ class OrderSpClientTest {
         assertThatThrownBy(() -> s.submitOrder(req())).isInstanceOf(WcException.Technical.class);
         assertThat(s.calls).isEqualTo(OrderSpClient.MAX_ATTEMPTS);
     }
+
+    @Test
+    void parsesSuitabilityHoldAndFailHits() {
+        var held = new SubmitOrderResult("O261208900000016", new SpResultCode("0000",
+                "ORDER O261208900000016 ACCEPTED STATUS NW - HELD FOR ACKNOWLEDGEMENT (ORDSP007): ORD-BR-030 ORD-BR-032"));
+        assertThat(held.heldForAcknowledgement()).isTrue();
+        assertThat(held.suitabilityHits()).containsExactly("ORD-BR-030", "ORD-BR-032");
+        var fail = new SubmitOrderResult("", new SpResultCode("1030",
+                "ORD-BR-030 SUITABILITY FAIL - HITS: ORD-BR-030 ORD-BR-032"));
+        assertThat(fail.heldForAcknowledgement()).isFalse();
+        assertThat(fail.result().ruleId()).isEqualTo("ORD-BR-030");
+        assertThat(fail.suitabilityHits()).containsExactly("ORD-BR-030", "ORD-BR-032");
+        var plain = new SubmitOrderResult("O1", new SpResultCode("0000", "ORDER O1 ACCEPTED STATUS NW"));
+        assertThat(plain.heldForAcknowledgement()).isFalse();
+        assertThat(plain.suitabilityHits()).isEmpty();
+    }
 }

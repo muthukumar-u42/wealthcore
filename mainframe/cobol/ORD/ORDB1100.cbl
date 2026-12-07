@@ -119,7 +119,7 @@
            END-IF.
       *> RULE ORD-BR-033 PROFILE OLDER THAN 36 MONTHS (CLI-BR-024)
        4000-STALE-PROFILE.
-           IF SU-SOLICITED NOT = 'Y'
+           IF SU-SOLICITED NOT = 'S'
                EXIT PARAGRAPH
            END-IF
            MOVE SU-AS-OF-DATE   TO WS-AS-OF
