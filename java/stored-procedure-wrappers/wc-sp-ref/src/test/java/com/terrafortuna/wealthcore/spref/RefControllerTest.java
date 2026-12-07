@@ -13,6 +13,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.ParamValue;
+import com.terrafortuna.wealthcore.spclient.PriceAsOf;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
@@ -113,5 +114,27 @@ class RefControllerTest {
                 new SpResultCode("1409", "REF-BR-040 BAD HAS OVERLAPPING RANGES ON 20261208")));
         mvc.perform(get("/api/ref/params/BAD")).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.resultCode").value("1409"));
+    }
+
+    @Test
+    void priceAsOfCarriesBasisAndStaleFlag() throws Exception {
+        when(sp.priceAsOf(anyString(), eq("BLPK"), eq("20250605"))).thenReturn(new PriceAsOf("BLPK", "20250605",
+                new BigDecimal("101.250000"), "20250603", "CONS", 2, "VALID", "PRIOR-USABLE", "ST", 2, true,
+                new SpResultCode("0000", "BLPK 101.250000 ON 20250603 PRIOR-USABLE (2 BUS DAYS OLD)")));
+        mvc.perform(get("/api/ref/securities/BLPK/price").param("asOf", "20250605"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.price").value(101.25))
+                .andExpect(jsonPath("$.basis").value("PRIOR-USABLE"))
+                .andExpect(jsonPath("$.staleFlag").value("ST"))
+                .andExpect(jsonPath("$.daysOld").value(2))
+                .andExpect(jsonPath("$.pendingReview").value(true));
+    }
+
+    @Test
+    void noUsablePriceIs404() throws Exception {
+        when(sp.priceAsOf(anyString(), eq("BLPK"), eq("20200101"))).thenThrow(new WcException.BusinessRule(
+                new SpResultCode("1404", "REF-BR-020 NO PRICE FOR BLPK ON OR BEFORE 20200101")));
+        mvc.perform(get("/api/ref/securities/BLPK/price").param("asOf", "20200101"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.resultCode").value("1404"));
     }
 }

@@ -148,4 +148,56 @@ class RefSpContractIT {
             jdbc.update("DELETE FROM wcl_ref.ref_reg_param WHERE param_id = 'ZZ_OVERLAP_IT'");
         }
     }
+
+    private static void priceFixture() {
+        jdbc.update("DELETE FROM wcl_ref.ref_price WHERE run_id = 'ZZSP012IT'");
+        jdbc.update("INSERT INTO wcl_ref.ref_price (security_id, price_date, source, source_rank, price, price_type, "
+                + "status, prev_price, change_pct, stale_flag, unchanged_days, usable, run_id) VALUES "
+                + "('BLPK', '2025-06-02', 'PRIM', 1, 100.5, 'CLOSE', 'VALID', 100, 0.5, NULL, 0, 'Y', 'ZZSP012IT'), "
+                + "('BLPK', '2025-06-03', 'CONS', 2, 101.25, 'LAST', 'VALID', 100.5, 0.74, NULL, 6, 'Y', 'ZZSP012IT'), "
+                + "('BLPK', '2025-06-05', 'PRIM', 1, 130, 'CLOSE', 'PENDING-REVIEW', 101.25, 28.4, NULL, 0, 'N', "
+                + "'ZZSP012IT')");
+    }
+
+    @Test
+    void priceAsOfHierarchyAndStaleness() {
+        priceFixture();
+        try {
+            var exact = sp.priceAsOf(rid(), "blpk", "20250602");
+            assertThat(exact.price()).isEqualByComparingTo("100.5");
+            assertThat(exact.basis()).isEqualTo("AS-OF");
+            assertThat(exact.sourceRank()).isEqualTo(1);
+            assertThat(exact.staleFlag()).isEmpty();
+            var carried = sp.priceAsOf(rid(), "BLPK", "20250604");
+            assertThat(carried.priceDate()).isEqualTo("20250603");
+            assertThat(carried.basis()).isEqualTo("CARRIED-FWD");
+            assertThat(carried.staleFlag()).isEqualTo("ST");
+            assertThat(carried.daysOld()).isEqualTo(1);
+            var pending = sp.priceAsOf(rid(), "BLPK", "20250605");
+            assertThat(pending.price()).isEqualByComparingTo("101.25");
+            assertThat(pending.basis()).isEqualTo("PRIOR-USABLE");
+            assertThat(pending.pendingReview()).isTrue();
+            // 06-03 -> 06-20 is 12 NYSE business days (06-19 Juneteenth); 6 unchanged + 12 >= 10 -> fair value review
+            var fv = sp.priceAsOf(rid(), "BLPK", "20250620");
+            assertThat(fv.daysOld()).isEqualTo(12);
+            assertThat(fv.staleFlag()).isEqualTo("FV");
+        } finally {
+            jdbc.update("DELETE FROM wcl_ref.ref_price WHERE run_id = 'ZZSP012IT'");
+        }
+    }
+
+    @Test
+    void priceAsOfErrors() {
+        priceFixture();
+        try {
+            assertThatThrownBy(() -> sp.priceAsOf(rid(), "BLPK", "20250530"))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NO PRICE FOR BLPK");
+            assertThatThrownBy(() -> sp.priceAsOf(rid(), "NOPE", "20250602"))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
+            assertThatThrownBy(() -> sp.priceAsOf(rid(), "BLPK", "2025X"))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("YYYYMMDD");
+        } finally {
+            jdbc.update("DELETE FROM wcl_ref.ref_price WHERE run_id = 'ZZSP012IT'");
+        }
+    }
 }

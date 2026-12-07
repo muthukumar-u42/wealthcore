@@ -3,14 +3,15 @@ package com.terrafortuna.wealthcore.spclient;
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import java.math.BigDecimal;
 import java.sql.CallableStatement;
 import java.sql.Types;
 import java.util.Set;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
- * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP014 parameter
- * read, REFSP015 CUSIP validate.
+ * Wrapper for the REF stored procedures: REFSP010 business-day calc, REFSP011 security lookup, REFSP012 price as
+ * of, REFSP014 parameter read, REFSP015 CUSIP validate.
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class RefSpClient {
@@ -97,6 +98,36 @@ public class RefSpClient {
                     cs.getBigDecimal(8) == null ? 0 : cs.getBigDecimal(8).intValue(),
                     "Y".equals(trim(cs.getString(9))), "Y".equals(trim(cs.getString(10))),
                     "Y".equals(trim(cs.getString(11))), trim(cs.getString(12)),
+                    new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
+        });
+    }
+
+    /**
+     * REFSP012. {@code asOf} yyyyMMdd (blank = today). Throws BusinessRule on 1001 (bad id / date) and 1404 (unknown
+     * security, no price on or before the date, or only pending-review prices).
+     */
+    public PriceAsOf priceAsOf(String requestId, String securityId, String asOf) {
+        return OrderSpClient.withRetry(() -> priceAsOfOnce(requestId, securityId, asOf), PriceAsOf::result);
+    }
+
+    public PriceAsOf priceAsOfOnce(String requestId, String securityId, String asOf) {
+        String sql = "CALL " + schema + ".refsp012(?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, securityId == null ? "" : securityId);
+            cs.setString(3, asOf == null ? "" : asOf);
+            for (int i = 4; i <= 14; i++) {
+                int t = i == 4 || i == 7 || i == 11 ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            BigDecimal rank = cs.getBigDecimal(7);
+            BigDecimal old = cs.getBigDecimal(11);
+            return new PriceAsOf(securityId == null ? "" : securityId.strip().toUpperCase(), asOf == null ? "" : asOf,
+                    cs.getBigDecimal(4), trim(cs.getString(5)), trim(cs.getString(6)),
+                    rank == null ? 0 : rank.intValue(), trim(cs.getString(8)), trim(cs.getString(9)),
+                    trim(cs.getString(10)), old == null ? 0 : old.intValue(), "Y".equals(trim(cs.getString(12))),
                     new SpResultCode(trim(cs.getString(13)), trim(cs.getString(14))));
         });
     }

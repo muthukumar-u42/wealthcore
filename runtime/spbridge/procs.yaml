@@ -160,6 +160,24 @@ REFSP010:
     - {name: p_holiday,     type: "char(30)",   mode: out}
     - {name: p_result_code, type: "char(4)",    mode: out}
     - {name: p_result_msg,  type: "char(200)",  mode: out}
+REFSP012:
+  schema: wcl_ref
+  module: REFSP012
+  params:
+    - {name: p_request_id,  type: "char(36)",   mode: in}
+    - {name: p_security_id, type: "char(12)",   mode: in}
+    - {name: p_as_of,       type: "char(8)",    mode: in}
+    - {name: p_price,       type: "num(9,6)",   mode: out}
+    - {name: p_price_date,  type: "char(8)",    mode: out}
+    - {name: p_source,      type: "char(4)",    mode: out}
+    - {name: p_source_rank, type: "num(1,0)",   mode: out}
+    - {name: p_status,      type: "char(16)",   mode: out}
+    - {name: p_basis,       type: "char(12)",   mode: out}
+    - {name: p_stale_flag,  type: "char(2)",    mode: out}
+    - {name: p_days_old,    type: "num(5,0)",   mode: out}
+    - {name: p_pending,     type: "char(1)",    mode: out}
+    - {name: p_result_code, type: "char(4)",    mode: out}
+    - {name: p_result_msg,  type: "char(200)",  mode: out}
 REFSP014:
   schema: wcl_ref
   module: REFSP014

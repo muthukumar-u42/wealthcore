@@ -6,6 +6,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.BusinessDayCalc;
 import com.terrafortuna.wealthcore.spclient.CusipCheck;
 import com.terrafortuna.wealthcore.spclient.ParamValue;
+import com.terrafortuna.wealthcore.spclient.PriceAsOf;
 import com.terrafortuna.wealthcore.spclient.RefSpClient;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.DayFunction;
 import com.terrafortuna.wealthcore.spclient.RefSpClient.KeyType;
@@ -33,6 +34,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       is rolled first, REF-BR-011), GET /api/ref/calendars/{cal}/count?from=&amp;to= -> CNT (business days after
  *       from up to to), GET /api/ref/calendars/{cal}/days/{date} -> INFO (business day, month end, early close,
  *       holiday). 400 bad input (1001), 404 outside the loaded calendar (REF-BR-013).</li>
+ *   <li>GET /api/ref/securities/{id}/price[?asOf=yyyyMMdd] -> REFSP012: price as of the date with its basis
+ *       (AS-OF / CARRIED-FWD / PRIOR-USABLE), stale flag and age (REF-BR-020/021/023); 404 no usable price.</li>
  *   <li>GET /api/ref/params/{id}[?asOf=yyyyMMdd] -> REFSP014: the value effective on the date with its range
  *       (REF-BR-040); 404 unknown or not effective (1404), 409 overlapping ranges (1409).</li>
  * </ul>
@@ -112,6 +115,26 @@ public class RefController {
             @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
             @PathVariable String cal, @PathVariable String date) {
         return dayBody(sp.businessDays(Correlation.orNew(requestId), DayFunction.INFO, cal, date, "", 0));
+    }
+
+    @GetMapping("/securities/{id}/price")
+    public Map<String, Object> price(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String id, @RequestParam(defaultValue = "") String asOf) {
+        PriceAsOf p = sp.priceAsOf(Correlation.orNew(requestId), id, asOf);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("securityId", p.securityId());
+        body.put("price", p.price());
+        body.put("priceDate", p.priceDate());
+        body.put("source", p.source());
+        body.put("sourceRank", p.sourceRank());
+        body.put("status", p.status());
+        body.put("basis", p.basis());
+        body.put("staleFlag", p.staleFlag());
+        body.put("daysOld", p.daysOld());
+        body.put("pendingReview", p.pendingReview());
+        body.put("message", p.result().message());
+        return body;
     }
 
     @GetMapping("/params/{id}")
