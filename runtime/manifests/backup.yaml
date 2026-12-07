@@ -45,6 +45,7 @@ backups:
   - {app: RSK, abc: PRQ, cluster: WCL.RSK.POSREQ.KSDS,   dd: RSKPREQ,  hash: PQ-HOUSE-REQ}
   - {app: RSK, abc: MGN, cluster: WCL.RSK.ACCTMGN.KSDS,  dd: RSKAMGN,  hash: MG-EXCESS}
   - {app: RSK, abc: CAL, cluster: WCL.RSK.CALLS.KSDS,    dd: RSKCALL,  hash: MC-OPEN-AMT}
+  - {app: RPT, abc: DIX, cluster: WCL.RPT.DOCINDX.KSDS,  dd: RPTDIDX,  hash: DX-AMOUNT}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}
@@ -90,3 +91,6 @@ reports:
   - {app: PRT, abc: RDC, gdg: WCL.PRT.JPRTRDEC.DECRPT, dd: DECRPT, after: PRTRDEC}
   - {app: RSK, abc: RTN, gdg: WCL.RSK.JRSKRTRN.TRNRPT, dd: TRNRPT, after: RSKRTRN}
   - {app: RSK, abc: RDC, gdg: WCL.RSK.JRSKRDEC.DECRPT, dd: DECRPT, after: RSKRDEC}
+  - {app: RPT, abc: NTC, gdg: WCL.RPT.JRPTNOTC.NOTICES, dd: NOTICES, after: RPTNOTC}
+  - {app: RPT, abc: RTN, gdg: WCL.RPT.JRPTRTRN.TRNRPT, dd: TRNRPT, after: RPTRTRN}
+  - {app: RPT, abc: RDC, gdg: WCL.RPT.JRPTRDEC.DECRPT, dd: DECRPT, after: RPTRDEC}
