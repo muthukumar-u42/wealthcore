@@ -63,3 +63,5 @@ reports:
   - {app: GLX, abc: RDC, gdg: WCL.GLX.JGLXRDEC.DECRPT, dd: DECRPT, after: GLXRDEC}
   - {app: REC, abc: RTN, gdg: WCL.REC.JRECRTRN.TRNRPT, dd: TRNRPT, after: RECRTRN}
   - {app: REC, abc: RDC, gdg: WCL.REC.JRECRDEC.DECRPT, dd: DECRPT, after: RECRDEC}
+  - {app: FEE, abc: RTN, gdg: WCL.FEE.JFEERTRN.TRNRPT, dd: TRNRPT, after: FEERTRN}
+  - {app: FEE, abc: RDC, gdg: WCL.FEE.JFEERDEC.DECRPT, dd: DECRPT, after: FEERDEC}

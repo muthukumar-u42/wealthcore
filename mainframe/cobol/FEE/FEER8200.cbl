@@ -1,0 +1,309 @@
+      *================================================================*
+      * FEER8200 - DAILY FEE DECISION REPORT                           *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *----------------------------------------------------------------*
+      * JOB JFEERDEC STEP FD020 (AFTER SORT WCSRDECN).                 *
+      *   1 DISCOUNT / WAIVER REQUESTS DECIDED TODAY (WAIVER KSDS,     *
+      *     FW-APPLIED-DATE = BUSINESS DATE): APPLIED, OR REJECTED     *
+      *     WITH THE RULE (FEE-BR-002 BAND, CTR-BR-020 MAKER-CHECKER); *
+      *   2 REQUESTS STILL PENDING (NO BOOKED TRADE YET) WITH AGE;     *
+      *   3 ADVISORY BILLING OVERRIDES IN TODAY'S RUN (BILLDTL, ALL    *
+      *     GENERATIONS, RUN ID DATED TODAY): MINIMUM FEE APPLIED,     *
+      *     CAP APPLIED (FEE-BR-013), NEW ACCOUNT PRORATED (FEE-BR-030)*
+      *   4 EVERY FEE REJECT OF THE DAY; 5 DECISION SUMMARY.           *
+      * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
+      * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
+      * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. FEER8200.
+       ENVIRONMENT DIVISION.
+       INPUT-OUTPUT SECTION.
+       FILE-CONTROL.
+           SELECT WAIV-FILE    ASSIGN TO FEEWAIV
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS FWF-KEY FILE STATUS IS WS-FS-FW.
+           SELECT DTL-FILE     ASSIGN TO BILLDTL
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT DECIN-FILE   ASSIGN TO DECIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT RPT-FILE     ASSIGN TO RPTOUT
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT REJECT-FILE  ASSIGN TO REJECTS
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT OPTIONAL AUDHIST-FILE ASSIGN TO AUDHIST
+               ORGANIZATION IS SEQUENTIAL.
+       DATA DIVISION.
+       FILE SECTION.
+       FD  WAIV-FILE.
+       01  FWF-REC.
+           05  FILLER                   PIC X(2).
+           05  FWF-KEY                  PIC X(16).
+           05  FILLER                   PIC X(132).
+       FD  DTL-FILE RECORDING MODE F.
+       01  DTL-REC                      PIC X(200).
+       FD  DECIN-FILE RECORDING MODE F.
+       01  DECIN-REC                    PIC X(400).
+       FD  RPT-FILE RECORDING MODE F.
+       01  RPT-REC                      PIC X(133).
+       FD  REJECT-FILE RECORDING MODE F.
+       01  REJECT-REC                   PIC X(400).
+       FD  AUDHIST-FILE RECORDING MODE F.
+       COPY WCAUDHST.
+       WORKING-STORAGE SECTION.
+       COPY WCPGMWS.
+       COPY WCRPTWS.
+       COPY WCRPTRJW.
+       COPY FEECWAIV.
+       COPY FEECBDTL.
+       01  WS-FS-FW                     PIC X(2).
+       01  WS-IN-EOF                    PIC X(1).
+       01  WS-REF                       PIC X(20).
+       01  WS-DECISION                  PIC X(28).
+       01  WS-SHOWN                     PIC 9(7).
+       01  WS-AGE                       PIC S9(5) COMP-3.
+       01  WS-E-AGE                     PIC ZZ,ZZ9.
+       01  WS-E-PCT                     PIC ZZ9.99.
+       01  WS-E-SCH                     PIC ---,--9.99.
+       01  WS-E-DSC                     PIC ---,--9.99.
+       01  WS-E-AUM                     PIC ---,---,--9.99.
+       01  WS-E-GRS                     PIC ---,--9.99.
+       01  WS-E-MIN                     PIC ---,--9.99.
+       01  WS-E-CAP                     PIC ---,--9.99.
+       01  WS-E-NET                     PIC ---,--9.99.
+       01  WS-CNT.
+           05  WS-W-APP                 PIC 9(7) VALUE 0.
+           05  WS-W-REJ                 PIC 9(7) VALUE 0.
+           05  WS-W-PEND                PIC 9(7) VALUE 0.
+           05  WS-T-DISC                PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-B-CNT                 PIC 9(7) VALUE 0.
+           05  WS-B-MIN                 PIC 9(7) VALUE 0.
+           05  WS-B-CAP                 PIC 9(7) VALUE 0.
+           05  WS-B-NEW                 PIC 9(7) VALUE 0.
+           05  WS-T-MIN                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-T-CAP                 PIC S9(13)V99 COMP-3 VALUE 0.
+       COPY WCTRDREC.
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           MOVE 'FEER8200' TO WS-PGM-ID
+           PERFORM 9000-RUN-INIT
+           OPEN INPUT WAIV-FILE DTL-FILE
+           OPEN OUTPUT REJECT-FILE
+           OPEN EXTEND AUDHIST-FILE
+           IF WS-FS-FW NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON FEEWAIV' TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'FEE' TO RP-APP
+           MOVE 'DAILY FEE DECISION REPORT' TO RP-TITLE
+           PERFORM 8000-RPT-OPEN
+           PERFORM 1000-WAIVERS
+           PERFORM 2000-PENDING
+           PERFORM 3000-BILLING
+           PERFORM 8500-REJ-SECTION
+           PERFORM 4000-SUMMARY
+           PERFORM 8090-RPT-CLOSE
+           CLOSE WAIV-FILE DTL-FILE REJECT-FILE AUDHIST-FILE
+           PERFORM 9800-RUN-TERM
+           GOBACK.
+      *> RULE FEE-BR-002 / CTR-BR-020 DISCOUNT APPROVAL OUTCOME
+       1000-WAIVERS.
+           MOVE 'DISCOUNT / WAIVER REQUESTS DECIDED TODAY' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'REQUEST ID       TRADE / ORDER        T    PCT '
+                  'MAKER    CHECKER  CHK ROLE SCHED COMM   DISCOUNT '
+                  'DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 0 TO WS-SHOWN
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ WAIV-FILE INTO FEE-WAIVER-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                   ADD 1 TO WS-READ-CNT
+                   IF FW-PENDING
+                       ADD 1 TO WS-W-PEND
+                   END-IF
+                   IF FW-APPLIED-DATE = RX-BUS-DATE
+                      AND (FW-APPLIED OR FW-REJECTED)
+                       PERFORM 1100-WAIVER-LINE
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-SHOWN = 0
+               MOVE '   NONE - NO DISCOUNT OR WAIVER DECIDED TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       1100-WAIVER-LINE.
+           ADD 1 TO WS-SHOWN
+           MOVE SPACES TO WS-DECISION
+           IF FW-APPLIED
+               ADD 1 TO WS-W-APP
+               ADD FW-DISCOUNT-AMT TO WS-T-DISC
+               MOVE 'APPLIED' TO WS-DECISION
+           ELSE
+               ADD 1 TO WS-W-REJ
+               STRING 'REJECTED ' FW-REJECT-RULE
+                   DELIMITED BY SIZE INTO WS-DECISION
+           END-IF
+           IF FW-TRADE-ID NOT = SPACES
+               MOVE FW-TRADE-ID TO WS-REF
+           ELSE
+               MOVE FW-ORDER-ID TO WS-REF
+           END-IF
+           MOVE FW-DISC-PCT     TO WS-E-PCT
+           MOVE FW-SCHED-COMM   TO WS-E-SCH
+           MOVE FW-DISCOUNT-AMT TO WS-E-DSC
+           STRING FW-REQUEST-ID ' ' WS-REF ' ' FW-TYPE ' ' WS-E-PCT
+                  ' ' FW-MAKER ' ' FW-CHECKER ' ' FW-CHECKER-ROLE
+                  ' ' WS-E-SCH ' ' WS-E-DSC ' ' WS-DECISION
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+       2000-PENDING.
+           MOVE 'REQUESTS PENDING - NO BOOKED TRADE FOR THE ORDER YET'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'REQUEST ID       ORDER ID         T    PCT '
+                  'REQUESTED   AGE MAKER    CHECKER'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           IF WS-W-PEND = 0
+               MOVE '   NONE - NO REQUEST WAITING' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+               EXIT PARAGRAPH
+           END-IF
+           CLOSE WAIV-FILE
+           OPEN INPUT WAIV-FILE
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ WAIV-FILE INTO FEE-WAIVER-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND FW-PENDING
+                   COMPUTE WS-AGE =
+                       FUNCTION INTEGER-OF-DATE(RX-BUS-DATE)
+                     - FUNCTION INTEGER-OF-DATE(FW-REQUEST-DATE)
+                   MOVE WS-AGE TO WS-E-AGE
+                   MOVE FW-DISC-PCT TO WS-E-PCT
+                   STRING FW-REQUEST-ID ' ' FW-ORDER-ID ' ' FW-TYPE
+                          ' ' WS-E-PCT ' ' FW-REQUEST-DATE ' '
+                          WS-E-AGE ' ' FW-MAKER ' ' FW-CHECKER
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM.
+      *> RULE FEE-BR-013 MINIMUM / CAP, FEE-BR-030 NEW ACCOUNT
+       3000-BILLING.
+           MOVE 'ADVISORY BILLING OVERRIDES IN TODAY''S RUN (BILLDTL)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    HOUSEHOLD  SCHEDULE T   BILLABLE AUM '
+                  '     GROSS    MIN ADJ    CAP ADJ    NET FEE '
+                  'DECISION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 0 TO WS-SHOWN
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ DTL-FILE INTO FEE-BILL-DETAIL
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND FD-RUN-ID(2:6) = RX-BUS-DATE(3:6)
+                   ADD 1 TO WS-B-CNT
+                   PERFORM 3100-ONE-BILL
+               END-IF
+           END-PERFORM
+           IF WS-SHOWN = 0
+               MOVE '   NONE - EVERY ACCOUNT BILLED AT SCHEDULE'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       3100-ONE-BILL.
+           MOVE SPACES TO WS-DECISION
+           EVALUATE TRUE
+               WHEN FD-CAP-ADJ NOT = 0
+                   ADD 1 TO WS-B-CAP
+                   ADD FD-CAP-ADJ TO WS-T-CAP
+                   MOVE 'CAP APPLIED FEE-BR-013' TO WS-DECISION
+               WHEN FD-MIN-ADJ NOT = 0
+                   ADD 1 TO WS-B-MIN
+                   ADD FD-MIN-ADJ TO WS-T-MIN
+                   MOVE 'MINIMUM APPLIED FEE-BR-013' TO WS-DECISION
+           END-EVALUATE
+           IF FD-BILL-TYPE = 'N'
+               ADD 1 TO WS-B-NEW
+               IF WS-DECISION = SPACES
+                   MOVE 'NEW ACCT PRORATED FEE-BR-030' TO WS-DECISION
+               END-IF
+           END-IF
+           IF WS-DECISION NOT = SPACES
+               ADD 1 TO WS-SHOWN
+               MOVE FD-BILLABLE-AUM TO WS-E-AUM
+               MOVE FD-GROSS-FEE    TO WS-E-GRS
+               MOVE FD-MIN-ADJ      TO WS-E-MIN
+               MOVE FD-CAP-ADJ      TO WS-E-CAP
+               MOVE FD-NET-FEE      TO WS-E-NET
+               STRING FD-ACCOUNT-NO ' ' FD-HOUSEHOLD-ID ' '
+                      FD-SCHED-ID ' ' FD-BILL-TYPE ' ' WS-E-AUM ' '
+                      WS-E-GRS ' ' WS-E-MIN ' ' WS-E-CAP ' '
+                      WS-E-NET ' ' WS-DECISION
+                      DELIMITED BY SIZE INTO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+       4000-SUMMARY.
+           MOVE 'DECISION SUMMARY' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE WS-W-APP TO RP-E-CNT
+           MOVE WS-T-DISC TO RP-E-AMT
+           STRING 'DISCOUNTS / WAIVERS APPLIED  ' RP-E-CNT
+                  '  DISCOUNT ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-W-REJ TO RP-E-CNT
+           STRING 'DISCOUNTS / WAIVERS REJECTED ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-W-PEND TO RP-E-CNT
+           STRING 'REQUESTS PENDING             ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-B-CNT TO RP-E-CNT
+           STRING 'ACCOUNTS BILLED TODAY        ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-B-MIN TO RP-E-CNT
+           MOVE WS-T-MIN TO RP-E-AMT
+           STRING '  MINIMUM FEE APPLIED        ' RP-E-CNT
+                  '  ADJUST   ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-B-CAP TO RP-E-CNT
+           MOVE WS-T-CAP TO RP-E-AMT
+           STRING '  CAP APPLIED                ' RP-E-CNT
+                  '  ADJUST   ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-B-NEW TO RP-E-CNT
+           STRING '  NEW ACCOUNTS PRORATED      ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE RJ-TODAY-CNT TO RP-E-CNT
+           STRING 'FEE REJECTS / EXCEPTIONS     ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           COMPUTE WS-CTL-COUNT = WS-W-APP + WS-W-REJ + WS-B-CNT
+                                + RJ-TODAY-CNT
+           MOVE WS-T-DISC TO WS-CTL-AMOUNT.
+       COPY WCRPTRJP.
+       COPY WCRPTP.
+       COPY WCPSTD.
