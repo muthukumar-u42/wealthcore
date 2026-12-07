@@ -96,6 +96,8 @@ gdg:
   - {base: WCL.STL.JSTLCNSP.CNSEXT,    limit: 5,  lrecl: 120}
   - {base: WCL.STL.JSTLCNSP.CNSSRT,    limit: 5,  lrecl: 120}
   - {base: WCL.STL.JSTLCNSP.CNSRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.STL.JSTLRTRN.TRNRPT,    limit: 10, lrecl: 133}
+  - {base: WCL.STL.JSTLRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSTDUP.LOTACT,    limit: 10, lrecl: 3000}
   - {base: WCL.CSH.JCSHSETL.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHSWEP.MOVES,     limit: 10, lrecl: 150}
@@ -330,4 +332,12 @@ gdg:
   - {base: WCL.TRD.JTRDZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.TRD.JTRDZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
   - {base: WCL.TRD.JTRDZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.STL.JSTLZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.STL.JSTLZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.STL.JSTLZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.STL.JSTLZRTN.TRNRPT.YRL,           limit: 7 , lrecl: 133}
+  - {base: WCL.STL.JSTLZRDC.DECRPT.DLY,           limit: 10, lrecl: 133}
+  - {base: WCL.STL.JSTLZRDC.DECRPT.WKY,           limit: 8 , lrecl: 133}
+  - {base: WCL.STL.JSTLZRDC.DECRPT.MTH,           limit: 13, lrecl: 133}
+  - {base: WCL.STL.JSTLZRDC.DECRPT.YRL,           limit: 7 , lrecl: 133}
   # END GENERATED BACKUP GDGS

@@ -55,3 +55,5 @@ reports:
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: RTN, gdg: WCL.TRD.JTRDRTRN.TRNRPT, dd: TRNRPT, after: TRDRTRN}
   - {app: TRD, abc: RDC, gdg: WCL.TRD.JTRDRDEC.DECRPT, dd: DECRPT, after: TRDRDEC}
+  - {app: STL, abc: RTN, gdg: WCL.STL.JSTLRTRN.TRNRPT, dd: TRNRPT, after: STLRTRN}
+  - {app: STL, abc: RDC, gdg: WCL.STL.JSTLRDEC.DECRPT, dd: DECRPT, after: STLRDEC}
