@@ -1,0 +1,14 @@
+# Golden RSK reference data: security margin requirement overrides (RSK_SEC_REQ). All data synthetic.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+# Maintained by the Risk Manager (RK03, maker-checker). An override only raises the rule-derived
+# percents (RSK-BR-003); SQ-LEVERAGE is the leveraged-ETF factor (FINRA / house = 25% x factor).
+RSKSREQ:
+  copybook: RSKCSREQ
+  cluster: WCL.RSK.SECREQ.KSDS
+  defaults: {SQ-STATUS: A, SQ-EFF-DATE: 20250101, SQ-APPROVED-BY: RISKMGR1, SQ-INIT-PCT: 0,
+             SQ-MAINT-PCT: 0, SQ-HOUSE-PCT: 0, SQ-LEVERAGE: 0}
+  records:
+    # 3x leveraged ETF -> FINRA = house = 75%
+    - {SQ-SECURITY-ID: ZLVG3X, SQ-LEVERAGE: 3.0, SQ-REASON: LEVETF}
+    # 30-day volatility above 80% annualised (RSK-BR-003) -> house 50% for longs
+    - {SQ-SECURITY-ID: TOLX, SQ-HOUSE-PCT: 50.00, SQ-REASON: VOLAT80}
