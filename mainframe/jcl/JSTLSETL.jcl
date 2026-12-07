@@ -2,7 +2,8 @@
 //*--------------------------------------------------------------------*
 //* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
 //* JSTLSETL - SETTLEMENT APPLY (OVERNIGHT CNS CYCLE + DVP), FAILS,    *
-//*            BUY-IN SETTLEMENT. SETTLED FILE FEEDS JCSHSETL; POSTING *
+//*            BUY-IN SETTLEMENT. SETTLED FILE FEEDS JCSHSETL, JCUSLOCP*
+//*            (LOCATIONS) AND JPOSSDRL (SD ROLL); POSTING             *
 //*            REQUESTS GO TO GLX (JGLXPOST STL).                       *
 //* SCHEDULE : PREOPEN STREAM 06:30 ET.                                 *
 //* RESTART  : FROM THE TOP (SELECTION ON STL STATUS IS IDEMPOTENT).   *

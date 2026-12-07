@@ -22,6 +22,7 @@ backups:
   - {app: POS, abc: LOT, cluster: WCL.POS.LOTMAST.KSDS,  dd: LOTMAST,  hash: LM-QTY-OPEN}
   - {app: POS, abc: PSM, cluster: WCL.POS.POSMAST.KSDS,  dd: POSMAST,  hash: PM-SD-QTY}
   - {app: POS, abc: RLF, cluster: WCL.POS.RELIEF.KSDS,   dd: RELIEF,   hash: RL-QTY}
+  - {app: POS, abc: SDR, cluster: WCL.POS.SDROLL.KSDS,   dd: SDROLL,   hash: SR-QTY-DELTA}
   - {app: CSH, abc: BAL, cluster: WCL.CSH.BALANCE.KSDS,  dd: BALANCE,  hash: CB-CASH-BAL}
   - {app: CSH, abc: ACR, cluster: WCL.CSH.ACCRUAL.KSDS,  dd: ACCRUAL,  hash: CA-SEG-BAL-DAYS}
   - {app: CSH, abc: RTT, cluster: WCL.CSH.RATETIER.KSDS, dd: RATETIER, hash: RT-RATE}
@@ -30,6 +31,7 @@ backups:
   - {app: CSH, abc: ACH, cluster: WCL.CSH.ACH.KSDS,      dd: ACHLEDG,  hash: AL-AMOUNT}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: CUS, abc: RSV, cluster: WCL.CUS.RESERVE.KSDS,  dd: CUSRSRV,  hash: RS-DEPOSIT-REQ}
+  - {app: CUS, abc: MOV, cluster: WCL.CUS.LOCMOVE.KSDS,  dd: LOCMOVE,  hash: MV-QTY}
   - {app: GLX, abc: BAL, cluster: WCL.GLX.BALANCE.KSDS,  dd: BALANCE,  hash: GB-CLOSING}
   - {app: GLX, abc: PST, cluster: WCL.GLX.POSTED.KSDS,   dd: POSTED,   hash: ""}
   - {app: GLX, abc: COA, cluster: WCL.GLX.COA.KSDS,      dd: COA,      hash: ""}

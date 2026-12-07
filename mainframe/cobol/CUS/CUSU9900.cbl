@@ -12,6 +12,7 @@
       * PROMOTION; THE DAILY GENERATION IS KEPT FOR INVESTIGATION).    *
       * LOC WCL.CUS.LOCATION.KSDS   CL-QTY                             *
       * RSV WCL.CUS.RESERVE.KSDS    RS-DEPOSIT-REQ                     *
+      * MOV WCL.CUS.LOCMOVE.KSDS    MV-QTY                             *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -28,6 +29,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SRSV-KEY FILE STATUS IS WS-FS-S.
            SELECT BRSV-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SMOV-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SMOV-KEY FILE STATUS IS WS-FS-S.
+           SELECT BMOV-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -50,6 +56,12 @@
            05  FILLER                   PIC X(192).
        FD  BRSV-FILE RECORDING MODE F.
        01  BRSV-REC                      PIC X(200).
+       FD  SMOV-FILE.
+       01  SMOV-REC.
+           05  SMOV-KEY                  PIC X(21).
+           05  FILLER                   PIC X(99).
+       FD  BMOV-FILE RECORDING MODE F.
+       01  BMOV-REC                      PIC X(120).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -76,6 +88,7 @@
        COPY WCBKCTL.
        COPY CUSCLOCN.
        COPY CUSCRSRV.
+       COPY CUSCMOVE.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -90,6 +103,8 @@
                    PERFORM 1LOC-COUNT
                WHEN 'RSV'
                    PERFORM 1RSV-COUNT
+               WHEN 'MOV'
+                   PERFORM 1MOV-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -164,6 +179,38 @@
                END-IF
            END-PERFORM
            CLOSE SRSV-FILE BRSV-FILE.
+      *----------------------------------------------------------------*
+       1MOV-COUNT.
+           MOVE 'WCL.CUS.LOCMOVE.KSDS' TO WS-CLUSTER
+           MOVE 'MV-QTY' TO WS-HASH-NAME
+           OPEN INPUT SMOV-FILE BMOV-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SMOV-FILE NEXT RECORD INTO CUS-MOVE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD MV-QTY TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BMOV-FILE INTO CUS-MOVE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD MV-QTY TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SMOV-FILE BMOV-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

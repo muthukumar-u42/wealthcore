@@ -13,6 +13,7 @@
       * LOT WCL.POS.LOTMAST.KSDS    LM-QTY-OPEN                        *
       * PSM WCL.POS.POSMAST.KSDS    PM-SD-QTY                          *
       * RLF WCL.POS.RELIEF.KSDS     RL-QTY                             *
+      * SDR WCL.POS.SDROLL.KSDS     SR-QTY-DELTA                       *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -34,6 +35,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SRLF-KEY FILE STATUS IS WS-FS-S.
            SELECT BRLF-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SSDR-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SSDR-KEY FILE STATUS IS WS-FS-S.
+           SELECT BSDR-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -62,6 +68,12 @@
            05  FILLER                   PIC X(177).
        FD  BRLF-FILE RECORDING MODE F.
        01  BRLF-REC                      PIC X(200).
+       FD  SSDR-FILE.
+       01  SSDR-REC.
+           05  SSDR-KEY                  PIC X(20).
+           05  FILLER                   PIC X(80).
+       FD  BSDR-FILE RECORDING MODE F.
+       01  BSDR-REC                      PIC X(100).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -89,6 +101,7 @@
        COPY POSCLOTM.
        COPY POSCPOSM.
        COPY POSCRELF.
+       COPY POSCSDRL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -105,6 +118,8 @@
                    PERFORM 1PSM-COUNT
                WHEN 'RLF'
                    PERFORM 1RLF-COUNT
+               WHEN 'SDR'
+                   PERFORM 1SDR-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -211,6 +226,38 @@
                END-IF
            END-PERFORM
            CLOSE SRLF-FILE BRLF-FILE.
+      *----------------------------------------------------------------*
+       1SDR-COUNT.
+           MOVE 'WCL.POS.SDROLL.KSDS' TO WS-CLUSTER
+           MOVE 'SR-QTY-DELTA' TO WS-HASH-NAME
+           OPEN INPUT SSDR-FILE BSDR-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SSDR-FILE NEXT RECORD INTO POS-SDROLL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD SR-QTY-DELTA TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BSDR-FILE INTO POS-SDROLL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD SR-QTY-DELTA TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SSDR-FILE BSDR-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

@@ -19,6 +19,7 @@ clusters:
   - {name: WCL.POS.POSMAST.KSDS,   copybook: POSCPOSM, key: PM-KEY,         app: POS}
   - {name: WCL.POS.LOTMAST.KSDS,   copybook: POSCLOTM, key: LM-KEY,         app: POS}
   - {name: WCL.POS.RELIEF.KSDS,    copybook: POSCRELF, key: RL-KEY,         app: POS}
+  - {name: WCL.POS.SDROLL.KSDS,    copybook: POSCSDRL, key: SR-TRADE-ID,    app: POS}
   - {name: WCL.CSH.BALANCE.KSDS,   copybook: CSHCBALM, key: CB-ACCOUNT-NO,  app: CSH}
   - {name: WCL.CSH.ACCRUAL.KSDS,   copybook: CSHCACCR, key: CA-KEY,         app: CSH}
   - {name: WCL.CSH.RATETIER.KSDS,  copybook: CSHCRATE, key: RT-KEY,         app: CSH}
@@ -27,6 +28,7 @@ clusters:
   - {name: WCL.CSH.ACH.KSDS,       copybook: CSHCACHL, key: AL-REQUEST-ID,  app: CSH}
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
   - {name: WCL.CUS.RESERVE.KSDS,   copybook: CUSCRSRV, key: RS-CALC-DATE,   app: CUS}
+  - {name: WCL.CUS.LOCMOVE.KSDS,   copybook: CUSCMOVE, key: MV-KEY,         app: CUS}
   - {name: WCL.ADV.ADVMAST.KSDS,   copybook: ADVCADVM, key: AM-ADVISOR-ID,  app: ADV}
   - {name: WCL.ADV.SPLIT.KSDS,     copybook: ADVCSPLT, key: SA-KEY,         app: ADV}
   - {name: WCL.ADV.GRID.KSDS,      copybook: ADVCGRID, key: GR-GRID-ID,     app: ADV}
@@ -220,6 +222,10 @@ gdg:
   - {base: WCL.POS.JPOSZRLF.RELIEF.WKY,           limit: 8 , lrecl: 200}
   - {base: WCL.POS.JPOSZRLF.RELIEF.MTH,           limit: 13, lrecl: 200}
   - {base: WCL.POS.JPOSZRLF.RELIEF.YRL,           limit: 7 , lrecl: 200}
+  - {base: WCL.POS.JPOSZSDR.SDROLL.DLY,           limit: 10, lrecl: 100}
+  - {base: WCL.POS.JPOSZSDR.SDROLL.WKY,           limit: 8 , lrecl: 100}
+  - {base: WCL.POS.JPOSZSDR.SDROLL.MTH,           limit: 13, lrecl: 100}
+  - {base: WCL.POS.JPOSZSDR.SDROLL.YRL,           limit: 7 , lrecl: 100}
   - {base: WCL.CSH.JCSHZBAL.BALANCE.DLY,          limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHZBAL.BALANCE.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.CSH.JCSHZBAL.BALANCE.MTH,          limit: 13, lrecl: 200}
@@ -252,6 +258,10 @@ gdg:
   - {base: WCL.CUS.JCUSZRSV.CUSRSRV.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.CUS.JCUSZRSV.CUSRSRV.MTH,          limit: 13, lrecl: 200}
   - {base: WCL.CUS.JCUSZRSV.CUSRSRV.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.CUS.JCUSZMOV.LOCMOVE.DLY,          limit: 10, lrecl: 120}
+  - {base: WCL.CUS.JCUSZMOV.LOCMOVE.WKY,          limit: 8 , lrecl: 120}
+  - {base: WCL.CUS.JCUSZMOV.LOCMOVE.MTH,          limit: 13, lrecl: 120}
+  - {base: WCL.CUS.JCUSZMOV.LOCMOVE.YRL,          limit: 7 , lrecl: 120}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.DLY,          limit: 10, lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.GLX.JGLXZBAL.BALANCE.MTH,          limit: 13, lrecl: 150}
