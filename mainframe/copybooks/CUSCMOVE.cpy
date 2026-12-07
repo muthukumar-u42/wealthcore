@@ -8,6 +8,8 @@
       * FROM LOCATION GOES -Q, THE TO LOCATION +Q. 'STRT' IS THE       *
       * STREET SIDE (CNS / DVP COUNTERPARTY) - NOT A CUSTOMER HOLDING. *
       * THE KEY (SOURCE REFERENCE + LEG) MAKES A RERUN POST NOTHING.   *
+      * A BUY-IN CLOSE IS TWO LEGS ON THE FAIL ACCOUNT: 1 RECEIPT      *
+      * STRT -> DTC, 2 DELIVERY DTC -> STRT (NET ZERO, AUDITED).       *
       *================================================================*
        01  CUS-MOVE-REC.
            05  MV-KEY.
@@ -15,6 +17,7 @@
                10  MV-LEG               PIC 9(1).
            05  MV-SOURCE                PIC X(4).
                88  MV-SRC-SETTLE            VALUE 'STL '.
+               88  MV-SRC-BUYIN             VALUE 'BYIN'.
            05  MV-ACCOUNT-NO            PIC X(10).
            05  MV-SECURITY-ID           PIC X(12).
            05  MV-FROM-LOC              PIC X(4).

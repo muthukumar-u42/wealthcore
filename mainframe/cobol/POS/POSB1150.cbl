@@ -13,6 +13,10 @@
       * IT). A SETTLED QUANTITY BELOW ZERO FROM A LONG SALE IS AN      *
       * UNINTENDED SHORT (POS-BR-002, RC 4) - REPORTED AND STILL       *
       * ROLLED, SINCE STL HAS ALREADY DELIVERED.                       *
+      * A BUY-IN CLOSE (METHOD BYIN, ON THE FAIL ACCOUNT) IS RECEIPT + *
+      * DELIVERY OF THE SAME QUANTITY: JOURNALLED WITH A ZERO DELTA,   *
+      * NO POSITION NEEDED (THE CANCELLED CUSTOMER TRADE WAS ALREADY   *
+      * REVERSED AT TRADE DATE; THE BUY-IN COST IS GL, NOT A POSITION).*
       * I-O  : POSMAST, POSSDRL (KSDS)  IN: SETTLED(0)                 *
       * RULES: POS-BR-001, POS-BR-002                                  *
       *================================================================*
@@ -107,6 +111,10 @@
                ADD 1 TO WS-ALREADY
                EXIT PARAGRAPH
            END-IF
+           IF TR-SETTLE-METHOD = 'BYIN'
+               PERFORM 1100-BUYIN-CLOSE
+               EXIT PARAGRAPH
+           END-IF
            MOVE TR-ACCOUNT-NO  TO PM-ACCOUNT-NO
            MOVE TR-SECURITY-ID TO PM-SECURITY-ID
            MOVE PM-KEY TO PMF-KEY
@@ -151,12 +159,25 @@
                PERFORM 9900-ABEND
            END-IF
            INITIALIZE POS-SDROLL-REC
+           MOVE WS-DELTA  TO SR-QTY-DELTA
+           MOVE PM-SD-QTY TO SR-SD-AFTER
+           PERFORM 1200-WRITE-JOURNAL
+           MOVE WS-DELTA  TO WS-E-QTY
+           MOVE PM-SD-QTY TO WS-E-SD
+           DISPLAY 'POSB1150 ROLL ' TR-TRADE-ID ' ' TR-ACCOUNT-NO ' '
+                   TR-SECURITY-ID ' ' WS-E-QTY ' SD ' WS-E-SD.
+       1100-BUYIN-CLOSE.
+           INITIALIZE POS-SDROLL-REC
+           MOVE 0 TO SR-QTY-DELTA SR-SD-AFTER
+           PERFORM 1200-WRITE-JOURNAL
+           DISPLAY 'POSB1150 BUY-IN CLOSE ' TR-TRADE-ID ' '
+                   TR-ACCOUNT-NO ' ' TR-SECURITY-ID
+                   ' RECEIPT = DELIVERY, NO SD CHANGE'.
+       1200-WRITE-JOURNAL.
            MOVE TR-TRADE-ID    TO SR-TRADE-ID
            MOVE TR-ACCOUNT-NO  TO SR-ACCOUNT-NO
            MOVE TR-SECURITY-ID TO SR-SECURITY-ID
            MOVE TR-SIDE        TO SR-SIDE
-           MOVE WS-DELTA       TO SR-QTY-DELTA
-           MOVE PM-SD-QTY      TO SR-SD-AFTER
            MOVE RX-BUS-DATE    TO SR-BUS-DATE
            MOVE RX-RUN-ID      TO SR-RUN-ID
            MOVE POS-SDROLL-REC TO SRF-REC
@@ -167,9 +188,5 @@
                PERFORM 9900-ABEND
            END-IF
            ADD 1 TO WS-ROLLED WS-WRITE-CNT
-           ADD TR-FILLED-QTY TO WS-CTL-AMOUNT
-           MOVE WS-DELTA  TO WS-E-QTY
-           MOVE PM-SD-QTY TO WS-E-SD
-           DISPLAY 'POSB1150 ROLL ' TR-TRADE-ID ' ' TR-ACCOUNT-NO ' '
-                   TR-SECURITY-ID ' ' WS-E-QTY ' SD ' WS-E-SD.
+           ADD TR-FILLED-QTY TO WS-CTL-AMOUNT.
        COPY WCPSTD.
