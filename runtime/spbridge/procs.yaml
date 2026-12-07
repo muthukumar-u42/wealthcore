@@ -430,3 +430,16 @@ CLISP009:
     - {name: p_active_codes,   type: "char(60)",   mode: out}
     - {name: p_result_code,    type: "char(4)",    mode: out}
     - {name: p_result_msg,     type: "char(200)",  mode: out}
+CLISP007:
+  schema: wcl_cli
+  module: CLISP007
+  params:
+    - {name: p_request_id,   type: "char(36)",   mode: in}
+    - {name: p_account_no,   type: "char(10)",   mode: in}
+    - {name: p_action,       type: "char(1)",    mode: in}
+    - {name: p_final_check,  type: "char(1)",    mode: in}
+    - {name: p_user,         type: "char(8)",    mode: in}
+    - {name: p_status,       type: "char(10)",   mode: out}
+    - {name: p_blockers,     type: "char(80)",   mode: out}
+    - {name: p_result_code,  type: "char(4)",    mode: out}
+    - {name: p_result_msg,   type: "char(200)",  mode: out}

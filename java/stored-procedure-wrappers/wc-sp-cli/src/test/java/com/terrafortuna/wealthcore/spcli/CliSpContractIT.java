@@ -152,4 +152,40 @@ class CliSpContractIT {
                 .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("5");
         dropRestrictions();
     }
+
+    @Test
+    void cl08ClosureLifecycle() {
+        var opened = sp.openAccount(rid(),
+                new OpenAccountRequest("CL00002201", "CA", "ADV10001", "", "FIFO", "", "{\"objective\":\"INCOME\"}"));
+        String acct = opened.accountNo();
+        assertThatThrownBy(() -> sp.closure(rid(), acct, true, false, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("ONLY A CLOSING ACCOUNT");
+        assertThat(sp.closure(rid(), acct, false, false, "CSV01").status()).isEqualTo("CLOSING");
+        assertThat(sp.account(rid(), acct, null).buyBlocked()).as("CLI-BR-031 only OPEN trades").isTrue();
+
+        jdbc.update("INSERT INTO wcl_stl.stl_fail (instr_id, side, qty, amount, fail_date, age, reason, status,"
+                + " account_no, upd_seq) VALUES (?, 'FTD', 10, 1000, CURRENT_DATE, 1, 'INSF', 'O', ?, 1)",
+                "IT" + acct, acct);
+        try {
+            assertThatThrownBy(() -> sp.closure(rid(), acct, true, false, "CSV02"))
+                    .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("FAILS(1)");
+        } finally {
+            jdbc.update("DELETE FROM wcl_stl.stl_fail WHERE instr_id = ?", "IT" + acct);
+        }
+        assertThat(sp.closure(rid(), acct, true, false, "CSV02").status()).isEqualTo("CLOSED");
+        assertThatThrownBy(() -> sp.closure(rid(), acct, false, false, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("ALREADY CLOSED");
+    }
+
+    @Test
+    void cl08BlockersListed() {
+        assertThatThrownBy(() -> sp.closure(rid(), "AC00004417", false, false, "CSV01"))
+                .isInstanceOf(WcException.BusinessRule.class)
+                .hasMessageContaining("CASH(60000.00)").hasMessageContaining("ORDERS(");
+        assertThatThrownBy(() -> sp.closure(rid(), "AC00004417", false, true, "CSV01"))
+                .as("final check waives the cash blocker only")
+                .isInstanceOf(WcException.BusinessRule.class)
+                .hasMessageNotContaining("CASH").hasMessageContaining("ORDERS(");
+        assertThat(sp.account(rid(), "AC00004417", null).status()).isEqualTo("OPEN");
+    }
 }

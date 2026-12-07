@@ -5,6 +5,7 @@ import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
+import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
@@ -35,6 +36,9 @@ import org.springframework.web.bind.annotation.RestController;
  *       account (1031).</li>
  *   <li>DELETE /api/cli/accounts/{account}/restrictions/{code}?user= -> CLISP009 remove: 200 with the active
  *       codes; 404 code not active.</li>
+ *   <li>POST /api/cli/accounts/{account}/closure -> CLISP007 start closing (CL08): 200 status CLOSING;
+ *       POST .../closure/final -> CLOSED. 409 wrong status or CLI-BR-031 blockers (listed in the message);
+ *       422 already closed (1031).</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -104,6 +108,30 @@ public class CliController {
             @PathVariable String account, @PathVariable String code, @RequestParam String user) {
         RestrictionResult r = sp.restriction(Correlation.orNew(requestId), account, "R", code, null, null, user);
         return ResponseEntity.ok(restrictionBody(r));
+    }
+
+    @PostMapping("/accounts/{account}/closure")
+    public ResponseEntity<Map<String, Object>> startClosing(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @RequestBody ClosureRequest req) {
+        return ResponseEntity.ok(closureBody(sp.closure(Correlation.orNew(requestId), account, false,
+                req.finalCheckIssued(), req.user())));
+    }
+
+    @PostMapping("/accounts/{account}/closure/final")
+    public ResponseEntity<Map<String, Object>> finishClosing(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @RequestBody ClosureRequest req) {
+        return ResponseEntity.ok(closureBody(sp.closure(Correlation.orNew(requestId), account, true,
+                req.finalCheckIssued(), req.user())));
+    }
+
+    private static Map<String, Object> closureBody(ClosureResult r) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", r.accountNo());
+        body.put("status", r.status());
+        body.put("message", r.result().message());
+        return body;
     }
 
     private static Map<String, Object> restrictionBody(RestrictionResult r) {

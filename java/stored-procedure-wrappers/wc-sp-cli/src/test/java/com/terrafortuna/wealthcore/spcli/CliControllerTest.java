@@ -16,6 +16,7 @@ import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
+import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
@@ -122,5 +123,29 @@ class CliControllerTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.activeRestrictions").isEmpty());
         mvc.perform(delete("/api/cli/accounts/AC00006120/restrictions/RST-FRZE").param("user", "CSV02"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void closureStartAndFinal() throws Exception {
+        when(sp.closure(anyString(), eq("AC50000038"), eq(false), eq(false), eq("CSV01"))).thenReturn(
+                new ClosureResult("AC50000038", "CLOSING", new SpResultCode("0000", "OPEN -> CLOSING")));
+        when(sp.closure(anyString(), eq("AC50000038"), eq(true), eq(true), eq("CSV02"))).thenReturn(
+                new ClosureResult("AC50000038", "CLOSED", new SpResultCode("0000", "CLOSING -> CLOSED")));
+        mvc.perform(post("/api/cli/accounts/AC50000038/closure").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"finalCheckIssued\":false,\"user\":\"CSV01\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSING"));
+        mvc.perform(post("/api/cli/accounts/AC50000038/closure/final").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"finalCheckIssued\":true,\"user\":\"CSV02\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CLOSED"));
+    }
+
+    @Test
+    void closureBlockedIsConflict() throws Exception {
+        when(sp.closure(anyString(), eq("AC00004417"), eq(false), eq(false), anyString()))
+                .thenThrow(new WcException.BusinessRule(new SpResultCode("1409",
+                        "CLI-BR-031 AC00004417 CANNOT START CLOSING: CASH(60000.00) ORDERS(50)")));
+        mvc.perform(post("/api/cli/accounts/AC00004417/closure").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"finalCheckIssued\":false,\"user\":\"CSV01\"}"))
+                .andExpect(status().isConflict());
     }
 }

@@ -112,6 +112,38 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP007 account closure (CL08, CLI-BR-031). {@code finalStep} false moves OPEN / RESTRICTED to CLOSING, true
+     * moves CLOSING to CLOSED. Both refuse with 1409 while positions, cash (unless {@code finalCheckIssued}),
+     * working orders, open fails or unpaid entitlements remain; the message lists them, e.g.
+     * {@code CASH(60000.00) ORDERS(50)}. 1031 already closed, 1404 unknown account.
+     */
+    public ClosureResult closure(String requestId, String accountNo, boolean finalStep, boolean finalCheckIssued,
+            String user) {
+        return OrderSpClient.withRetry(() -> closureOnce(requestId, accountNo, finalStep, finalCheckIssued, user),
+                ClosureResult::result);
+    }
+
+    public ClosureResult closureOnce(String requestId, String accountNo, boolean finalStep, boolean finalCheckIssued,
+            String user) {
+        String sql = "CALL " + schema + ".clisp007(?,?,?,?,?,?,?,?,?)";
+        String acct = nz(accountNo).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, acct);
+            cs.setString(3, finalStep ? "F" : "C");
+            cs.setString(4, finalCheckIssued ? "Y" : "N");
+            cs.setString(5, nz(user));
+            for (int i = 6; i <= 9; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new ClosureResult(acct, trim(cs.getString(6)),
+                    new SpResultCode(trim(cs.getString(8)), trim(cs.getString(9))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
