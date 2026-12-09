@@ -1,0 +1,7 @@
+# wc-cicssim program control table: transaction -> initial program.
+# users: RACF-style transaction access (06-security); "*" = any signed-on user.
+# SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
+transactions:
+  OE00: {program: ORDO0000, users: ["*"], title: "ORDER ENTRY MENU"}
+  OE01: {program: ORDO0100, users: ["*"], title: "ORDER TICKET"}
+  OE03: {program: ORDO0400, users: ["*"], title: "ORDER BLOTTER"}

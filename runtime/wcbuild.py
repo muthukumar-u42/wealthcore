@@ -40,6 +40,16 @@ def compile_one(p: Path) -> tuple[bool, str]:
     so = BIN / f"{p.stem}.so"
     src = p
     text = p.read_text()
+    if "EXEC CICS" in text:
+        # wc-cicssim: translate EXEC CICS to CALL 'WCCICS' (runtime/cicssim/cicstran.py)
+        sys.path.insert(0, str(ROOT / "runtime" / "cicssim"))
+        import cicstran
+        tr = BIN / f"{p.stem}.cics.cbl"
+        try:
+            tr.write_text(cicstran.translate(text))
+        except cicstran.TranslateError as e:
+            return False, f"CICSTRAN: {e}"
+        src, text = tr, tr.read_text()
     if "EXEC SQL" in text:
         pre = BIN / f"{p.stem}.gix.cbl"
         r = subprocess.run(["gixpp", "-e", "-S", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"),
@@ -67,11 +77,31 @@ def compile_one(p: Path) -> tuple[bool, str]:
     return r.returncode == 0, out
 
 
+def build_cicssim() -> tuple[bool, str]:
+    """BMS mapsets -> symbolic maps + screen JSON; the WCCICS command shim."""
+    sys.path.insert(0, str(ROOT / "runtime" / "cicssim"))
+    import bms2cpy
+    msgs = []
+    for b in sorted((SRC / "bms").glob("*.bms")):
+        msgs.append(f"BMS  {b.name} -> {bms2cpy.build(b)}")
+    BIN.mkdir(exist_ok=True)
+    r = subprocess.run(["gcc", "-shared", "-fPIC", "-O2", "-o", str(BIN / "WCCICS.so"),
+                        str(ROOT / "runtime" / "cicssim" / "WCCICS.c")], capture_output=True, text=True)
+    return r.returncode == 0, "\n".join(msgs + [r.stdout + r.stderr]).strip()
+
+
 def main(args):
-    srcs = sorted((SRC / "cobol").rglob("*.cbl")) + sorted((SRC / "stored-procedures").rglob("*.cbl"))
+    srcs = (sorted((SRC / "cobol").rglob("*.cbl")) + sorted((SRC / "stored-procedures").rglob("*.cbl"))
+            + sorted((SRC / "online").rglob("*.cbl")))
     if args and args[0] != "all":
         srcs = [s for s in srcs if s.stem in args]
     bad = 0
+    if any("online" in s.parts for s in srcs) or (args and args[0] in ("all", "maps")):
+        ok, out = build_cicssim()
+        print(f"{'OK  ' if ok else 'FAIL'} wc-cicssim maps + WCCICS.so")
+        if not ok:
+            print("     " + out.replace("\n", "\n     "))
+            bad += 1
     for s in srcs:
         ok, out = compile_one(s)
         print(f"{'OK  ' if ok else 'FAIL'} {s.relative_to(ROOT)}")
