@@ -156,7 +156,13 @@ Inventory is far below the SRS §5 floors: 147 COBOL batch/subroutine programs +
 3. Regression: `for t in tests/apps/*/test_*.py tests/batch/test_*.py tests/db/test_dclgen_compile.py; do python3 $t | tail -1; done` and `cd java && WC_PG_URL=jdbc:postgresql://localhost:5433/wealthcore mvn -q -o verify`.
 3a. Reporting rule: every new app/feature that adds transactions or decisions must appear in its app's J<APP>RTRN / J<APP>RDEC reports (and new report GDGs get a `reports:` backup entry).
 4. Generators after manifest edits: `python3 runtime/tools/gen_vsam.py`, `gen_backup.py [--check]`, `gen_ca7.py [--check]`, `python3 database/tools/gen_pg_seed.py`, `gen_dclgen.py` after DDL changes.
-5. Next app = CLISP003 update profile, then CLISP004/005/008/001, then more batch programs and sort cards
+5. NEW DIRECTION (user, 2026-12-09 18:20 IST) - takes priority over the CLISP list:
+   (A) CICS screens: build wc-cicssim per documentation/srs/04-windows-runtime.md §7 (EXEC CICS translator -> CALL 'WCCICS', bms2cpy.py BMS -> symbolic map copybook + JSON screen def, terminal/web driver, COMMAREA, RETURN TRANSID, XCTL/LINK, PF keys). Then ORD, CLI, CSH each get >= 6-7 INTERCONNECTED screens (PF3 back, PF7/8 paging, select list -> detail, COMMAREA context) calling the existing SPs:
+       ORD = menu, order ticket, verify/confirm, blotter browse, order detail, amend/cancel, suitability-warning ack, supervisor queue
+       CLI = client search, client summary, account list, account detail, restrictions maint, profile/KYC update, household view, closure request
+       CSH = menu, balance inquiry, activity browse, wire entry, wire verify, wire approval queue (checker), wire status, journal between accounts
+   (B) Three COBOL programs of 4,000+ lines each, dense real logic (no padding): RPT monthly client statement composer; TRD multi-asset trade enrichment + cancel/rebill engine; ADV month-end advisor payout engine.
+   Order of work: cicssim foundation (translator, bms2cpy, driver, test) -> ORD screens one or two at a time -> CLI -> CSH -> (B). Afterwards resume: CLISP003 update profile, CLISP004/005/008/001, more batch programs and sort cards.
 6. Regression expectation: 43 scenario tests ALL PASS (golden 106 PASS / 0 FAIL)
 
 ## Environment setup (fresh box)
