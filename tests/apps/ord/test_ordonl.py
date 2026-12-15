@@ -15,9 +15,13 @@ then drives a 3270 conversation through the simulator against the local PostgreS
   blotter OE03 (ORDO0400 over ORDSP006): 12 more orders entered by the test user (13 with the
         ticket flow's), scope U -> page 1 holds the 10 newest (MORE), PF8 -> the 3 oldest, PF8 at the end refused, PF7 back to the
         identical page 1 (TS queue of page keys), selection rules (one row, S only, empty line),
-        S -> OE02 (not installed yet: reported, page kept), bad status filter (ORDSP006 1001),
+        bad status filter (ORDSP006 1001),
         scope A from the menu account, row-table REDEFINES offset = generated map, PF3 -> menu
         deletes the page-key queue.
+  detail OE02 (ORDO0200 over ORDSP005/002/003): S on a blotter row opens the order, amend edits
+        (nothing typed, non-numeric, reason required with the cursor on it), ORDSP002 amend lands
+        in ord_order, PF11 arms / another key disarms / PF11 twice cancels (CX, fields protected),
+        PF3 back to the same blotter page; menu option 3, unknown order, OE02 typed directly.
 Orders the test creates (entered_by ORDTST01, channel CI) are deleted at the end.
 Usage: python3 tests/apps/ord/test_ordonl.py   (exit 0 = all pass)
 """
@@ -53,7 +57,8 @@ def cleanup():
 
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "ORDO0000", "ORDO0100", "ORDO0400", "ORDSP001", "ORDSP004", "ORDSP006"], capture_output=True, text=True)
+                        "ORDO0000", "ORDO0100", "ORDO0200", "ORDO0400",
+                        "ORDSP001", "ORDSP002", "ORDSP003", "ORDSP004", "ORDSP005", "ORDSP006"], capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
         print(b.stdout + b.stderr)
@@ -167,10 +172,42 @@ def main() -> int:
         check("one selection at a time", "SELECT ONE ORDER AT A TIME", b.screen_text().splitlines()[21].strip())
         b.key("SEL03", "X").press("ENTER")
         check("only S is valid", "ONLY S (SELECT) IS VALID", b.screen_text().splitlines()[21].strip())
+        oid2 = row(2)[:16]
         b.key("SEL02", "s").press("ENTER")
-        check("S -> OE02 not installed yet, page kept",
-              ("ORDER DETAIL (ORDO0200) IS NOT INSTALLED", first),
-              (b.screen_text().splitlines()[21].strip(), row(1)))
+        dm = lambda: b.screen_text().splitlines()[20].strip()       # ORDM0200 MSG row 21
+        check("S -> OE02 detail of the selected order", ("OE02", oid2, "NW", "11.0000"),
+              (b.screen_text().splitlines()[0][:5].strip(), b.field("ORDID"), b.field("STAT"),
+               b.field("QTY").strip()))
+        check("OE02 status text", "NEW - AWAITING PRE-TRADE CHECKS", b.field("STDESC").strip())
+        b.press("PF5")
+        check("amend with nothing typed", "NOTHING TO AMEND - ENTER A NEW QTY, LIMIT OR TIF", dm())
+        b.key("NQTY", "1x").press("PF5")
+        check("amend qty not numeric", ("NEW QUANTITY IS NOT NUMERIC", "1x"), (dm(), b.field("NQTY").strip()))
+        b.key("NQTY", "15").press("PF5")
+        check("amend needs a reason", ("A REASON IS REQUIRED FOR AN AMENDMENT", (18 - 1) * 80 + 20),
+              (dm(), b.screen.cursor))
+        b.key("NQTY", "15").key("REASON", "CLIENT CALLED").press("PF5")
+        check("ORDSP002 amend applied", ("15.0000", "NW", ""), (b.field("QTY").strip(), b.field("STAT"),
+                                                              b.field("NQTY").strip()))
+        check("amend audit (ord_order qty)", "15.0000",
+              psql(f"SELECT qty FROM wcl_ord.ord_order WHERE order_id = '{oid2}'"))
+        b.press("PF11")
+        check("PF11 arms the cancel", f"PRESS PF11 AGAIN TO CANCEL ORDER {oid2}", dm())
+        b.press("ENTER")
+        check("other key disarms", ("CANCEL NOT CONFIRMED", "NW"), (dm(), b.field("STAT")))
+        b.press("PF11").press("PF11")
+        check("PF11 twice -> ORDSP003 cancel", ("CX", "CANCELLED (FINAL)"),
+              (b.field("STAT"), b.field("STDESC").strip()))
+        try:
+            b.key("NQTY", "9")
+            check("final order: amend fields protected", "refused", "typed")
+        except Exception:
+            check("final order: amend fields protected", True, True)
+        b.press("PF11")
+        check("final order: no second cancel", "CX", b.field("STAT"))
+        b.press("PF3")
+        check("PF3 -> blotter, same page, row shows CX", ("OE03", first[:16], "CX"),
+              (b.screen_text().splitlines()[0][:5].strip(), row(1)[:16], row(2)[65:67]))
         b.key("STAT", "ZZ").press("ENTER")
         check("bad status filter -> ORDSP006 1001", True, b.screen_text().splitlines()[21].strip().startswith("1001"))
         b.key("STAT", "NW").press("ENTER")
@@ -178,6 +215,18 @@ def main() -> int:
         b.press("PF3")
         check("PF3 -> menu, page-key queue deleted", ("OE00", None),
               (b.screen_text().splitlines()[0][:5].strip(), b.tsq.get("OE03" + b.termid)))
+        # ---- OE02 from the menu (option 3) and typed directly -------------------
+        b.key("OPTION", "3").key("ORDID", oid2.lower()).press("ENTER")
+        check("menu option 3 -> OE02", ("OE02", oid2, "CX"),
+              (b.screen_text().splitlines()[0][:5].strip(), b.field("ORDID"), b.field("STAT")))
+        b.press("PF3")
+        check("OE02 PF3 -> back to the menu", "OE00", b.screen_text().splitlines()[0][:5].strip())
+        d = reg.terminal(USER)
+        d.start("OE02")
+        check("OE02 without an order -> menu with a hint", ("OE00", "OE02 NEEDS AN ORDER ID - USE OPTION 3"),
+              (d.screen_text().splitlines()[0][:5].strip(), d.screen_text().splitlines()[21].strip()))
+        d.key("OPTION", "3").key("ORDID", "O000000000000000").press("ENTER")
+        check("OE02 unknown order", "ORDER O000000000000000 NOT FOUND", d.screen_text().splitlines()[20].strip())
         # ---- translator contract ------------------------------------------
         import cicstran
         cbl = lambda body: cicstran.translate_cmd(body)
