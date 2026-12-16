@@ -528,3 +528,33 @@ CLISP008:
     - {name: p_contingent_total,    type: "char(6)",    mode: out}
     - {name: p_result_code,         type: "char(4)",    mode: out}
     - {name: p_result_msg,          type: "char(200)",  mode: out}
+CLISP001:
+  schema: wcl_cli
+  module: CLISP001
+  params:
+    - {name: p_request_id,        type: "char(36)",   mode: in}
+    - {name: p_client_type,       type: "char(4)",    mode: in}
+    - {name: p_last_name,         type: "char(30)",   mode: in}
+    - {name: p_first_name,        type: "char(30)",   mode: in}
+    - {name: p_dob,               type: "char(8)",    mode: in}
+    - {name: p_tax_id_hash,       type: "char(16)",   mode: in}
+    - {name: p_tin_type,          type: "char(4)",    mode: in}
+    - {name: p_citizenship,       type: "char(2)",    mode: in}
+    - {name: p_residence,         type: "char(2)",    mode: in}
+    - {name: p_addr_line1,        type: "char(40)",   mode: in}
+    - {name: p_employment,        type: "char(4)",    mode: in}
+    - {name: p_trusted_contact,   type: "char(1)",    mode: in}
+    - {name: p_pep_flag,          type: "char(1)",    mode: in}
+    - {name: p_risk_tolerance,    type: "char(1)",    mode: in}
+    - {name: p_objective,         type: "char(12)",   mode: in}
+    - {name: p_liquid_net_worth,  type: "char(16)",   mode: in}
+    - {name: p_w9_status,         type: "char(4)",    mode: in}
+    - {name: p_w8_sign_date,      type: "char(8)",    mode: in}
+    - {name: p_force_new,         type: "char(1)",    mode: in}
+    - {name: p_approved_by,       type: "char(8)",    mode: in}
+    - {name: p_user,              type: "char(8)",    mode: in}
+    - {name: p_client_id,         type: "char(10)",   mode: out}
+    - {name: p_status,            type: "char(10)",   mode: out}
+    - {name: p_cip_status,        type: "char(4)",    mode: out}
+    - {name: p_result_code,       type: "char(4)",    mode: out}
+    - {name: p_result_msg,        type: "char(200)",  mode: out}
