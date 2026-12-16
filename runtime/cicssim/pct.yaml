@@ -16,3 +16,6 @@ transactions:
   CL06: {program: CLIO0600, users: ["*"], title: "PROFILE / KYC UPDATE"}
   CL07: {program: CLIO0700, users: ["*"], title: "HOUSEHOLD VIEW"}
   CL08: {program: CLIO0800, users: ["*"], title: "CLOSURE REQUEST"}
+  CS00: {program: CSHO0000, users: ["*"], title: "CASH MANAGEMENT MENU"}
+  CS03: {program: CSHO0300, users: ["*"], title: "BALANCE INQUIRY"}
+  CS04: {program: CSHO0400, users: ["*"], title: "CASH ACTIVITY BROWSE"}

@@ -1,0 +1,117 @@
+      *================================================================*
+      * CSHO0000 - CASH MANAGEMENT MENU (TRANSACTION CS00, MAP         *
+      * CSHM00A). PSEUDO-CONVERSATIONAL: FIRST ENTRY (EIBCALEN = 0)    *
+      * OR ENTRY BY XCTL FROM ANOTHER CSH SCREEN SENDS A FRESH MENU;   *
+      * RE-ENTRY BY CS00 RECEIVES THE SELECTION AND XCTLS TO THE       *
+      * SCREEN PROGRAM WITH CSHCOMM CONTEXT (ACCOUNT / WIRE ID).       *
+      *   1 BALANCE INQUIRY CS03       4 WIRE APPROVAL QUEUE CS05      *
+      *   2 CASH ACTIVITY CS04         5 WIRE STATUS CS06              *
+      *   3 WIRE ENTRY CS01            6 JOURNAL BETWEEN ACCOUNTS CS07 *
+      * THE MENU IS PUSHED ON THE RETURN STACK SO PF3 ON THE CHOSEN    *
+      * SCREEN RETURNS HERE. PF3 OR CLEAR ENDS THE CONVERSATION.       *
+      * AN UNINSTALLED TARGET (PGMIDERR) IS REPORTED ON THE MENU.      *
+      * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
+      * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
+      *================================================================*
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. CSHO0000.
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       COPY CSHCOMM.
+       COPY CSHM0000.
+       01  WS-RESP                      PIC S9(8) COMP.
+       01  WS-USERID                    PIC X(8).
+       01  WS-TARGET                    PIC X(8).
+       01  WS-END-MSG                   PIC X(40)
+               VALUE 'CASH MANAGEMENT SESSION ENDED'.
+       LINKAGE SECTION.
+       01  DFHCOMMAREA                  PIC X(600).
+       PROCEDURE DIVISION.
+       0000-MAIN.
+           EXEC CICS ASSIGN USERID(WS-USERID) END-EXEC
+           IF EIBCALEN = 0
+               INITIALIZE CSH-COMMAREA
+               SET SC-VALID TO TRUE
+               PERFORM 1000-SEND-FRESH
+           ELSE
+               MOVE DFHCOMMAREA(1:EIBCALEN) TO CSH-COMMAREA
+               IF NOT SC-VALID
+                   EXEC CICS ABEND ABCODE('CSA1') END-EXEC
+               END-IF
+               IF SC-FROM-PGM NOT = 'CSHO0000'
+                   PERFORM 1000-SEND-FRESH
+               ELSE
+                   PERFORM 2000-PROCESS-KEY
+               END-IF
+           END-IF
+           MOVE 'CSHO0000' TO SC-FROM-PGM
+           EXEC CICS RETURN TRANSID('CS00')
+                COMMAREA(CSH-COMMAREA) LENGTH(LENGTH OF CSH-COMMAREA)
+           END-EXEC.
+
+       1000-SEND-FRESH.
+           MOVE LOW-VALUES TO CSHM00AO
+           MOVE WS-USERID TO USERIDO
+           MOVE SC-ACCOUNT TO ACCTO
+           MOVE SC-WIRE-ID TO WIREIDO
+           MOVE SC-MSG TO MSGO
+           MOVE SPACES TO SC-MSG
+           EXEC CICS SEND MAP('CSHM00A') MAPSET('CSHM0000') ERASE
+           END-EXEC.
+
+       2000-PROCESS-KEY.
+           EVALUATE EIBAID
+             WHEN DFHPF3
+             WHEN DFHCLEAR
+               EXEC CICS SEND TEXT FROM(WS-END-MSG) ERASE END-EXEC
+               EXEC CICS RETURN END-EXEC
+             WHEN DFHENTER
+               PERFORM 3000-SELECT
+             WHEN OTHER
+               MOVE 'INVALID KEY - ENTER=SELECT  PF3=EXIT' TO SC-MSG
+               PERFORM 1000-SEND-FRESH
+           END-EVALUATE.
+
+       3000-SELECT.
+           EXEC CICS RECEIVE MAP('CSHM00A') MAPSET('CSHM0000')
+                RESP(WS-RESP) END-EXEC
+           IF WS-RESP NOT = 0
+               MOVE 'ENTER A SELECTION (1-6)' TO SC-MSG
+               PERFORM 1000-SEND-FRESH
+               EXIT PARAGRAPH
+           END-IF
+           IF ACCTL > 0
+               MOVE FUNCTION UPPER-CASE(ACCTI) TO SC-ACCOUNT
+           END-IF
+           IF WIREIDL > 0
+               MOVE FUNCTION UPPER-CASE(FUNCTION TRIM(WIREIDI))
+                 TO SC-WIRE-ID
+           END-IF
+           EVALUATE OPTIONI
+             WHEN '1' MOVE 'CSHO0300' TO WS-TARGET
+             WHEN '2' MOVE 'CSHO0400' TO WS-TARGET
+             WHEN '3' MOVE 'CSHO0100' TO WS-TARGET
+             WHEN '4' MOVE 'CSHO0500' TO WS-TARGET
+             WHEN '5' MOVE 'CSHO0600' TO WS-TARGET
+             WHEN '6' MOVE 'CSHO0700' TO WS-TARGET
+             WHEN OTHER
+               MOVE 'SELECTION MUST BE 1-6' TO SC-MSG
+               PERFORM 1000-SEND-FRESH
+               EXIT PARAGRAPH
+           END-EVALUATE
+           IF SC-STACK-N < 6
+               ADD 1 TO SC-STACK-N
+               MOVE 'CSHO0000' TO SC-STACK(SC-STACK-N)
+           END-IF
+           MOVE 'CSHO0000' TO SC-FROM-PGM SC-RETURN-PGM
+           MOVE SPACES TO SC-STATE
+           MOVE 1 TO SC-PAGE
+           EXEC CICS XCTL PROGRAM(WS-TARGET)
+                COMMAREA(CSH-COMMAREA) LENGTH(LENGTH OF CSH-COMMAREA)
+                RESP(WS-RESP) END-EXEC
+           IF SC-STACK-N > 0
+               SUBTRACT 1 FROM SC-STACK-N
+           END-IF
+           STRING 'PROGRAM ' WS-TARGET ' IS NOT INSTALLED'
+                  DELIMITED BY SIZE INTO SC-MSG
+           PERFORM 1000-SEND-FRESH.
