@@ -353,6 +353,7 @@
                10  WS-SEC-MARGINABLE    PIC X(1).
                10  WS-SEC-FRACT         PIC X(1).
                10  WS-SEC-RISK          PIC 9(1).
+               10  WS-SEC-CNS           PIC X(1).
        01  WS-BOND-TAB.
            05  WS-BOND-N                PIC S9(5) COMP VALUE 0.
            05  WS-BOND-E OCCURS 1000.
@@ -528,6 +529,9 @@
            05  WS-E-PRICEX              PIC ---,--9.999999.
            05  WS-E-CNT                 PIC Z,ZZZ,ZZ9.
            05  WS-E-CNT6                PIC ZZZZZ9.
+           05  WS-E-CNT4                PIC ZZZ9.
+           05  WS-E-AMT6                PIC ---,---,--9.99.
+           05  WS-E-AMT7                PIC ---,---,--9.99.
            05  WS-E-PCT                 PIC ---9.9999.
            05  WS-E-DATE                PIC X(10).
            05  WS-D8                    PIC 9(8).
@@ -548,6 +552,51 @@
                10  WS-DL-ENET           PIC S9(13)V99 COMP-3.
                10  WS-DL-STATUS         PIC X(4).
                10  WS-DL-REV            PIC X(1).
+       01  WS-ACCT-SUM.
+           05  WS-AC-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-AC-FOUND              PIC S9(5) COMP VALUE 0.
+           05  WS-AC-E OCCURS 2000.
+               10  WS-AC-ACCT           PIC X(10).
+               10  WS-AC-TYPE           PIC X(2).
+               10  WS-AC-HH             PIC X(10).
+               10  WS-AC-REP            PIC X(8).
+               10  WS-AC-TRADES         PIC S9(7) COMP.
+               10  WS-AC-BUYS           PIC S9(7) COMP.
+               10  WS-AC-SELLS          PIC S9(7) COMP.
+               10  WS-AC-DIFF           PIC S9(7) COMP.
+               10  WS-AC-CXL            PIC S9(7) COMP.
+               10  WS-AC-PRIN           PIC S9(15)V99 COMP-3.
+               10  WS-AC-COMM           PIC S9(15)V99 COMP-3.
+               10  WS-AC-FEES           PIC S9(15)V99 COMP-3.
+               10  WS-AC-CASH           PIC S9(15)V99 COMP-3.
+       01  WS-ADV-SUM.
+           05  WS-AD-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-AD-FOUND              PIC S9(5) COMP VALUE 0.
+           05  WS-AD-E OCCURS 1000.
+               10  WS-AD-ADV            PIC X(8).
+               10  WS-AD-LEGS           PIC S9(7) COMP.
+               10  WS-AD-PRIMARY        PIC S9(7) COMP.
+               10  WS-AD-POOL           PIC S9(7) COMP.
+               10  WS-AD-CREDIT         PIC S9(15)V99 COMP-3.
+               10  WS-AD-COMM           PIC S9(15)V99 COMP-3.
+               10  WS-AD-CLAW           PIC S9(15)V99 COMP-3.
+           05  WS-AD-TOTAL              PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-STATUS-SUM.
+           05  WS-ST-N                  PIC S9(4) COMP VALUE 0.
+           05  WS-ST-FOUND              PIC S9(4) COMP VALUE 0.
+           05  WS-ST-E OCCURS 30.
+               10  WS-ST-CODE           PIC X(2).
+               10  WS-ST-CNT            PIC S9(7) COMP.
+               10  WS-ST-NET            PIC S9(15)V99 COMP-3.
+       01  WS-SETTLE-SUM.
+           05  WS-E-METHOD              PIC X(4).
+           05  WS-N-METHOD              PIC S9(7) COMP VALUE 0.
+           05  WS-N-SETTLED             PIC S9(7) COMP VALUE 0.
+           05  WS-N-FAILED              PIC S9(7) COMP VALUE 0.
+           05  WS-N-BUYIN               PIC S9(7) COMP VALUE 0.
+           05  WS-N-PENDING             PIC S9(7) COMP VALUE 0.
+       01  WS-SUM-TOT.
+           05  WS-AC-CASH-TOT           PIC S9(15)V99 COMP-3 VALUE 0.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'TRDB3000' TO WS-PGM-ID
@@ -792,6 +841,7 @@
                        MOVE SM-MARGINABLE    TO WS-SEC-MARGINABLE(WS-I)
                        MOVE SM-FRACTIONAL-OK TO WS-SEC-FRACT(WS-I)
                        MOVE SM-RISK-CLASS    TO WS-SEC-RISK(WS-I)
+                       MOVE SM-CNS-ELIGIBLE  TO WS-SEC-CNS(WS-I)
                END-READ
            END-PERFORM.
        1040-LOAD-BONDS.
@@ -1089,6 +1139,10 @@
            PERFORM 5000-COMPARE
            PERFORM 5200-CLASS-TOTALS
            PERFORM 5300-DETAIL-ADD
+           PERFORM 5400-ACCOUNT-ADD
+           PERFORM 5500-ADVISOR-ADD
+           PERFORM 5600-SETTLEMENT-PROFILE
+           PERFORM 5700-STATUS-ADD
            PERFORM 8300-ENR-WRITE.
       *----------------------------------------------------------------*
       * LOCATE ACCOUNT, CLIENT, SECURITY, BOND, POSITION               *
@@ -2208,6 +2262,7 @@
            ADD 1 TO WS-CTL-LINES.
        8610-CTL-PAGE.
            ADD 1 TO WS-CTL-PAGE
+           MOVE 3 TO WS-CTL-LINES
            MOVE '1' TO CT-CC
            MOVE SPACES TO CT-TEXT
            STRING 'TERRAFORTUNA WEALTHCORE   TRD MULTI-ASSET '
@@ -2297,7 +2352,10 @@
            PERFORM 8050-CTL-DETAIL
            PERFORM 8020-CTL-CLASS
            PERFORM 8030-CTL-TOTALS
-           PERFORM 8040-CTL-CANCELS.
+           PERFORM 8040-CTL-CANCELS
+           PERFORM 8060-CTL-ACCOUNTS
+           PERFORM 8070-CTL-ADVISORS
+           PERFORM 8080-CTL-SETTLEMENT.
        8010-CTL-COUNT-LINE.
            MOVE SPACES TO CT-TEXT
            MOVE WS-LBL TO CT-TEXT(3:40)
@@ -2436,7 +2494,9 @@
                MOVE WS-E-AMT TO CT-TEXT(92:18)
                MOVE WS-DL-STATUS(WS-K) TO CT-TEXT(112:4)
                IF WS-DL-REV(WS-K) = 'C'
-                   MOVE 'CANC' TO CT-TEXT(117:4)
+                   IF WS-DL-STATUS(WS-K) NOT = 'CANC'
+                       MOVE 'CANC' TO CT-TEXT(117:4)
+                   END-IF
                END-IF
                IF WS-DL-REV(WS-K) = 'R'
                    MOVE 'RBIL' TO CT-TEXT(117:4)
@@ -2503,6 +2563,7 @@
                PERFORM 6900-REJECT
            END-IF
            IF WS-OK = 'Y' AND CX-REQUEST-DATE > RX-BUS-DATE
+              AND CX-REQUEST-DATE NOT = 0
                MOVE 'CTR-BR-020' TO ER-RULE-ID
                MOVE 'REQUEST DATE AFTER BUSINESS DATE' TO ER-MESSAGE
                PERFORM 6900-REJECT
@@ -2539,10 +2600,10 @@
            MOVE 'N' TO WS-OK
            MOVE 4 TO ER-SEVERITY
            MOVE WS-REQ-ID TO ER-RECORD-KEY
-           PERFORM 9200-WRITE-REJECT
-           ADD 1 TO WS-N-REQREJ
            DISPLAY 'TRDB3000 REQUEST ' WS-REQ-ID ' ' CX-TRADE-ID
-                   ' REJECTED ' ER-RULE-ID.
+                   ' REJECTED ' ER-RULE-ID
+           PERFORM 9200-WRITE-REJECT
+           ADD 1 TO WS-N-REQREJ.
       *----------------------------------------------------------------*
       * CANCEL THE ORIGINAL AND WRITE THE CANCEL RECORD                *
       *----------------------------------------------------------------*
@@ -2809,5 +2870,318 @@
                MOVE 'TRDSELL' TO GP-EVENT
            END-IF
            PERFORM 9510-WRITE-POST.
+      *----------------------------------------------------------------*
+      * ACCOUNT SUMMARY: ENRICHED TRADES, BUYS, SELLS, NET CASH EFFECT *
+      * PER ACCOUNT (BUYS ARE CASH OUT, SELLS CASH IN).                *
+      *----------------------------------------------------------------*
+       5400-ACCOUNT-ADD.
+           MOVE 0 TO WS-AC-FOUND
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AC-N
+               IF WS-AC-ACCT(WS-K) = TR-ACCOUNT-NO
+                   MOVE WS-K TO WS-AC-FOUND
+               END-IF
+           END-PERFORM
+           IF WS-AC-FOUND = 0 AND WS-AC-N < 2000
+               ADD 1 TO WS-AC-N
+               MOVE WS-AC-N TO WS-AC-FOUND
+               INITIALIZE WS-AC-E(WS-AC-FOUND)
+               MOVE TR-ACCOUNT-NO TO WS-AC-ACCT(WS-AC-FOUND)
+               MOVE TR-ACCT-TYPE  TO WS-AC-TYPE(WS-AC-FOUND)
+               IF WS-AI > 0
+                   MOVE WA-HH(WS-AI)  TO WS-AC-HH(WS-AC-FOUND)
+                   MOVE WA-REP(WS-AI) TO WS-AC-REP(WS-AC-FOUND)
+               END-IF
+           END-IF
+           IF WS-AC-FOUND = 0
+               EXIT PARAGRAPH
+           END-IF
+           MOVE WS-AC-FOUND TO WS-K
+           ADD 1 TO WS-AC-TRADES(WS-K)
+           IF TR-SIDE = 'B' OR TR-SIDE = 'BC'
+               ADD 1 TO WS-AC-BUYS(WS-K)
+               SUBTRACT WS-E-NET FROM WS-AC-CASH(WS-K)
+           ELSE
+               ADD 1 TO WS-AC-SELLS(WS-K)
+               ADD WS-E-NET TO WS-AC-CASH(WS-K)
+           END-IF
+           ADD WS-E-PRIN TO WS-AC-PRIN(WS-K)
+           ADD WS-E-COMM TO WS-AC-COMM(WS-K)
+           ADD WS-E-SEC WS-E-TAF WS-E-OTHER TO WS-AC-FEES(WS-K)
+           IF WS-E-STATUS = 'DIFF'
+               ADD 1 TO WS-AC-DIFF(WS-K)
+           END-IF
+           IF TR-CURR-STATUS = 'CX' OR TR-REVERSAL-IND = 'C'
+               ADD 1 TO WS-AC-CXL(WS-K)
+           END-IF.
+       5500-ADVISOR-ADD.
+           PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-E-SPLIT-N
+               IF WS-E-SP-ADV(WS-J) NOT = SPACES
+                   PERFORM 5510-ADVISOR-LEG
+               END-IF
+           END-PERFORM.
+       5510-ADVISOR-LEG.
+           MOVE 0 TO WS-AD-FOUND
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AD-N
+               IF WS-AD-ADV(WS-K) = WS-E-SP-ADV(WS-J)
+                   MOVE WS-K TO WS-AD-FOUND
+               END-IF
+           END-PERFORM
+           IF WS-AD-FOUND = 0 AND WS-AD-N < 1000
+               ADD 1 TO WS-AD-N
+               MOVE WS-AD-N TO WS-AD-FOUND
+               INITIALIZE WS-AD-E(WS-AD-FOUND)
+               MOVE WS-E-SP-ADV(WS-J) TO WS-AD-ADV(WS-AD-FOUND)
+           END-IF
+           IF WS-AD-FOUND = 0
+               EXIT PARAGRAPH
+           END-IF
+           MOVE WS-AD-FOUND TO WS-K
+           ADD 1 TO WS-AD-LEGS(WS-K)
+           ADD WS-E-SP-CREDIT(WS-J) TO WS-AD-CREDIT(WS-K)
+           ADD WS-E-COMM TO WS-AD-COMM(WS-K)
+           IF WS-E-SP-ROLE(WS-J) = 'P'
+               ADD 1 TO WS-AD-PRIMARY(WS-K)
+           END-IF
+           IF WS-E-SP-POOL(WS-J) = 'Y'
+               ADD 1 TO WS-AD-POOL(WS-K)
+           END-IF
+           IF TR-REVERSAL-IND = 'C'
+               SUBTRACT WS-E-SP-CREDIT(WS-J) FROM WS-AD-CLAW(WS-K)
+           END-IF.
+      *----------------------------------------------------------------*
+      * SETTLEMENT PROFILE: METHOD EXPECTED BY ASSET FAMILY AND THE    *
+      * SETTLEMENT CALENDAR, PLUS FAIL AND BUY-IN STATE.               *
+      *----------------------------------------------------------------*
+       5600-SETTLEMENT-PROFILE.
+           MOVE SPACES TO WS-E-METHOD
+           EVALUATE WS-E-FAMILY
+               WHEN 'DEBT'
+                   IF WS-E-CLASS = 'TS'
+                       MOVE 'FED' TO WS-E-METHOD
+                   ELSE
+                       MOVE 'DVP' TO WS-E-METHOD
+                   END-IF
+               WHEN 'FUND'
+                   MOVE 'FUND' TO WS-E-METHOD
+               WHEN 'OPTN'
+                   MOVE 'OCC' TO WS-E-METHOD
+               WHEN OTHER
+                   MOVE 'CNS' TO WS-E-METHOD
+                   IF WS-SI > 0 AND WS-SEC-CNS(WS-SI) = 'N'
+                       MOVE 'TFT' TO WS-E-METHOD
+                   END-IF
+           END-EVALUATE
+           IF TR-SETTLE-METHOD NOT = SPACES
+              AND TR-SETTLE-METHOD NOT = WS-E-METHOD
+              AND TR-REVERSAL-IND NOT = 'C'
+               ADD 1 TO WS-N-METHOD
+           END-IF
+           EVALUATE TR-STL-STATUS
+               WHEN 'ST'
+                   ADD 1 TO WS-N-SETTLED
+               WHEN 'FD'
+                   ADD 1 TO WS-N-FAILED
+               WHEN 'BI'
+                   ADD 1 TO WS-N-BUYIN
+               WHEN OTHER
+                   ADD 1 TO WS-N-PENDING
+           END-EVALUATE.
+      *----------------------------------------------------------------*
+      * LIFECYCLE STATUS COUNTS OF THE ENRICHED TRADES                 *
+      *----------------------------------------------------------------*
+       5700-STATUS-ADD.
+           MOVE 0 TO WS-ST-FOUND
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-ST-N
+               IF WS-ST-CODE(WS-K) = TR-CURR-STATUS
+                   MOVE WS-K TO WS-ST-FOUND
+               END-IF
+           END-PERFORM
+           IF WS-ST-FOUND = 0 AND WS-ST-N < 30
+               ADD 1 TO WS-ST-N
+               INITIALIZE WS-ST-E(WS-ST-N)
+               MOVE TR-CURR-STATUS TO WS-ST-CODE(WS-ST-N)
+               MOVE WS-ST-N TO WS-ST-FOUND
+           END-IF
+           IF WS-ST-FOUND > 0
+               ADD 1 TO WS-ST-CNT(WS-ST-FOUND)
+               ADD WS-E-NET TO WS-ST-NET(WS-ST-FOUND)
+           END-IF.
+      *----------------------------------------------------------------*
+      * ACCOUNT SUMMARY ON THE CONTROL REPORT                          *
+      *----------------------------------------------------------------*
+       8060-CTL-ACCOUNTS.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'BY ACCOUNT' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  ACCOUNT    TY HOUSEHOLD  REP      TRD BUY SEL '
+                  'DIFF CXL     PRINCIPAL       COMMISSION'
+                  '      NET CASH'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE 0 TO WS-AC-CASH-TOT
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AC-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-AC-ACCT(WS-K) TO CT-TEXT(3:10)
+               MOVE WS-AC-TYPE(WS-K) TO CT-TEXT(14:2)
+               MOVE WS-AC-HH(WS-K) TO CT-TEXT(17:10)
+               MOVE WS-AC-REP(WS-K) TO CT-TEXT(28:8)
+               MOVE WS-AC-TRADES(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(36:4)
+               MOVE WS-AC-BUYS(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(40:4)
+               MOVE WS-AC-SELLS(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(44:4)
+               MOVE WS-AC-DIFF(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(49:4)
+               MOVE WS-AC-CXL(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(53:4)
+               MOVE WS-AC-PRIN(WS-K) TO WS-E-AMT7
+               MOVE WS-E-AMT7 TO CT-TEXT(57:16)
+               MOVE WS-AC-COMM(WS-K) TO WS-E-AMT6
+               MOVE WS-E-AMT6 TO CT-TEXT(74:14)
+               MOVE WS-AC-CASH(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(89:19)
+               PERFORM 8600-PUT-CTL
+               ADD WS-AC-CASH(WS-K) TO WS-AC-CASH-TOT
+           END-PERFORM
+           MOVE SPACES TO CT-TEXT
+           MOVE 'ACCOUNTS' TO CT-TEXT(3:10)
+           MOVE WS-AC-N TO WS-E-CNT
+           MOVE WS-E-CNT TO CT-TEXT(14:9)
+           MOVE 'NET CASH EFFECT' TO CT-TEXT(60:16)
+           MOVE WS-AC-CASH-TOT TO WS-E-AMT
+           MOVE WS-E-AMT TO CT-TEXT(89:19)
+           PERFORM 8600-PUT-CTL.
+      *----------------------------------------------------------------*
+      * ADVISOR CREDIT SUMMARY                                         *
+      *----------------------------------------------------------------*
+       8070-CTL-ADVISORS.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'ADVISOR SPLIT CREDITS (DERIVED)' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  ADVISOR   LEGS PRIMARY POOL'
+                  '          CREDIT      CLAWBACK ON CANCELS'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE 0 TO WS-AD-TOTAL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AD-N
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-AD-ADV(WS-K) TO CT-TEXT(3:8)
+               MOVE WS-AD-LEGS(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO CT-TEXT(12:6)
+               MOVE WS-AD-PRIMARY(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO CT-TEXT(20:6)
+               MOVE WS-AD-POOL(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(27:4)
+               MOVE WS-AD-CREDIT(WS-K) TO WS-E-AMT6
+               MOVE WS-E-AMT6 TO CT-TEXT(35:14)
+               MOVE WS-AD-CLAW(WS-K) TO WS-E-AMT6
+               MOVE WS-E-AMT6 TO CT-TEXT(52:14)
+               PERFORM 8600-PUT-CTL
+               ADD WS-AD-CREDIT(WS-K) TO WS-AD-TOTAL
+           END-PERFORM
+           MOVE SPACES TO CT-TEXT
+           MOVE 'TOTAL CREDITS' TO CT-TEXT(3:14)
+           MOVE WS-AD-TOTAL TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO CT-TEXT(35:14)
+           MOVE 'COMMISSION DERIVED' TO CT-TEXT(52:18)
+           MOVE WS-T-COMM TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO CT-TEXT(71:14)
+           PERFORM 8600-PUT-CTL
+           COMPUTE WS-WORK-AMT = WS-AD-TOTAL - WS-T-COMM
+           IF WS-WORK-AMT NOT = 0
+               MOVE 'TRD-BR-041' TO ER-RULE-ID
+               MOVE 8 TO ER-SEVERITY
+               MOVE 'ADVISOR CREDITS' TO ER-RECORD-KEY
+               MOVE WS-WORK-AMT TO WS-E-AMT
+               MOVE WS-E-AMT TO ER-FIELD-VALUE
+               MOVE 'SPLIT CREDITS DO NOT SUM TO COMMISSION'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF.
+      *----------------------------------------------------------------*
+      * SETTLEMENT AND LIFECYCLE STATUS                                *
+      *----------------------------------------------------------------*
+       8080-CTL-SETTLEMENT.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'SETTLEMENT STATE OF ENRICHED TRADES' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE 'SETTLED' TO WS-LBL
+           MOVE WS-N-SETTLED TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'FAILED' TO WS-LBL
+           MOVE WS-N-FAILED TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'BOUGHT IN / SOLD OUT' TO WS-LBL
+           MOVE WS-N-BUYIN TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'PENDING SETTLEMENT' TO WS-LBL
+           MOVE WS-N-PENDING TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'SETTLE METHOD DIFFERS FROM ASSET PROFILE' TO WS-LBL
+           MOVE WS-N-METHOD TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           PERFORM 8620-CTL-SPACE
+           MOVE 'LIFECYCLE STATUS' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-ST-N
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-ST-CODE(WS-K) TO CT-TEXT(3:2)
+               PERFORM 8085-STATUS-TEXT
+               MOVE WS-ST-CNT(WS-K) TO WS-E-CNT
+               MOVE WS-E-CNT TO CT-TEXT(45:9)
+               MOVE WS-ST-NET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(56:19)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8085-STATUS-TEXT.
+           EVALUATE WS-ST-CODE(WS-K)
+               WHEN 'BK'
+                   MOVE 'BOOKED' TO CT-TEXT(7:30)
+               WHEN 'CF'
+                   MOVE 'CONFIRM GENERATED' TO CT-TEXT(7:30)
+               WHEN 'IS'
+                   MOVE 'SETTLEMENT INSTRUCTED' TO CT-TEXT(7:30)
+               WHEN 'ST'
+                   MOVE 'SETTLED' TO CT-TEXT(7:30)
+               WHEN 'FD'
+                   MOVE 'FAILED' TO CT-TEXT(7:30)
+               WHEN 'BI'
+                   MOVE 'BOUGHT IN / SOLD OUT' TO CT-TEXT(7:30)
+               WHEN 'LO'
+                   MOVE 'LOT OPENED' TO CT-TEXT(7:30)
+               WHEN 'LR'
+                   MOVE 'LOT RELIEVED' TO CT-TEXT(7:30)
+               WHEN 'LI'
+                   MOVE 'LOT REINSTATED' TO CT-TEXT(7:30)
+               WHEN 'CM'
+                   MOVE 'CASH MOVED' TO CT-TEXT(7:30)
+               WHEN 'JP'
+                   MOVE 'JOURNAL POSTED' TO CT-TEXT(7:30)
+               WHEN 'FA'
+                   MOVE 'FEE APPLIED' TO CT-TEXT(7:30)
+               WHEN 'PA'
+                   MOVE 'PAYOUT ACCRUED' TO CT-TEXT(7:30)
+               WHEN 'MT'
+                   MOVE 'RECONCILED MATCHED' TO CT-TEXT(7:30)
+               WHEN 'BR'
+                   MOVE 'RECONCILIATION BREAK' TO CT-TEXT(7:30)
+               WHEN 'CL'
+                   MOVE 'LIFECYCLE CLOSED' TO CT-TEXT(7:30)
+               WHEN 'CX'
+                   MOVE 'CANCELLED' TO CT-TEXT(7:30)
+               WHEN OTHER
+                   MOVE 'OTHER' TO CT-TEXT(7:30)
+           END-EVALUATE.
+       8620-CTL-SPACE.
+           MOVE SPACES TO CT-TEXT
+           PERFORM 8600-PUT-CTL.
+       8630-CTL-PAGE-CHECK.
+           IF WS-CTL-LINES > 55
+               PERFORM 8610-CTL-PAGE
+           END-IF.
        COPY WCPOSTP.
        COPY WCPSTD.
