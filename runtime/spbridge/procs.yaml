@@ -491,3 +491,20 @@ CLISP004:
     - {name: p_out_client,       type: "char(10)",   mode: out}
     - {name: p_result_code,      type: "char(4)",    mode: out}
     - {name: p_result_msg,       type: "char(200)",  mode: out}
+CLISP005:
+  schema: wcl_cli
+  module: CLISP005
+  params:
+    - {name: p_request_id,        type: "char(36)",   mode: in}
+    - {name: p_client_id,         type: "char(10)",   mode: in}
+    - {name: p_result_type,       type: "char(2)",    mode: in}
+    - {name: p_decision,          type: "char(1)",    mode: in}
+    - {name: p_approver,          type: "char(8)",    mode: in}
+    - {name: p_note,              type: "char(120)",  mode: in}
+    - {name: p_cip_status,        type: "char(4)",    mode: out}
+    - {name: p_next_review,       type: "char(10)",   mode: out}
+    - {name: p_event_id,          type: "char(20)",   mode: out}
+    - {name: p_lifted,            type: "char(4)",    mode: out}
+    - {name: p_accounts_changed,  type: "char(4)",    mode: out}
+    - {name: p_result_code,       type: "char(4)",    mode: out}
+    - {name: p_result_msg,        type: "char(200)",  mode: out}
