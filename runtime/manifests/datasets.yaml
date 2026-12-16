@@ -170,6 +170,9 @@ gdg:
   - {base: WCL.RPT.JRPTNOTC.NOTICES,   limit: 30, lrecl: 133}
   - {base: WCL.RPT.JRPTSTMP.STATEMENTS, limit: 13, lrecl: 133}
   - {base: WCL.RPT.JRPTSTMP.STMTCTL,  limit: 13, lrecl: 133}
+  - {base: WCL.TRD.JTRDENRC.ENRICH,    limit: 10, lrecl: 3000}
+  - {base: WCL.TRD.JTRDENRC.ENRCTL,    limit: 13, lrecl: 133}
+  - {base: WCL.TRD.JTRDENRC.CXLOUT,    limit: 10, lrecl: 3000}
   - {base: WCL.RPT.JRPTRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.RPT.JRPTRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSWHIF.WHIFRPT,   limit: 10, lrecl: 133}
