@@ -46,6 +46,8 @@ def cleanup() -> None:
          f"liquidity_need = 'LOW', profile_date = '2025-06-01' WHERE client_id = '{c}'")
     psql(f"UPDATE wcl_cli.cli_client SET risk_rating = 'LOW', pep_flag = 'N', w9_status = 'CERT' WHERE client_id = '{c}'")
     psql("DELETE FROM wcl_cli.cli_kyc_event")
+    psql("DELETE FROM wcl_cli.cli_hh_member")
+    psql("DELETE FROM wcl_cli.cli_household")
 
 
 def cli06(reg, head, lines) -> None:
@@ -104,9 +106,62 @@ def cli06(reg, head, lines) -> None:
     cleanup()
 
 
+def cli07(reg, head, lines) -> None:
+    # ---- household view CL07 ---------------------------------------------
+    cleanup()
+    psql("""INSERT INTO wcl_cli.cli_household (household_id, payload, upd_ts, upd_seq)
+            VALUES ('HH00000001', '{"name":"WHITFIELD HOUSEHOLD","consent":"Y"}', now(), 1)""")
+    for i, (c, role) in enumerate([("CL00002201", "HEAD"), ("CL00003001", "MEMBER"),
+                                   ("CL00003002", "MEMBER")], 1):
+        psql(f"""INSERT INTO wcl_cli.cli_hh_member (hh_member_id, payload, upd_ts, upd_seq)
+                 VALUES ('HH000000010{i}', '{{"household_id":"HH00000001","client_id":"{c}","role":"{role}"}}',
+                 now(), 1)""")
+
+    w = reg.terminal(USER)
+    w.start("CL07")
+    check("CL07 typed directly asks for a client or household", "TYPE A CLIENT ID OR A HOUSEHOLD ID",
+          lines(w)[21].strip())
+    w.key("CLID", "cl00003001").press("ENTER")
+    rows = [l[4:42].rstrip() for l in lines(w)[6:14] if l[4:14].strip()]
+    check("client's household: id, name, consent, members with roles",
+          ("HH00000001", "WHITFIELD HOUSEHOLD", "CONSENT Y",
+           ["CL00002201 HEAD     MARGARET WHITFIELD", "CL00003001 MEMBER   DAVID OYELARAN",
+            "CL00003002 MEMBER   KEIKO NAKAMURA"]),
+          (w.field("HHID").strip(), w.field("HHNAME").strip(), w.field("CONSENT").strip(), rows))
+    check("household totals: 3 members, 3 accounts, 0 advisory", ("3", "3", "0", "WITHIN THE FEE-BR-021 LIMIT"),
+          (w.field("TMEM").strip(), w.field("TACCT").strip(), w.field("TADV").strip(), lines(w)[19].strip()))
+    w.key("CLID", "CL00003090").press("ENTER")
+    check("client not in a household", "CLIENT CL00003090 IS NOT IN A HOUSEHOLD", lines(w)[21].strip())
+    w.key("CLID", "CL00009999").press("ENTER")
+    check("unknown client on household view", "CLIENT CL00009999 NOT FOUND", lines(w)[21].strip())
+    w.key("HHID", "hh00000001").press("ENTER")
+    check("typed household id -> household", ("HH00000001", "3"), (w.field("HHID").strip(), w.field("TMEM").strip()))
+    w.key("HHID", "HH00009999").press("ENTER")
+    check("unknown household", "HOUSEHOLD HH00009999 NOT FOUND", lines(w)[21].strip())
+    w.key("HHID", "HH00000001").press("ENTER")
+    w.press("PF8")
+    check("PF8 on the only page", "LAST PAGE", lines(w)[21].strip())
+    w.key("SEL02", "A").press("ENTER")
+    check("A on a member -> CL03 account list of that member", ("CL03", "CL00003001"),
+          (head(w), w.field("CLID").strip()))
+    w.press("PF3")
+    check("CL03 PF3 -> CL07 household", ("CL07", "HH00000001"), (head(w), w.field("HHID").strip()))
+    w.key("SEL03", "S").press("ENTER")
+    check("S on a member -> CL02 summary of that member", ("CL02", "CL00003002"),
+          (head(w), w.field("CLID").strip()))
+    w.press("PF6")
+    check("CL02 PF6 -> CL07 household of the summary client", ("CL07", "CL00003002", "HH00000001"),
+          (head(w), w.field("CLID").strip(), w.field("HHID").strip()))
+    w.press("PF3")
+    check("CL07 PF3 -> CL02 (caller)", "CL02", head(w))
+    w.press("PF3")
+    check("CL02 PF3 -> CL07 (caller)", "CL07", head(w))
+    cleanup()
+
+
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "CLIO0100", "CLIO0200", "CLIO0300", "CLIO0400", "CLIO0500", "CLIO0600", "CLISP006", "CLISP009"],
+                        "CLIO0100", "CLIO0200", "CLIO0300", "CLIO0400", "CLIO0500", "CLIO0600", "CLIO0700", "CLISP006", "CLISP009"],
                        capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
@@ -231,6 +286,7 @@ def main() -> int:
         # ---- restriction maintenance CL05 (CLISP009) ---------------------
         cleanup()
         cli06(reg, head, lines)
+        cli07(reg, head, lines)
         v = reg.terminal(USER)
         v.start("CL01")
         v.key("SEL02", "A").press("ENTER")

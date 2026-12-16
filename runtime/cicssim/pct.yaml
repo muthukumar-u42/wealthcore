@@ -14,3 +14,4 @@ transactions:
   CL04: {program: CLIO0400, users: ["*"], title: "ACCOUNT DETAIL"}
   CL05: {program: CLIO0500, users: ["*"], title: "RESTRICTION MAINTENANCE"}
   CL06: {program: CLIO0600, users: ["*"], title: "PROFILE / KYC UPDATE"}
+  CL07: {program: CLIO0700, users: ["*"], title: "HOUSEHOLD VIEW"}
