@@ -15,3 +15,4 @@ transactions:
   CL05: {program: CLIO0500, users: ["*"], title: "RESTRICTION MAINTENANCE"}
   CL06: {program: CLIO0600, users: ["*"], title: "PROFILE / KYC UPDATE"}
   CL07: {program: CLIO0700, users: ["*"], title: "HOUSEHOLD VIEW"}
+  CL08: {program: CLIO0800, users: ["*"], title: "CLOSURE REQUEST"}

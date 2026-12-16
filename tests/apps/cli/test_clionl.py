@@ -37,6 +37,8 @@ def psql(sql: str) -> str:
 
 
 def cleanup() -> None:
+    psql("UPDATE wcl_cli.cli_account SET status = 'OPEN' WHERE account_no = 'AC00009020'")
+    psql("DELETE FROM wcl_cli.cli_sp_request_log WHERE request_id LIKE 'CL08%'")
     psql("DELETE FROM wcl_cli.cli_restriction WHERE account_no <> 'AC00009001'")
     psql("DELETE FROM wcl_cli.cli_sp_request_log WHERE request_id LIKE 'CL05%'")
     c = "CL00003001"
@@ -159,9 +161,65 @@ def cli07(reg, head, lines) -> None:
     cleanup()
 
 
+def cli08(reg, head, lines) -> None:
+    # ---- closure request CL08 (CLISP007) ---------------------------------
+    cleanup()
+    w = reg.terminal(USER)
+    w.start("CL01")
+    w.key("SEL07", "A").press("ENTER")
+    check("A on client row 7 -> account list", ("CL03", "CL00003020"), (head(w), w.field("CLID").strip()))
+    w.key("SEL01", "C").press("ENTER")
+    m8 = lambda: lines(w)[21].strip()
+    check("C on an account -> CL08 closure request, blockers shown",
+          ("CL08", "AC00009020", "OPEN", "CLEAR", "READY TO START CLOSING (ACTION C)"),
+          (head(w), w.field("ACCT").strip(), w.field("STAT").strip(), lines(w)[8][36:46].strip(),
+           lines(w)[12].strip()))
+    w.key("ACT", "F").press("PF5")
+    check("finalise an OPEN account refused by CLISP007 (1409)", True,
+          m8().startswith("CLISP007 1409") and w.field("STAT").strip() == "OPEN")
+    w.key("ACT", "X").press("PF5")
+    check("bad action refused", "ACTION MUST BE C (START CLOSING) OR F (FINALISE)", m8())
+    w.key("ACCT", "AC00004417").press("ENTER")
+    check("typed account with cash -> cash blocker", ("AC00004417", "BLOCKING", True),
+          (w.field("ACCT").strip(), lines(w)[8][36:46].strip(),
+           lines(w)[12].strip().startswith("BLOCKED")))
+    w.key("ACT", "C").press("PF5")
+    check("start closing refused while cash remains", (True, "BLOCKERS: CASH(60000.00)", "OPEN"),
+          (m8().startswith("CLISP007 1409"), lines(w)[18].strip(),
+           psql("SELECT status FROM wcl_cli.cli_account WHERE account_no = 'AC00004417'")))
+    w.key("ACCT", "AC00009020").press("ENTER")
+    w.key("ACT", "c").press("PF5")
+    check("PF5 C -> CLISP007 moves OPEN -> CLOSING",
+          ("CLOSING", "CLOSING", True, "RESULT 0000  STATUS NOW CLOSING", "READY TO FINALISE (ACTION F)"),
+          (w.field("STAT").strip(),
+           psql("SELECT status FROM wcl_cli.cli_account WHERE account_no = 'AC00009020'"),
+           m8().startswith("CLISP007: ACCOUNT AC00009020 OPEN -> CLOSING"), lines(w)[18].strip(),
+           lines(w)[12].strip()))
+    w.key("ACT", "F").press("PF5")
+    check("PF5 F -> CLISP007 moves CLOSING -> CLOSED",
+          ("CLOSED", "CLOSED", "ACCOUNT IS CLOSED"),
+          (w.field("STAT").strip(),
+           psql("SELECT status FROM wcl_cli.cli_account WHERE account_no = 'AC00009020'"),
+           lines(w)[12].strip()))
+    w.key("ACT", "C").press("PF5")
+    check("closed account refused (1031)", True, m8().startswith("CLISP007 1031"))
+    w.press("PF4")
+    check("CL08 PF4 -> CL04 account detail shows CLOSED", ("CL04", "AC00009020", "CLOSED"),
+          (head(w), w.field("ACCT").strip(), w.field("STAT").strip()))
+    w.press("PF6")
+    check("CL04 PF6 -> CL08", ("CL08", "AC00009020"), (head(w), w.field("ACCT").strip()))
+    w.press("PF3")
+    check("CL08 PF3 -> CL04 (caller)", "CL04", head(w))
+    w.press("PF3")
+    check("CL04 PF3 -> CL08 (caller)", "CL08", head(w))
+    w.press("PF3")
+    check("CL08 PF3 -> account list", ("CL03", "CL00003020"), (head(w), w.field("CLID").strip()))
+    cleanup()
+
+
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "CLIO0100", "CLIO0200", "CLIO0300", "CLIO0400", "CLIO0500", "CLIO0600", "CLIO0700", "CLISP006", "CLISP009"],
+                        "CLIO0100", "CLIO0200", "CLIO0300", "CLIO0400", "CLIO0500", "CLIO0600", "CLIO0700", "CLIO0800", "CLISP006", "CLISP007", "CLISP009"],
                        capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
@@ -287,6 +345,7 @@ def main() -> int:
         cleanup()
         cli06(reg, head, lines)
         cli07(reg, head, lines)
+        cli08(reg, head, lines)
         v = reg.terminal(USER)
         v.start("CL01")
         v.key("SEL02", "A").press("ENTER")
