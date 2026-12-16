@@ -8,3 +8,9 @@ transactions:
   OE02: {program: ORDO0200, users: ["*"], title: "ORDER DETAIL / AMEND / CANCEL"}
   OE03: {program: ORDO0400, users: ["*"], title: "ORDER BLOTTER"}
   OE04: {program: ORDO0500, users: ["*"], title: "SUPERVISOR REVIEW QUEUE"}
+  CL01: {program: CLIO0100, users: ["*"], title: "CLIENT SEARCH"}
+  CL02: {program: CLIO0200, users: ["*"], title: "CLIENT SUMMARY"}
+  CL03: {program: CLIO0300, users: ["*"], title: "ACCOUNT LIST"}
+  CL04: {program: CLIO0400, users: ["*"], title: "ACCOUNT DETAIL"}
+  CL05: {program: CLIO0500, users: ["*"], title: "RESTRICTION MAINTENANCE"}
+  CL06: {program: CLIO0600, users: ["*"], title: "PROFILE / KYC UPDATE"}
