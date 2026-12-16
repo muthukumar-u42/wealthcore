@@ -123,8 +123,14 @@
              WHEN DFHPF11
                PERFORM 6000-CANCEL
                PERFORM 4000-SEND
+             WHEN DFHPF6
+               MOVE 'ORDO0200' TO OC-FROM-PGM OC-RETURN-PGM
+               MOVE SPACES TO OC-STATE
+               EXEC CICS XCTL PROGRAM('ORDO0600')
+                    COMMAREA(ORD-COMMAREA)
+                    LENGTH(LENGTH OF ORD-COMMAREA) END-EXEC
              WHEN OTHER
-               MOVE 'INVALID KEY - ENTER PF3 PF5 PF11' TO OC-MSG
+               MOVE 'INVALID KEY - ENTER PF3 PF5 PF6 PF11' TO OC-MSG
                PERFORM 3000-READ-ORDER
                PERFORM 4000-SEND
            END-EVALUATE.
@@ -196,8 +202,8 @@
                MOVE WS-N-LIMIT-TXT TO NLIMITO
                MOVE WS-N-TIF TO NTIFO
                MOVE WS-N-REASON TO REASONO
-               MOVE 'PF5=AMEND  PF11=CANCEL  ENTER=REFRESH  PF3=RETURN'
-                    TO KEYSO
+               MOVE 'PF5=AMEND PF11=CANCEL PF6=WARNINGS PF3=RETURN'
+                 TO KEYSO
                IF OC-STATE = 'C'
                    MOVE 'PF11=CONFIRM CANCEL  ANY OTHER KEY=KEEP ORDER'
                         TO KEYSO

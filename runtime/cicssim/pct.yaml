@@ -4,5 +4,6 @@
 transactions:
   OE00: {program: ORDO0000, users: ["*"], title: "ORDER ENTRY MENU"}
   OE01: {program: ORDO0100, users: ["*"], title: "ORDER TICKET"}
+  OE06: {program: ORDO0600, users: ["*"], title: "SUITABILITY WARNING ACK"}
   OE02: {program: ORDO0200, users: ["*"], title: "ORDER DETAIL / AMEND / CANCEL"}
   OE03: {program: ORDO0400, users: ["*"], title: "ORDER BLOTTER"}

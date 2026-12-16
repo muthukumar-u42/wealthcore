@@ -22,6 +22,11 @@ then drives a 3270 conversation through the simulator against the local PostgreS
         (nothing typed, non-numeric, reason required with the cursor on it), ORDSP002 amend lands
         in ord_order, PF11 arms / another key disarms / PF11 twice cancels (CX, fields protected),
         PF3 back to the same blotter page; menu option 3, unknown order, OE02 typed directly.
+  warnings OE06 (ORDO0600 + ORDSP007): held orders submitted by the test user are listed newest first
+        (account, solicited flag, open-warning count), S opens the order's warnings, A on one warning
+        records the client ack (C), PF5 acknowledges the rest (order WH -> WA, leaves the list), a solicited
+        order needs the advisor rationale (R) and is rejected without its text, a PA order has nothing to
+        acknowledge; PF6 on a HELD ticket and on OE02 opens the order's warnings and PF3 returns there.
 Orders the test creates (entered_by ORDTST01, channel CI) are deleted at the end.
 Usage: python3 tests/apps/ord/test_ordonl.py   (exit 0 = all pass)
 """
@@ -57,8 +62,8 @@ def cleanup():
 
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "ORDO0000", "ORDO0100", "ORDO0200", "ORDO0400",
-                        "ORDSP001", "ORDSP002", "ORDSP003", "ORDSP004", "ORDSP005", "ORDSP006"], capture_output=True, text=True)
+                        "ORDO0000", "ORDO0100", "ORDO0200", "ORDO0400", "ORDO0600",
+                        "ORDSP001", "ORDSP002", "ORDSP003", "ORDSP004", "ORDSP005", "ORDSP006", "ORDSP007"], capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
         print(b.stdout + b.stderr)
@@ -227,6 +232,148 @@ def main() -> int:
               (d.screen_text().splitlines()[0][:5].strip(), d.screen_text().splitlines()[21].strip()))
         d.key("OPTION", "3").key("ORDID", "O000000000000000").press("ENTER")
         check("OE02 unknown order", "ORDER O000000000000000 NOT FOUND", d.screen_text().splitlines()[20].strip())
+        # ---- suitability warnings OE06 (ORDO0600 / ORDSP007) ------------------------
+        wm = lambda: w.screen_text().splitlines()[20].strip()
+        w = reg.terminal(USER)
+        w.start("OE00")
+        w.key("OPTION", "1").key("ACCT", "AC00009002").press("ENTER")
+        for f, v in (("SIDE", "B"), ("SECID", "ZLVG3X"), ("QTY", "100"), ("OTYPE", "MK"), ("SOLIC", "U")):
+            w.key(f, v)
+        w.press("ENTER").press("PF5")
+        held_u = w.field("ORDID").strip()
+        check("held ticket shows HELD and PF6", ("HELD", "PF6=ACKNOWLEDGE WARNINGS  PF4=NEW TICKET  PF3=MENU"),
+              (w.screen_text().splitlines()[0][60:70].strip(), w.screen_text().splitlines()[23].strip()))
+        w.press("PF6")
+        check("ticket PF6 -> OE06 warnings of the held order", ("OE06", held_u, "WH", "HELD - CLIENT ACKNOWLEDGEMENT (C)"),
+              (w.screen_text().splitlines()[0][:5].strip(), w.field("ORDID").strip(), w.field("SUIT").strip(),
+               w.field("MODE").strip()))
+        lines = w.screen_text().splitlines()
+        check("two open warnings ORD-BR-030 / ORD-BR-032", True,
+              "ORD-BR-030" in lines[6] and "OPEN" in lines[6] and "ORD-BR-032" in lines[7] and "OPEN" in lines[7])
+        check("ack type defaulted to C", "C", w.field("ACKTYPE").strip())
+        w.key("SEL01", "A").press("ENTER")
+        check("A on ORD-BR-030 -> ORDSP007 client ack", (True, "WH", "ORD-BR-030:C"),
+              (wm().startswith(f"ORDER {held_u} 1 WARNING(S) ACKNOWLEDGED"), w.field("SUIT").strip(),
+               psql(f"SELECT c.rule_id || ':' || COALESCE(c.ack_type, '-') FROM wcl_ord.ord_check_result c"
+                    f" WHERE order_id = '{held_u}' AND rule_id = 'ORD-BR-030'")))
+        check("SEL01 acknowledged -> C by user, SEL02 still open", (True, True),
+              ("C ORDTST" in w.screen_text().splitlines()[6], "OPEN" in w.screen_text().splitlines()[7]))
+        check("ack stored (ack_type C, order still WH)", "C|WH",
+              psql(f"SELECT c.ack_type || '|' || o.suit_result FROM wcl_ord.ord_check_result c JOIN wcl_ord.ord_order o"
+                   f" USING (order_id) WHERE c.order_id = '{held_u}' AND c.rule_id = 'ORD-BR-030'"))
+        w.press("PF5")
+        check("PF5 -> remaining warning acknowledged, order WA", ("WA", "WARNED AND ACKNOWLEDGED"),
+              (w.field("SUIT").strip(), w.field("MODE").strip()))
+        w.press("PF3")
+        check("OE06 PF3 -> back to the ticket", "OE01", w.screen_text().splitlines()[0][:5].strip())
+
+        # solicited held order: advisor rationale with text
+        held_s = psql("SELECT order_id FROM wcl_ord.ord_order WHERE entered_by = 'ORDTST01' LIMIT 0")
+        w2 = reg.terminal(USER)
+        w2.start("OE00")
+        w2.key("OPTION", "1").key("ACCT", "AC00004417").press("ENTER")
+        for f, v in (("SIDE", "B"), ("SECID", "ZLVG3X"), ("QTY", "10"), ("OTYPE", "MK"), ("SOLIC", "S")):
+            w2.key(f, v)
+        w2.press("ENTER").press("PF5")
+        held_s = w2.field("ORDID").strip()
+        w2.press("PF6")
+        wm2 = lambda: w2.screen_text().splitlines()[20].strip()
+        check("solicited held order: rationale (R) default", ("HELD - ADVISOR RATIONALE (R)", "R"),
+              (w2.field("MODE").strip(), w2.field("ACKTYPE").strip()))
+        w2.press("PF5")
+        check("rationale without text rejected by ORDSP007", True, wm2().startswith("REJECTED 1001"))
+        w2.key("ACKTEXT", "CLIENT WANTS LEVERAGED EXPOSURE").press("PF5")
+        check("rationale with text -> WA", ("WA", "R|CLIENT WANTS LEVERAGED EXPOSURE"),
+              (w2.field("SUIT").strip(),
+               psql(f"SELECT ack_type || '|' || ack_text FROM wcl_ord.ord_check_result WHERE order_id = '{held_s}'"
+                    " AND rule_id = 'ORD-BR-030'")))
+        w2.press("PF4")
+        check("PF4 -> held-order list without the acknowledged orders", True,
+              "HELD-ORDER LIST" in w2.screen_text() and held_u not in w2.screen_text()
+              and held_s not in w2.screen_text())
+        w2.key("ORDID", held_u.lower()).press("ENTER")
+        check("order id typed on the list -> its warnings (acknowledged)", ("WARNED AND ACKNOWLEDGED", held_u),
+              (w2.field("MODE").strip(), w2.field("ORDID").strip()))
+        w2.key("ORDID", "O000000000000000").press("ENTER")
+        check("unknown order id", "ORDER O000000000000000 NOT FOUND", wm2())
+        w2.press("PF3")
+        check("OE06 PF3 -> back to the ticket it came from", "OE01", w2.screen_text().splitlines()[0][:5].strip())
+
+        # held-order list (typed OE06): the new held order is listed, S opens it
+        w4 = reg.terminal(USER)
+        w4.start("OE00")
+        w4.key("OPTION", "1").key("ACCT", "AC00009002").press("ENTER")
+        for f, v in (("SIDE", "B"), ("SECID", "ZLVG3X"), ("QTY", "100"), ("OTYPE", "MK"), ("SOLIC", "U")):
+            w4.key(f, v)
+        w4.press("ENTER").press("PF5")
+        held_l = w4.field("ORDID").strip()
+        w5 = reg.terminal(USER)
+        w5.start("OE06")
+        ls = w5.screen_text()
+        row = [l for l in ls.splitlines() if held_l in l]
+        check("typed OE06 -> held-order list with the new order (2 open)", True,
+              "HELD-ORDER LIST" in ls and len(row) == 1 and "AC00009002" in row[0]
+              and row[0].rstrip().endswith(" 2") and "NO" not in row[0][33:40])
+        check("list header ends in WA", True, ls.splitlines()[5].rstrip().endswith("WA"))
+        r0 = [i for i, l in enumerate(ls.splitlines()) if held_l in l][0] - 5
+        w5.key(f"SEL{r0:02d}", "X").press("ENTER")
+        check("invalid list selection", True,
+              w5.screen_text().splitlines()[20].strip() == "ONLY S (SELECT) IS VALID")
+        w5.key(f"SEL{r0:02d}", "S").press("ENTER")
+        check("S on the row -> its warnings", ("HELD - CLIENT ACKNOWLEDGEMENT (C)", held_l),
+              (w5.field("MODE").strip(), w5.field("ORDID").strip()))
+        w5.key("SEL02", "A").press("ENTER")
+        check("A on ORD-BR-032 -> acknowledged, suit still WH", (True, "WH"),
+              ("1 STILL OPEN" in w5.screen_text().splitlines()[20], w5.field("SUIT").strip()))
+        w5.key("ACKTYPE", "R").press("PF5")
+        check("wrong ack type for an unsolicited order rejected", ("WH", True),
+              (w5.field("SUIT").strip(), w5.screen_text().splitlines()[20].strip().startswith("REJECTED")))
+        w5.key("ACKTYPE", "C").press("PF5")
+        check("PF5 with C -> all acknowledged", "WA", w5.field("SUIT").strip())
+        # OE02 PF6 -> warnings -> PF3 back to OE02
+        w3 = reg.terminal(USER)
+        w3.start("OE00")
+        w3.key("OPTION", "3").key("ORDID", held_u).press("ENTER")
+        w3.press("PF6")
+        check("OE02 PF6 -> OE06", ("OE06", held_u), (w3.screen_text().splitlines()[0][:5].strip(), w3.field("ORDID").strip()))
+        w3.press("PF3")
+        check("PF3 -> back to OE02", ("OE02", held_u), (w3.screen_text().splitlines()[0][:5].strip(), w3.field("ORDID").strip()))
+        # held-order list paging and menu option 4
+        w6 = reg.terminal(USER)
+        for _ in range(9):
+            w6.start("OE00")
+            w6.key("OPTION", "1").key("ACCT", "AC00009002").press("ENTER")
+            for f, v in (("SIDE", "B"), ("SECID", "ZLVG3X"), ("QTY", "100"), ("OTYPE", "MK"), ("SOLIC", "U")):
+                w6.key(f, v)
+            w6.press("ENTER").press("PF5")
+        held_ids = psql(f"SELECT string_agg(order_id, ',' ORDER BY order_id DESC) FROM wcl_ord.ord_order"
+                        f" WHERE entered_by = '{USER}' AND channel = 'CI' AND status = 'NW'"
+                        " AND suit_result = 'WH'").split(",")
+        w7 = reg.terminal(USER)
+        w7.start("OE00")
+        w7.key("OPTION", "4").press("ENTER")
+        p1 = [w7.screen_text().splitlines()[i][4:20] for i in range(6, 14)]
+        check("menu option 4 -> OE06 held-order list page 1 (8 newest, MORE)", (held_ids[:8], True, True),
+              (p1, "PAGE  1" in w7.screen_text().splitlines()[14] and "MORE" in w7.screen_text().splitlines()[14],
+               len(held_ids) >= 9))
+        w7.press("PF8")
+        check("PF8 -> page 2 starts with the 9th held order", (held_ids[8], True),
+              (w7.screen_text().splitlines()[6][4:20], "PAGE  2" in w7.screen_text().splitlines()[14]))
+        w7.press("PF8")
+        check("PF8 on the last page refused", True, "NO MORE HELD ORDERS" in w7.screen_text().splitlines()[20])
+        w7.press("PF7")
+        check("PF7 -> page 1 again", held_ids[:8], [w7.screen_text().splitlines()[i][4:20] for i in range(6, 14)])
+        w7.press("PF7")
+        check("PF7 on page 1 refused", True, "ALREADY AT THE FIRST PAGE" in w7.screen_text().splitlines()[20])
+        w7.press("PF3")
+        check("OE06 PF3 from the menu -> menu", "OE00", w7.screen_text().splitlines()[0][:5].strip())
+        # account scope: menu account limits the list to that account
+        w8 = reg.terminal(USER)
+        w8.start("OE00")
+        w8.key("OPTION", "4").key("ACCT", "AC00004417").press("ENTER")
+        rows8 = [w8.screen_text().splitlines()[i] for i in range(6, 14) if w8.screen_text().splitlines()[i].strip()]
+        check("menu option 4 with an account -> only that account's held orders", True,
+              "ACCOUNT AC00004417" in w8.screen_text() and all("AC00004417" in r for r in rows8))
         # ---- translator contract ------------------------------------------
         import cicstran
         cbl = lambda body: cicstran.translate_cmd(body)

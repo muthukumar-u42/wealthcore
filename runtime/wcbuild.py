@@ -44,7 +44,9 @@ def compile_one(p: Path) -> tuple[bool, str]:
         # wc-cicssim: translate EXEC CICS to CALL 'WCCICS' (runtime/cicssim/cicstran.py)
         sys.path.insert(0, str(ROOT / "runtime" / "cicssim"))
         import cicstran
-        tr = BIN / f"{p.stem}.cics.cbl"
+        # keep the program stem: gixpp names cursor-init flags after the file
+        (BIN / "cics").mkdir(parents=True, exist_ok=True)
+        tr = BIN / "cics" / f"{p.stem}.cbl"
         try:
             tr.write_text(cicstran.translate(text))
         except cicstran.TranslateError as e:
@@ -54,7 +56,7 @@ def compile_one(p: Path) -> tuple[bool, str]:
         pre = BIN / f"{p.stem}.gix.cbl"
         r = subprocess.run(["gixpp", "-e", "-S", "-I", str(SRC / "copybooks"), "-I", str(SRC / "dclgen"),
                             "-I", "/usr/local/share/gixsql/copy", "-P", "varchar",
-                            "-i", str(p), "-o", str(pre), "-p"], capture_output=True, text=True)
+                            "-i", str(src), "-o", str(pre), "-p"], capture_output=True, text=True)
         if r.returncode:
             return False, r.stdout + r.stderr
         # gixpp 1.0.21 sometimes expands a COPY / EXEC SQL but leaves the

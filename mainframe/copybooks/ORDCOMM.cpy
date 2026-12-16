@@ -16,6 +16,7 @@
                88  OC-EDITING                     VALUE ' '.
                88  OC-VERIFIED                    VALUE 'V'.
                88  OC-SUBMITTED                   VALUE 'S'.
+               88  OC-HELD                        VALUE 'H'.
            05  OC-ACCOUNT               PIC X(10).
            05  OC-ORDER-ID              PIC X(16).
            05  OC-TICKET.

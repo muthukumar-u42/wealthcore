@@ -111,6 +111,11 @@
                MOVE 'SUBMITTED' TO MODEO
                MOVE WS-KEYS-SUBMITTED TO KEYSO
                PERFORM 1010-PROTECT
+             WHEN OC-HELD
+               MOVE 'HELD' TO MODEO
+               MOVE 'PF6=ACKNOWLEDGE WARNINGS  PF4=NEW TICKET  PF3=MENU'
+                    TO KEYSO
+               PERFORM 1010-PROTECT
              WHEN OTHER
                MOVE 'ENTRY' TO MODEO
                MOVE WS-KEYS-EDIT TO KEYSO
@@ -181,13 +186,24 @@
              WHEN EIBAID = DFHPF5
                MOVE 'VERIFY THE TICKET FIRST (ENTER)' TO OC-MSG
                PERFORM 1000-SEND
-             WHEN EIBAID = DFHPF4 AND OC-SUBMITTED
+             WHEN EIBAID = DFHPF4 AND (OC-SUBMITTED OR OC-HELD)
                PERFORM 1100-NEW-TICKET
                MOVE 'NEW TICKET' TO OC-MSG
                PERFORM 1000-SEND
-             WHEN OC-SUBMITTED
-               MOVE 'ORDER SUBMITTED - PF4 NEW TICKET, PF3 MENU'
-                    TO OC-MSG
+             WHEN EIBAID = DFHPF6 AND OC-HELD
+               MOVE 'ORDO0100' TO OC-FROM-PGM OC-RETURN-PGM
+               MOVE SPACES TO OC-STATE
+               EXEC CICS XCTL PROGRAM('ORDO0600')
+                    COMMAREA(ORD-COMMAREA)
+                    LENGTH(LENGTH OF ORD-COMMAREA) END-EXEC
+             WHEN OC-SUBMITTED OR OC-HELD
+               IF OC-HELD
+                   MOVE 'HELD - PF6 ACKNOWLEDGE WARNINGS, PF4 NEW'
+                        TO OC-MSG
+               ELSE
+                   MOVE 'ORDER SUBMITTED - PF4 NEW TICKET, PF3 MENU'
+                        TO OC-MSG
+               END-IF
                PERFORM 1000-SEND
              WHEN OTHER
                MOVE 'INVALID KEY FOR THIS SCREEN' TO OC-MSG
@@ -343,6 +359,11 @@
            END-CALL
            IF SP-RESULT-CODE = '0000'
                SET OC-SUBMITTED TO TRUE
+               IF SP-RESULT-MSG(45:4) = 'HELD'
+      *>          ORDSP001: '... ACCEPTED STATUS NW - HELD FOR
+      *>          ACKNOWLEDGEMENT (ORDSP007): <rules>'
+                   SET OC-HELD TO TRUE
+               END-IF
                MOVE SP-ORDER-ID TO OC-ORDER-ID
                MOVE SP-RESULT-MSG TO OC-MSG
                MOVE SP-RESULT-MSG(80:79) TO WS-MSG2
