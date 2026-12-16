@@ -189,7 +189,15 @@ class TradeSpContractIT {
         assertThat(ex7.netAmount()).isEqualByComparingTo("102966.67");
         assertThat(ex7.assetClass()).isEqualTo("CB");
         // TRD-BR-032 wrap account; TRD-BR-036 handling (no e-delivery, AUM under 250,000) on a minimum commission
-        var wrap = what("AC50000002", "TFAC", "B", "100", "50", "0", false, "0");
+        // the golden seed has no advisory account: add one for this check and remove it afterwards
+        jdbc.update("INSERT INTO wcl_cli.cli_account (account_no, client_id, acct_type, status) VALUES"
+                + " ('ITTRDADV01', 'CL00003020', 'AD', 'OPEN') ON CONFLICT DO NOTHING");
+        ChargesWhatIf wrap;
+        try {
+            wrap = what("ITTRDADV01", "TFAC", "B", "100", "50", "0", false, "0");
+        } finally {
+            jdbc.update("DELETE FROM wcl_cli.cli_account WHERE account_no = 'ITTRDADV01'");
+        }
         assertThat(wrap.waiverCode()).isEqualTo("WR");
         assertThat(wrap.commission()).isEqualByComparingTo("0");
         var small = what("AC00003388", "TFAC", "B", "100", "50", "0", false, "1000");

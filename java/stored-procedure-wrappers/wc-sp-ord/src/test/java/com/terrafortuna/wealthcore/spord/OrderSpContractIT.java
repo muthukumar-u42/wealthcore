@@ -33,6 +33,19 @@ class OrderSpContractIT {
         sp = new OrderSpClient(acctJdbc, "wcl_ord");
     }
 
+    @org.junit.jupiter.api.AfterAll
+    static void dropEnteredOrders() {
+        if (acctJdbc != null) {
+            // the golden seed has no orders; orders left here show up as ORDERS blockers in the CLI closure tests
+            String mine = "SELECT order_id FROM wcl_ord.ord_order WHERE entered_by = 'ADV10001' AND channel = 'AP'";
+            for (String t : new String[] {"ord_override", "ord_check_result"}) {
+                acctJdbc.update("DELETE FROM wcl_ord." + t + " WHERE order_id IN (" + mine + ")");
+            }
+            acctJdbc.update("DELETE FROM wcl_ord.ord_sp_request_log WHERE order_id IN (" + mine + ")");
+            acctJdbc.update("DELETE FROM wcl_ord.ord_order WHERE entered_by = 'ADV10001' AND channel = 'AP'");
+        }
+    }
+
     static SubmitOrderRequest req(String rid, String acct, String qty) {
         return new SubmitOrderRequest(rid, acct, "B", "TFAC", new BigDecimal(qty), "LM", new BigDecimal("42.25"),
                 "DAY", "S", "ADV10001", "AP");

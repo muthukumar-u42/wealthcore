@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
+import com.terrafortuna.wealthcore.spclient.CreateClientRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.SsiRequest;
@@ -21,7 +22,8 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 /**
  * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_cli.clisp002/006 -> wc-spbridge -> GnuCOBOL (CLIU1020 for the
  * verification digit). Runs only when WC_PG_URL is set (database/postgres/setup.sh done, SPs compiled with
- * runtime/wcbuild.py). Accounts it opens come from the SP range AC50000001+ and stay in the local database.
+ * runtime/wcbuild.py). Accounts it opens come from the SP range AC50000001+; they are removed afterwards so the
+ * CLI online tests (tests/apps/cli/test_clionl.py) still see the seed accounts only.
  */
 class CliSpContractIT {
     static ClientSpClient sp;
@@ -102,6 +104,19 @@ class CliSpContractIT {
                 .hasMessageContaining("CLI-BR-006");
         var ok = sp.openAccount(rid(), new OpenAccountRequest("CL00003001", "AD", "ADV10002", "EQ-STD-0", "", "", "{}"));
         assertThat(ok.status()).isEqualTo("OPEN");
+    }
+
+    @AfterAll
+    static void dropOpenedAccounts() {
+        if (jdbc != null) {
+            String opened = "SELECT account_no FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP002'"
+                    + " AND result_code = '0000' AND account_no LIKE 'AC5%'";
+            jdbc.update("DELETE FROM wcl_cli.cli_account_sync WHERE account_no IN (" + opened + ")");
+            jdbc.update("DELETE FROM wcl_cli.cli_restriction WHERE account_no IN (" + opened + ")");
+            jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE account_no IN (" + opened + ")");
+            jdbc.update("DELETE FROM wcl_cli.cli_account WHERE account_no IN (" + opened + ")");
+            jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP002'");
+        }
     }
 
     static final String RST_ACCT = "AC00006120";
@@ -463,5 +478,73 @@ class CliSpContractIT {
                 .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("RELATION");
         assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("A", null, "P", "X", "OTHER", "10.123")))
                 .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("SHARE");
+    }
+
+    static CreateClientRequest nc(String type, String last, String first, String dob, String tin, String addr,
+            String force, String approver) {
+        return new CreateClientRequest(type, last, first, dob, tin, "SSN", "US", "US", addr, "EMPL", "D", "N", "3",
+                "GROWTH", "50000", "CERT", null, force, approver, "ONB01");
+    }
+
+    @AfterAll
+    static void dropCreatedClients() {
+        if (jdbc != null) {
+            jdbc.update("DELETE FROM wcl_cli.cli_invest_profile WHERE invest_profile_id IN (SELECT account_no FROM"
+                    + " wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP001' AND result_code = '0000')");
+            jdbc.update("DELETE FROM wcl_cli.cli_client WHERE client_id IN (SELECT account_no FROM"
+                    + " wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP001' AND result_code = '0000')");
+            jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP001'");
+        }
+    }
+
+    @Test
+    void createClientDuplicateForceNewAndReplay() {
+        String tin = "HT" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase();
+        String req = rid();
+        var a = sp.createClient(req, nc("IND", "TESTER", "SAM", "19900115", tin, "12 SYNTH STREET", null, null));
+        assertThat(a.clientId()).startsWith("CL5");
+        assertThat(a.status()).isEqualTo("ACTIVE");
+        assertThat(a.cipStatus()).isEqualTo("PEND");
+        assertThat(jdbc.queryForObject("SELECT name FROM wcl_cli.cli_client WHERE client_id = ?", String.class,
+                a.clientId())).isEqualTo("SAM TESTER");
+        assertThat(jdbc.queryForObject("SELECT risk_tolerance FROM wcl_cli.cli_invest_profile WHERE"
+                + " invest_profile_id = ?", Integer.class, a.clientId())).isEqualTo(3);
+        // WC-SP-004: replay returns the same client
+        assertThat(sp.createClient(req, nc("IND", "TESTER", "SAM", "19900115", tin, "12 SYNTH STREET", null, null))
+                .clientId()).isEqualTo(a.clientId());
+        // CLI-BR-007 duplicate
+        try {
+            sp.createClient(rid(), nc("IND", "TESTER", "SAM", "19900115", tin, "12 SYNTH STREET", null, null));
+            throw new AssertionError("duplicate accepted");
+        } catch (WcException.BusinessRule e) {
+            assertThat(e.result().code()).isEqualTo("1007");
+            assertThat(e.result().message()).contains("EXISTING " + a.clientId());
+        }
+        // FORCE-NEW without approver is still a duplicate; with Compliance approval it creates
+        assertThatThrownBy(() -> sp.createClient(rid(),
+                nc("IND", "TESTER", "SAM", "19900115", tin, "12 SYNTH STREET", "Y", null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("CLI-BR-007");
+        var f = sp.createClient(rid(), nc("IND", "TESTER", "SAM", "19900115", tin, "12 SYNTH STREET", "Y", "CMP01"));
+        assertThat(f.clientId()).isNotEqualTo(a.clientId());
+        assertThat(f.result().message()).contains("FORCE-NEW");
+    }
+
+    @Test
+    void createClientValidation() {
+        String tin = "HT" + UUID.randomUUID().toString().replace("-", "").substring(0, 14).toUpperCase();
+        assertThatThrownBy(() -> sp.createClient(rid(),
+                nc("IND", "YOUNG", "KID", "20150115", tin, "12 SYNTH STREET", null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("CLI-BR-003");
+        assertThatThrownBy(() -> sp.createClient(rid(),
+                nc("IND", "POBOX", "PAT", "19800115", tin, "P.O. BOX 12", null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NO PO BOX");
+        assertThatThrownBy(() -> sp.createClient(rid(),
+                nc("IND", "NOADDR", "PAT", "19800115", tin, "", null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("CLI-BR-002");
+        var e = sp.createClient(rid(), new CreateClientRequest("ENT", "SYNTH HOLDINGS LLC", null, null, tin + "E",
+                "EIN", "US", "US", null, null, null, null, null, null, null, null, null, null, null, "ONB01"));
+        assertThat(e.clientId()).startsWith("CL5");
+        assertThat(jdbc.queryForObject("SELECT dob IS NULL FROM wcl_cli.cli_client WHERE client_id = ?",
+                Boolean.class, e.clientId())).isTrue();
     }
 }

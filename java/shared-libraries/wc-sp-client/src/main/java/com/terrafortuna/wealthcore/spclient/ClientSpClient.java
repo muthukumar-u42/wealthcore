@@ -285,6 +285,36 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP001 create client: 1002 CLI-BR-002 mandatory data, 1003 CLI-BR-003 under 18, 1007 CLI-BR-007 duplicate
+     * (the existing client id is returned), 1001 bad input. The client starts ACTIVE with CIP PEND (CLI-BR-020).
+     * Idempotent on the request id (WC-SP-004).
+     */
+    public CreateClientResult createClient(String requestId, CreateClientRequest r) {
+        return OrderSpClient.withRetry(() -> createClientOnce(requestId, r), CreateClientResult::result);
+    }
+
+    public CreateClientResult createClientOnce(String requestId, CreateClientRequest r) {
+        String sql = "CALL " + schema + ".clisp001(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String[] in = {r.clientType(), r.lastName(), r.firstName(), r.dob(), r.taxIdHash(), r.tinType(),
+                r.citizenship(), r.residence(), r.addrLine1(), r.employment(), r.trustedContact(), r.pepFlag(),
+                r.riskTolerance(), r.objective(), r.liquidNetWorth(), r.w9Status(), r.w8SignDate(), r.forceNew(),
+                r.approvedBy(), r.user()};
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            for (int i = 0; i < in.length; i++) {
+                cs.setString(i + 2, nz(in[i]));
+            }
+            for (int i = 22; i <= 26; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new CreateClientResult(trim(cs.getString(22)), trim(cs.getString(23)), trim(cs.getString(24)),
+                    new SpResultCode(trim(cs.getString(25)), trim(cs.getString(26))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

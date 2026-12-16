@@ -8,6 +8,8 @@ import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
 import com.terrafortuna.wealthcore.spclient.BeneficiaryResult;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
+import com.terrafortuna.wealthcore.spclient.CreateClientRequest;
+import com.terrafortuna.wealthcore.spclient.CreateClientResult;
 import com.terrafortuna.wealthcore.spclient.KycResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
@@ -35,6 +37,9 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * CLI stored-procedure wrapper.
  * <ul>
+ *   <li>POST /api/cli/clients -> CLISP001 create client: 201 with the client id (CIP PEND); 422 mandatory data
+ *       (1002), under 18 (1003), bad input (1001); 409 duplicate TIN hash + DOB (1007, body carries the existing
+ *       client id).</li>
  *   <li>POST /api/cli/accounts -> CLISP002 open account. 201 with the CLI-assigned number and verification digit;
  *       the X-Request-Id header is the idempotency key (WC-SP-004: a replay returns the same account).</li>
  *   <li>GET /api/cli/accounts/{account} -> CLISP006. {account} may carry the digit ({@code AC00004417-2}) or pass
@@ -211,6 +216,19 @@ public class CliController {
         return ResponseEntity.ok(body);
     }
 
+    @PostMapping("/clients")
+    public ResponseEntity<Map<String, Object>> createClient(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestBody CreateClientRequest req) {
+        CreateClientResult r = sp.createClient(Correlation.orNew(requestId), req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("clientId", r.clientId());
+        body.put("status", r.status());
+        body.put("cipStatus", r.cipStatus());
+        body.put("message", r.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
     private static Map<String, Object> closureBody(ClosureResult r) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("accountNo", r.accountNo());
@@ -232,12 +250,20 @@ public class CliController {
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
             case "1404" -> HttpStatus.NOT_FOUND;
-            case "1409" -> HttpStatus.CONFLICT;
+            case "1409", "1007" -> HttpStatus.CONFLICT;
             case "1000" -> HttpStatus.BAD_REQUEST;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
-        return ResponseEntity.status(st).body(Map.of(
-                "resultCode", e.result().code(), "ruleId", e.ruleId(), "message", e.result().message()));
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("resultCode", e.result().code());
+        body.put("ruleId", e.ruleId());
+        body.put("message", e.result().message());
+        String msg = e.result().message();
+        int at = msg == null ? -1 : msg.indexOf("EXISTING ");
+        if ("1007".equals(e.result().code()) && at >= 0) {
+            body.put("existingClientId", msg.substring(at + 9).strip());
+        }
+        return ResponseEntity.status(st).body(body);
     }
 
     @ExceptionHandler(WcException.Technical.class)

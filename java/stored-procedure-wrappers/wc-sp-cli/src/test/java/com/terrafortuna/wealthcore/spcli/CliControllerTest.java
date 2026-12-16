@@ -20,6 +20,8 @@ import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
 import com.terrafortuna.wealthcore.spclient.BeneficiaryResult;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
+import com.terrafortuna.wealthcore.spclient.CreateClientRequest;
+import com.terrafortuna.wealthcore.spclient.CreateClientResult;
 import com.terrafortuna.wealthcore.spclient.KycResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
@@ -258,5 +260,28 @@ class CliControllerTest {
                 .content("{\"action\":\"A\",\"tier\":\"P\",\"name\":\"X\",\"relation\":\"OTHER\","
                         + "\"share\":\"1\",\"user\":\"CSV01\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void createClientCreated() throws Exception {
+        when(sp.createClient(anyString(), any(CreateClientRequest.class))).thenReturn(new CreateClientResult(
+                "CL50000020", "ACTIVE", "PEND", new SpResultCode("0000", "CLIENT CL50000020 CREATED, CIP PENDING")));
+        mvc.perform(post("/api/cli/clients").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"clientType\":\"IND\",\"lastName\":\"TESTER\",\"firstName\":\"SAM\","
+                        + "\"dob\":\"19900115\",\"taxIdHash\":\"HT0000000000T001\",\"user\":\"ONB01\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.clientId").value("CL50000020"))
+                .andExpect(jsonPath("$.cipStatus").value("PEND"));
+    }
+
+    @Test
+    void createClientDuplicateIsConflictWithExistingId() throws Exception {
+        when(sp.createClient(anyString(), any(CreateClientRequest.class))).thenThrow(new WcException.BusinessRule(
+                new SpResultCode("1007", "CLI-BR-007 DUPLICATE CLIENT - EXISTING CL00002201")));
+        mvc.perform(post("/api/cli/clients").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"clientType\":\"IND\",\"lastName\":\"WHITFIELD\",\"user\":\"ONB01\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.existingClientId").value("CL00002201"))
+                .andExpect(jsonPath("$.ruleId").value("CLI-BR-007"));
     }
 }
