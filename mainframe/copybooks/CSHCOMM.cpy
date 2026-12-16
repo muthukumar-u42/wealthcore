@@ -42,5 +42,9 @@
            05  SC-ACT-TYPE              PIC X(6).
            05  SC-ACT-FROM              PIC X(8).
            05  SC-ACT-TO                PIC X(8).
+      *> WIRE ENTRY IDEMPOTENCY (CS01/CS02): REQUEST ID ASSIGNED WHEN
+      *> THE WIRE IS SENT TO VERIFY; SC-W-REQ-ST 'D' = ALREADY CREATED
+           05  SC-W-REQ-ID              PIC X(36).
+           05  SC-W-REQ-ST              PIC X(1).
       *> FIXED 600 BYTES: EVERY CSH PROGRAM DECLARES DFHCOMMAREA X(600)
-           05  FILLER                   PIC X(51).
+           05  FILLER                   PIC X(14).

@@ -6,6 +6,8 @@ SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
         targets reported, PF3 ends the session.
   balance inquiry CS03 (CSHO0300 over CSHSP001 / CSHSP002): buckets, available cash, available to
         withdraw; as-of date, no balance before the first date, bad date, unknown account; PF3 menu.
+  wire entry CS01 (CSHO0100) and wire verify CS02 (CSHO0200 over CSHSP003): edits, expected call-back /
+        checkers, create, no duplicate on PF5 again or re-send, changed wire -> new request, rejects.
   activity browse CS04 (CSHO0400): movements newest first, 10 per page, PF7/PF8, type and date
         filters, PF4 clears, totals, PF2 balance inquiry, PF3 back.
 Usage: python3 tests/apps/csh/test_cshonl.py   (exit 0 = all pass)
@@ -44,6 +46,7 @@ MOVES = [("DEP", 25000, "CSH", "ACH0001", "POSTED"), ("BUY", -12345.67, "TRD", "
 
 def cleanup() -> None:
     psql("DELETE FROM wcl_csh.csh_movement WHERE move_id LIKE 'MV9%' OR move_id LIKE 'MV0%'")
+    psql("DELETE FROM wcl_csh.csh_wire_req WHERE maker IN ('CSHTST01', 'CSHTST02')")
 
 
 def seed_moves() -> None:
@@ -56,7 +59,7 @@ def seed_moves() -> None:
 
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "CSHO0000", "CSHO0300", "CSHO0400", "CSHSP001", "CSHSP002"],
+                        "CSHO0000", "CSHO0100", "CSHO0200", "CSHO0300", "CSHO0400", "CSHSP001", "CSHSP002", "CSHSP003"],
                        capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
@@ -77,8 +80,8 @@ def main() -> int:
                "6  JOURNAL BETWEEN ACCOUNTS (CS07)" in t.screen_text()))
         t.key("OPTION", "9").press("ENTER")
         check("unknown selection", "SELECTION MUST BE 1-6", msg(t))
-        t.key("OPTION", "3").press("ENTER")
-        check("option for a screen not built yet reported", "PROGRAM CSHO0100 IS NOT INSTALLED", msg(t))
+        t.key("OPTION", "4").press("ENTER")
+        check("option for a screen not built yet reported", "PROGRAM CSHO0500 IS NOT INSTALLED", msg(t))
         t.key("OPTION", "1").press("ENTER")
         check("option 1 without account -> CS03 asks for one", ("CS03", "TYPE AN ACCOUNT NUMBER"),
               (head(t), msg(t)))
@@ -162,6 +165,117 @@ def main() -> int:
         t.press("PF3")
         check("CS00 PF3 ends the session", (True, None),
               ("CASH MANAGEMENT SESSION ENDED" in t.screen_text(), t.next_transid))
+        # ---- wire entry CS01 + wire verify CS02 ---------------------------
+        t = reg.terminal(USER)
+        t.start("CS00")
+        cleanup()
+        wires = lambda: psql("SELECT COUNT(*) || '|' || COALESCE(STRING_AGG(wire_req_id || ':' || amount || ':'"
+                             " || status || ':' || callback_req || ':' || checkers_req, ',' ORDER BY wire_req_id), '')"
+                             " FROM wcl_csh.csh_wire_req WHERE maker IN ('CSHTST01', 'CSHTST02')")
+        t.key("OPTION", "3").key("ACCT", "ac00006120").press("ENTER")
+        check("menu option 3 -> CS01 wire entry with the account context", ("CS01", "AC00006120", "DAVID OYELARAN",
+              "OPEN", "150,000.00", "N"),
+              (t.screen_text()[:5].strip(), t.field("ACCT").strip(), t.field("CNAME").strip(), t.field("ASTAT").strip(),
+               t.field("WAVAIL").strip(), t.field("THIRD").strip()))
+        t.press("ENTER")
+        check("account only -> no wire edits yet", "", msg(t))
+        t.key("AMOUNT", "12.5.0").press("ENTER")
+        check("amount with two decimal points refused", "AMOUNT MUST BE NUMERIC, E.G. 12,500.00", msg(t))
+        t.key("AMOUNT", "0").press("ENTER")
+        check("zero amount refused", "CSH-BR-031 WIRE AMOUNT MUST BE POSITIVE", msg(t))
+        t.key("AMOUNT", "100").press("ENTER")
+        check("beneficiary required", "BENEFICIARY ID REQUIRED", msg(t))
+        t.key("BENE", "bene0001").key("BADD", "20260230").press("ENTER")
+        check("impossible beneficiary date refused", "BENEFICIARY ADDED DATE MUST BE YYYYMMDD", msg(t))
+        t.key("BADD", "20200101").key("THIRD", "X").press("ENTER")
+        check("third party must be Y or N", "THIRD PARTY MUST BE Y OR N", msg(t))
+        t.key("THIRD", "Y").press("ENTER")
+        check("third-party wire without LOA refused (CSH-BR-032)",
+              "CSH-BR-032 THIRD-PARTY WIRE NEEDS A SIGNED LOA", msg(t))
+        t.key("THIRD", "N").key("AMOUNT", "12,500.00").press("ENTER")
+        check("valid wire entry accepted", ("", "12,500.00", "BENE0001"),
+              (msg(t), t.field("AMOUNT").strip(), t.field("BENE").strip()))
+        t.press("PF5")
+        check("CS01 PF5 -> CS02 verify, expected call-back N / 1 checker, nothing created yet",
+              ("CS02", "AC00006120", "12,500.00", "BENE0001", "20200101", "CALL-BACK N   CHECKERS 1", "", "0|"),
+              (t.screen_text()[:5].strip(), t.field("ACCT").strip(), t.field("AMOUNT").strip(),
+               t.field("BENE").strip(), t.field("BADD").strip(), t.field("EXPECT").strip(),
+               t.field("WIREID").strip(), wires()))
+        t.press("PF5")
+        w1 = t.field("WIREID").strip()
+        check("CS02 PF5 creates the wire request (CSHSP003)", (True, "PENDING", "N", "1", f"1|{w1}:12500.00:PENDING:N:1"),
+              (w1.startswith("WR"), t.field("WSTAT").strip(), t.field("CBREQ").strip(), t.field("NCHK").strip(), wires()))
+        check("maker is the signed-on user", True, "CREATED BY CSHTST01" in t.field("RSLT"))
+        t.press("PF5")
+        check("CS02 PF5 again does not create a second wire", (w1, f"1|{w1}:12500.00:PENDING:N:1",
+              f"WIRE {w1} ALREADY CREATED - PF12 TO ENTER ANOTHER"),
+              (t.field("WIREID").strip(), wires(), msg(t)))
+        t.press("PF6")
+        check("CS02 PF6 wire status not built yet reported", "PROGRAM CSHO0600 IS NOT INSTALLED", msg(t))
+        t.press("PF3")
+        check("CS02 PF3 -> CS01 wire entry", ("CS01", "LAST WIRE WAS CREATED ALREADY"),
+              (t.screen_text()[:5].strip(), lines(t)[22].strip()))
+        t.press("PF5")
+        check("CS01 PF5 with the same wire -> CS02 shows the created wire", ("CS02", w1,
+              f"WIRE {w1} ALREADY CREATED - PF12 TO ENTER ANOTHER"),
+              (t.screen_text()[:5].strip(), t.field("WIREID").strip(), msg(t)))
+        t.press("PF5")
+        check("re-sent wire still not duplicated", f"1|{w1}:12500.00:PENDING:N:1", wires())
+        t.press("PF12")
+        check("CS02 PF12 -> CS01 to change the wire", "CS01", t.screen_text()[:5].strip())
+        t.key("AMOUNT", "60000").press("ENTER")
+        t.press("PF5")
+        check("changed amount -> new wire to verify, expected call-back Y (> 50,000)",
+              ("CS02", "60,000.00", "CALL-BACK Y   CHECKERS 1", ""),
+              (t.screen_text()[:5].strip(), t.field("AMOUNT").strip(), t.field("EXPECT").strip(),
+               t.field("WIREID").strip()))
+        t.press("PF5")
+        w2 = t.field("WIREID").strip()
+        check("changed wire created as a new request with call-back", (w2 != w1, "Y", 2),
+              (True, t.field("CBREQ").strip(), int(wires().split("|")[0])))
+        t.press("PF12")
+        t.key("AMOUNT", "2000000").press("ENTER")
+        t.press("PF5")
+        check("2,000,000 wire expects 2 checkers", "CALL-BACK Y   CHECKERS 2", t.field("EXPECT").strip())
+        t.press("PF5")
+        check("wire above available to withdraw rejected (1422)", (True, "REJECTED 1422", 2),
+              (msg(t).startswith("CSHSP003 1422: CSH-BR-030 WIRE"), t.field("RSLT").strip(),
+               int(wires().split("|")[0])))
+        t.press("PF12")
+        t.key("ACCT", "AC00009001").key("AMOUNT", "100").press("ENTER")
+        t.press("PF5")
+        t.press("PF5")
+        check("OFAC-restricted account rejected (1423, CSH-BR-030)", (True, "REJECTED 1423", 2),
+              (msg(t).startswith("CSHSP003 1423"), t.field("RSLT").strip(), int(wires().split("|")[0])))
+        t.press("PF12")
+        t.key("ACCT", "AC00009999").press("ENTER")
+        t.press("PF5")
+        check("unknown account stays on CS01", ("CS01", "ACCOUNT AC00009999 NOT FOUND"),
+              (t.screen_text()[:5].strip(), msg(t)))
+        t.press("PF3")
+        check("CS01 PF3 -> menu (caller)", "CS00", t.screen_text()[:5].strip())
+
+        # third-party wire with LOA, new beneficiary (undated) -> call-back
+        t2 = reg.terminal("CSHTST02")
+        t2.start("CS03")
+        t2.key("ACCT", "AC00006120").press("ENTER")
+        t2.press("PF5")
+        check("CS03 PF5 -> CS01 wire entry", ("CS01", "AC00006120"), (t2.screen_text()[:5].strip(), t2.field("ACCT").strip()))
+        t2.key("AMOUNT", "750.25").key("BENE", "bene0002").key("THIRD", "y").key("LOA", "loa-77").press("PF5")
+        check("PF5 straight from entry with typed fields -> CS02, third party + LOA",
+              ("CS02", "750.25", "Y", "LOA-77", "NEW", "CALL-BACK Y   CHECKERS 1"),
+              (t2.screen_text()[:5].strip(), t2.field("AMOUNT").strip(), t2.field("THIRD").strip(),
+               t2.field("LOA").strip(), t2.field("BADD").strip(), t2.field("EXPECT").strip()))
+        t2.press("PF5")
+        check("third-party wire created, call-back required for undated beneficiary", ("PENDING", "Y", "CSHTST02"),
+              (t2.field("WSTAT").strip(), t2.field("CBREQ").strip(),
+               psql("SELECT maker FROM wcl_csh.csh_wire_req WHERE wire_req_id = '" + t2.field("WIREID").strip() + "'")))
+        check("LOA stored", "LOA-77", psql("SELECT loa_ref FROM wcl_csh.csh_wire_req WHERE wire_req_id = '"
+                                           + t2.field("WIREID").strip() + "'"))
+        t2.press("PF3")
+        t2.press("PF3")
+        check("CS01 PF3 -> CS03 (caller)", "CS03", t2.screen_text()[:5].strip())
+        cleanup()
         cleanup()
     except Exception as e:  # noqa
         import traceback; traceback.print_exc()
