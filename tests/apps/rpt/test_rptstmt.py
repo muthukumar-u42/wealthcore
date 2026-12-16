@@ -12,6 +12,10 @@ default cycle is quarterly (RPT-BR-001):
   activity: the cancelled BLPK sale and its rebooking on AC00003388.
   index (RPT-BR-061): STMTQ / STMTM entries, class 17A4B, hot until 2028-04-01, retain until 2032-04-01.
   rerun publishes nothing new; REPRINT adds sequence 02; bad PARMs end RC 12.
+  part 2: realised gains from POS.RELIEF (AC00009011 TFAC long-term 2,236.80; the reversed BLPK reliefs of
+  AC00003388 are shown but excluded), asset allocation, tax lot detail, trade confirmation details (capacity,
+  solicited, accrued interest on the NWND31 purchase 1,341.67), income year to date, account notices
+  (AC00009001 OFAC restriction), household summary on the control report.
 Usage: python3 tests/apps/rpt/test_rptstmt.py   (exit 0 = all pass)
 """
 from __future__ import annotations
@@ -85,7 +89,7 @@ def main() -> int:
                                        "AC00009002", "AC00009010", "AC00009011", "AC00009012",
                                        "AC00009020"], sorted(st))
         check("stream header", True, "HDR WCL.RPT.STATEMENTS" in lines[0])
-        check("stream trailer", True, has([lines[-1]], "TRL STATEMENTS", "9", "PAGES", "54"))
+        check("stream trailer", True, has([lines[-1]], "TRL STATEMENTS", "9", "PAGES", "63"))
         a = st.get("AC00003388", [])
         check("AC00003388 beginning", True, has(a, "BEGINNING VALUE 2026-03-16", "134,947.50"))
         check("AC00003388 change in MV", True, has(a, "CHANGE IN MARKET VALUE", "-147.50"))
@@ -114,6 +118,39 @@ def main() -> int:
         check("control not due", True, has(ctl, "NOT DUE THIS CYCLE", "3"))
         check("control footing", True, has(ctl, "CONTROL FOOTING DIFFERENCE", "0.00"))
         check("control totals", True, has(ctl, "TOTAL ENDING VALUE", "1,503,394.25"))
+        # ---- part 2: realised gains, allocation, lot detail, confirmations, notices, households
+        e = st.get("AC00009011", [])
+        check("AC00009011 realised sale", True,
+              has(e, "2026-03-16 TFAC", "2024-03-05", "400.0000", "16,836.80", "14,600.00", "2,236.80", "FIFO"))
+        check("AC00009011 realised total", True,
+              has(e, "TOTAL (EXCLUDING REVERSED)", "16,836.80", "14,600.00", "2,236.80"))
+        check("AC00009011 long-term gain", True, has(e, "LONG-TERM GAIN/LOSS THIS PERIOD", "2,236.80"))
+        check("AC00009011 lot detail", True,
+              has(e, "TFAC", "2024-03-05", "L", "C", "600.0000", "21,900.00", "36.5000", "3,403.68"))
+        check("AC00009011 allocation equities", True, has(e, "EQUITIES", "25,303.68", "53.68"))
+        check("AC00009011 allocation cash", True, has(e, "CASH AND SWEEP", "21,836.80", "46.32"))
+        check("AC00003388 reversed reliefs shown", True,
+              has(a, "BLPK", "2024-02-12", "11,007.19", "REVERSED")
+              and has(a, "BLPK", "2025-11-03", "4,162.81", "REVERSED"))
+        check("AC00003388 reversed excluded from total", True,
+              has(a, "TOTAL (EXCLUDING REVERSED)", "0.00"))
+        check("AC00003388 reversed count", True, has(a, "REVERSED LOT RELIEFS (CANCELLED SALES):", "2"))
+        check("AC00006120 allocation bonds", True, has(c, "CORPORATE BONDS", "101,375.00", "14.52"))
+        check("AC00006120 lot detail bond", True,
+              has(c, "NWND31", "2026-03-16", "S", "100,000.0000", "101,625.00", "-250.00"))
+        check("AC00006120 confirmation accrued interest", True,
+              has(c, "TRADE CONFIRMATION DETAILS") and has(c, "NWND31", "AGT", "UNS", "2026-03-17", "1,341.67", "250.00"))
+        check("AC00006120 accrued interest on trades", True, has(c, "ACCRUED INTEREST ON TRADES", "1,341.67"))
+        check("AC00003388 confirmation cancelled", True, has(a, "BLPK", "AGT", "CANCELLED"))
+        check("AC00006120 income year to date", True, has(c, "INCOME CREDITED YEAR TO DATE"))
+        n = st.get("AC00009001", [])
+        check("AC00009001 OFAC notice", True, has(n, "RESTRICTION: SANCTIONS REVIEW (OFAC)"))
+        check("AC00009011 no notices", True, has(e, "ACCOUNT NOTICES") and not has(e, "RESTRICTION:"))
+        check("control household summary", True, has(ctl, "HOUSEHOLD SUMMARY (STATEMENTS PRODUCED)"))
+        check("control household line", True, has(ctl, "HH00003002", "1", "134,947.50", "134,800.00"))
+        check("control household total", True, has(ctl, "HOUSEHOLD ENDING VALUE TOTAL", "1,503,394.25"))
+        check("seven pages per statement", True, has(b, "PAGE 7") and not has(b, "PAGE 8"))
+
         d = docs(work)
         check("indexed statements", 9, len(d))
         check("index entry", ("20260331", "EDEL", "PUBL", "17A4B", "20280401", "20320401", "411872.28"),

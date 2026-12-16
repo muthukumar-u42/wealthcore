@@ -76,6 +76,9 @@
            SELECT ADV-FILE     ASSIGN TO ADVMAST
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS AMF-KEY FILE STATUS IS WS-FS-AM.
+           SELECT RELF-FILE    ASSIGN TO POSRELF
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS RLF-KEY FILE STATUS IS WS-FS-RL.
            SELECT DIDX-FILE    ASSIGN TO RPTDIDX
                ORGANIZATION IS INDEXED ACCESS MODE IS DYNAMIC
                RECORD KEY IS DXF-KEY FILE STATUS IS WS-FS-DX.
@@ -154,6 +157,10 @@
        01  AMF-REC.
            05  AMF-KEY                  PIC X(8).
            05  FILLER                   PIC X(392).
+       FD  RELF-FILE.
+       01  RLF-REC.
+           05  RLF-KEY                  PIC X(23).
+           05  FILLER                   PIC X(177).
        FD  DIDX-FILE.
        01  DXF-REC.
            05  DXF-KEY                  PIC X(25).
@@ -185,6 +192,7 @@
        COPY CSHCBANK.
        COPY ADVCADVM.
        COPY RPTCDIDX.
+       COPY POSCRELF.
       *----------------------------------------------------------------*
       * FILE STATUS CODES                                              *
       *----------------------------------------------------------------*
@@ -206,6 +214,7 @@
            05  WS-FS-PB                 PIC X(2) VALUE '00'.
            05  WS-FS-AM                 PIC X(2) VALUE '00'.
            05  WS-FS-DX                 PIC X(2) VALUE '00'.
+           05  WS-FS-RL                 PIC X(2) VALUE '00'.
        01  WS-EOF-FLAGS.
            05  WS-EOF-AC                PIC X(1) VALUE 'N'.
            05  WS-EOF-CC                PIC X(1) VALUE 'N'.
@@ -223,6 +232,7 @@
            05  WS-EOF-FI                PIC X(1) VALUE 'N'.
            05  WS-EOF-PB                PIC X(1) VALUE 'N'.
            05  WS-EOF-AM                PIC X(1) VALUE 'N'.
+           05  WS-EOF-RL                PIC X(1) VALUE 'N'.
       *----------------------------------------------------------------*
       * RUN PARAMETERS AND STATEMENT PERIOD                            *
       *----------------------------------------------------------------*
@@ -312,6 +322,10 @@
                10  WA-NRA               PIC X(1).
                10  WA-TIN-STATUS        PIC X(1).
                10  WA-CLIENT-AGE        PIC 9(3).
+               10  WA-RST OCCURS 5.
+                   15  WA-RST-CODE      PIC X(8).
+                   15  WA-RST-EXPIRY    PIC 9(8).
+               10  WA-KYC-NEXT          PIC 9(8).
        01  WS-CLNT-TAB.
            05  WS-CLNT-N                PIC S9(5) COMP VALUE 0.
            05  WS-CLNT-E OCCURS 300.
@@ -324,6 +338,9 @@
                10  WC-STATE             PIC X(2).
                10  WC-ZIP               PIC X(10).
                10  WC-STATUS            PIC X(8).
+               10  WC-W9                PIC X(4).
+               10  WC-NEXT-REVIEW       PIC 9(8).
+               10  WC-TYPE-SAVE         PIC X(4).
        01  WS-AVAL-TAB.
            05  WS-AVAL-N                PIC S9(5) COMP VALUE 0.
            05  WS-AVAL-E OCCURS 4000.
@@ -428,6 +445,10 @@
                10  WT-CONFIRM           PIC X(1).
                10  WT-STL-STATUS        PIC X(2).
                10  WT-SOLICITED         PIC X(1).
+               10  WT-CAPACITY          PIC X(1).
+               10  WT-ACCR-INT          PIC S9(11)V99 COMP-3.
+               10  WT-DISCOUNT          PIC S9(9)V99 COMP-3.
+               10  WT-ACT-SETTLE        PIC 9(8).
        01  WS-SEC-TAB.
            05  WS-SEC-N                 PIC S9(5) COMP VALUE 0.
            05  WS-SEC-E OCCURS 1000.
@@ -517,6 +538,25 @@
                10  WK-NAME              PIC X(40).
                10  WK-CAP               PIC S9(13)V99 COMP-3.
                10  WK-STATUS            PIC X(1).
+       01  WS-RELF-TAB.
+           05  WS-RELF-N                PIC S9(5) COMP VALUE 0.
+           05  WS-RELF-E OCCURS 3000.
+               10  WL-RL-TRADE          PIC X(20).
+               10  WL-RL-SEQ            PIC 9(3).
+               10  WL-RL-ACCT           PIC X(10).
+               10  WL-RL-SEC            PIC X(12).
+               10  WL-RL-ACQ            PIC 9(8).
+               10  WL-RL-LOT            PIC X(16).
+               10  WL-RL-QTY            PIC S9(13)V9(4) COMP-3.
+               10  WL-RL-BASIS          PIC S9(13)V99 COMP-3.
+               10  WL-RL-PROCEEDS       PIC S9(13)V99 COMP-3.
+               10  WL-RL-GAIN-ST        PIC S9(13)V99 COMP-3.
+               10  WL-RL-GAIN-LT        PIC S9(13)V99 COMP-3.
+               10  WL-RL-WASH           PIC S9(11)V99 COMP-3.
+               10  WL-RL-TERM           PIC X(1).
+               10  WL-RL-METHOD         PIC X(4).
+               10  WL-RL-STATUS         PIC X(1).
+               10  WL-RL-BUS-DATE       PIC 9(8).
        01  WS-ADV-TAB.
            05  WS-ADV-N                 PIC S9(5) COMP VALUE 0.
            05  WS-ADV-E OCCURS 100.
@@ -548,6 +588,7 @@
            05  WS-I                     PIC S9(5) COMP.
            05  WS-J                     PIC S9(5) COMP.
            05  WS-K                     PIC S9(5) COMP.
+           05  WS-IX                    PIC S9(5) COMP.
       * VALUE-CHANGE SUMMARY (RPTB1200, RPT-BR-002)
        01  WS-VC.
            05  WS-VC-BEG                PIC S9(13)V99 COMP-3 VALUE 0.
@@ -639,6 +680,11 @@
            05  WS-INC-TOTAL             PIC S9(13)V99 COMP-3 VALUE 0.
            05  WS-INC-ACCR              PIC S9(13)V99 COMP-3 VALUE 0.
            05  WS-INC-N                 PIC S9(5) COMP VALUE 0.
+           05  WS-INC-YTD               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-INC-YTD-DIV           PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-INC-YTD-INT           PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-INC-YTD-WHT           PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-INC-QTD               PIC S9(13)V99 COMP-3 VALUE 0.
       * PERFORMANCE (RPTB1600)
        01  WS-PERF.
            05  WS-PF-HAVE-M             PIC X(1) VALUE 'N'.
@@ -657,6 +703,76 @@
            05  WS-FEE-OTHER             PIC S9(13)V99 COMP-3 VALUE 0.
            05  WS-FEE-TOTAL             PIC S9(13)V99 COMP-3 VALUE 0.
            05  WS-FEE-N                 PIC S9(5) COMP VALUE 0.
+      * REALISED GAINS (LOT RELIEF), ALLOCATION, LOT DETAIL
+       01  WS-RG.
+           05  WS-RG-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-RG-REVERSED           PIC S9(5) COMP VALUE 0.
+           05  WS-RG-PROCEEDS           PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-BASIS              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-ST                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-LT                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-WASH               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-YTD-ST             PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-YTD-LT             PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RG-YTD-N              PIC S9(5) COMP VALUE 0.
+           05  WS-RG-DATE               PIC 9(8).
+           05  WS-RG-FOUND              PIC X(1).
+           05  WS-RG-MISMATCH           PIC S9(5) COMP VALUE 0.
+       01  WS-ALLOC.
+           05  WS-AL-N                  PIC S9(4) COMP VALUE 0.
+           05  WS-AL-E OCCURS 12.
+               10  WS-AL-CLASS          PIC X(2).
+               10  WS-AL-MV             PIC S9(13)V99 COMP-3.
+               10  WS-AL-BASIS          PIC S9(13)V99 COMP-3.
+               10  WS-AL-CNT            PIC 9(4).
+           05  WS-AL-CASH               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-AL-TOTAL              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-AL-PCT                PIC S9(3)V99 COMP-3 VALUE 0.
+           05  WS-AL-FOUND              PIC X(1).
+       01  WS-LOTD.
+           05  WS-LD-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-LD-QTY                PIC S9(13)V9(4) COMP-3 VALUE 0.
+           05  WS-LD-BASIS              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-LD-MV                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-LD-DAYS               PIC S9(7) COMP VALUE 0.
+           05  WS-LD-TERM               PIC X(1).
+       01  WS-NOTE.
+           05  WS-NT-N                  PIC S9(4) COMP VALUE 0.
+           05  WS-NT-RST                PIC S9(4) COMP VALUE 0.
+           05  WS-NT-DAYS               PIC S9(7) COMP VALUE 0.
+       01  WS-HH.
+           05  WS-HH-N                  PIC S9(4) COMP VALUE 0.
+           05  WS-HH-E OCCURS 300.
+               10  WS-HH-ID             PIC X(10).
+               10  WS-HH-STMTS          PIC 9(4).
+               10  WS-HH-ACCTS          PIC 9(4).
+               10  WS-HH-BEG            PIC S9(15)V99 COMP-3.
+               10  WS-HH-END            PIC S9(15)V99 COMP-3.
+               10  WS-HH-INC            PIC S9(15)V99 COMP-3.
+               10  WS-HH-CHG            PIC S9(15)V99 COMP-3.
+           05  WS-HH-SAVE.
+               10  FILLER               PIC X(10).
+               10  FILLER               PIC 9(4).
+               10  FILLER               PIC 9(4).
+               10  FILLER               PIC S9(15)V99 COMP-3.
+               10  FILLER               PIC S9(15)V99 COMP-3.
+               10  FILLER               PIC S9(15)V99 COMP-3.
+               10  FILLER               PIC S9(15)V99 COMP-3.
+           05  WS-HH-FOUND              PIC S9(4) COMP VALUE 0.
+           05  WS-HH-TOTAL              PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-CONF.
+           05  WS-CF-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-CF-PRINC              PIC S9(5) COMP VALUE 0.
+           05  WS-CF-AGENT              PIC S9(5) COMP VALUE 0.
+           05  WS-CF-UNSOL              PIC S9(5) COMP VALUE 0.
+           05  WS-CF-LATE               PIC S9(5) COMP VALUE 0.
+           05  WS-CF-AI                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-CF-DISC               PIC S9(13)V99 COMP-3 VALUE 0.
+       01  WS-PEND.
+           05  WS-PD-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-PD-BUY                PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-PD-SELL               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-PD-NET                PIC S9(13)V99 COMP-3 VALUE 0.
       * PAGE CONTROL AND PRINT LINE
        01  WS-PAGE.
            05  WS-PAGE-NO               PIC 9(3) VALUE 0.
@@ -687,6 +803,7 @@
        01  WS-D-INV-N                     PIC Z(4)9.
        01  WS-D-BANK-N                    PIC Z(4)9.
        01  WS-D-ADV-N                     PIC Z(4)9.
+       01  WS-CLASS-NAME                PIC X(24) VALUE SPACES.
        01  WS-SORT-SAVE                 PIC X(200).
        01  WS-CHAIN-NET                 PIC S9(5)V9(10) COMP-3 VALUE 1.
        01  WS-CHAIN-GROSS               PIC S9(5)V9(10) COMP-3 VALUE 1.
@@ -694,6 +811,8 @@
        01  WS-LOT-QTY                   PIC S9(13)V9(4) COMP-3 VALUE 0.
        01  WS-EDIT.
            05  WS-E-AMT                 PIC ---,---,---,--9.99.
+           05  WS-E-AMT6                PIC ---,---,--9.99.
+           05  WS-E-AMTS                PIC ----,--9.99.
            05  WS-E-AMT2                PIC ---,---,---,--9.99.
            05  WS-E-AMT3                PIC ---,---,---,--9.99.
            05  WS-E-AMT4                PIC ---,---,---,--9.99.
@@ -923,6 +1042,7 @@
                END-IF
            END-IF.
        0300-OPEN-FILES.
+           OPEN INPUT RELF-FILE
            OPEN INPUT ACCT-FILE CLNT-FILE AVAL-FILE VDLY-FILE
                       LOT-FILE POS-FILE TRD-FILE SEC-FILE BOND-FILE
                       RET-FILE BAL-FILE ACCR-FILE ENTL-FILE INV-FILE
@@ -959,6 +1079,7 @@
                   DELIMITED BY SIZE INTO RX-ABEND-REASON
            PERFORM 9900-ABEND.
        0900-CLOSE-FILES.
+           CLOSE RELF-FILE
            CLOSE ACCT-FILE CLNT-FILE AVAL-FILE VDLY-FILE
                  LOT-FILE POS-FILE TRD-FILE SEC-FILE BOND-FILE
                  RET-FILE BAL-FILE ACCR-FILE ENTL-FILE INV-FILE
@@ -984,6 +1105,7 @@
            PERFORM 1140-LOAD-INVOICES
            PERFORM 1150-LOAD-BANKS
            PERFORM 1160-LOAD-ADVISORS
+           PERFORM 1170-LOAD-RELIEF
            MOVE WS-ACCT-N TO WS-D-ACCT-N
            MOVE WS-CLNT-N TO WS-D-CLNT-N
            MOVE WS-AVAL-N TO WS-D-AVAL-N
@@ -1043,6 +1165,12 @@
                    MOVE AC-NRA-FLAG      TO WA-NRA(WS-I)
                    MOVE AC-TIN-STATUS    TO WA-TIN-STATUS(WS-I)
                    MOVE AC-CLIENT-AGE    TO WA-CLIENT-AGE(WS-I)
+                   MOVE AC-KYC-NEXT-REVIEW TO WA-KYC-NEXT(WS-I)
+                   PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 5
+                       MOVE AC-RST-CODE(WS-J) TO WA-RST-CODE(WS-I, WS-J)
+                       MOVE AC-RST-EXPIRY(WS-J)
+                         TO WA-RST-EXPIRY(WS-I, WS-J)
+                   END-PERFORM
                END-IF
            END-PERFORM.
        1020-LOAD-CLIENTS.
@@ -1067,6 +1195,8 @@
                    MOVE CC-ADDR-STATE  TO WC-STATE(WS-I)
                    MOVE CC-ADDR-ZIP    TO WC-ZIP(WS-I)
                    MOVE CC-STATUS      TO WC-STATUS(WS-I)
+                   MOVE CC-W9-STATUS   TO WC-W9(WS-I)
+                   MOVE CC-NEXT-REVIEW-DATE TO WC-NEXT-REVIEW(WS-I)
                END-IF
            END-PERFORM.
        1030-LOAD-ACCTVAL.
@@ -1231,6 +1361,43 @@
                    MOVE TR-CONFIRM-STATUS TO WT-CONFIRM(WS-I)
                    MOVE TR-STL-STATUS    TO WT-STL-STATUS(WS-I)
                    MOVE TR-SOLICITED-IND TO WT-SOLICITED(WS-I)
+                   MOVE TR-CAPACITY      TO WT-CAPACITY(WS-I)
+                   MOVE TR-ACCRUED-INT   TO WT-ACCR-INT(WS-I)
+                   MOVE TR-FEE-DISCOUNT-AMT TO WT-DISCOUNT(WS-I)
+                   MOVE TR-ACT-SETTLE-DATE TO WT-ACT-SETTLE(WS-I)
+               END-IF
+           END-PERFORM.
+      * LOT RELIEF: RL-LOT-KEY = ACCOUNT (10) + SECURITY (12) +
+      * ACQUIRED DATE (8) + LOT ID (16)
+       1170-LOAD-RELIEF.
+           PERFORM UNTIL WS-EOF-RL = 'Y'
+               READ RELF-FILE INTO POS-RELIEF-REC
+                   AT END MOVE 'Y' TO WS-EOF-RL
+               END-READ
+               IF WS-EOF-RL NOT = 'Y'
+                   ADD 1 TO WS-READ-CNT
+                   IF WS-RELF-N >= 3000
+                       PERFORM 1900-TABLE-FULL
+                   END-IF
+                   ADD 1 TO WS-RELF-N
+                   MOVE WS-RELF-N TO WS-I
+                   INITIALIZE WS-RELF-E(WS-I)
+                   MOVE RL-SELL-TRADE-ID  TO WL-RL-TRADE(WS-I)
+                   MOVE RL-SEQ            TO WL-RL-SEQ(WS-I)
+                   MOVE RL-LOT-KEY(1:10)  TO WL-RL-ACCT(WS-I)
+                   MOVE RL-LOT-KEY(11:12) TO WL-RL-SEC(WS-I)
+                   MOVE RL-LOT-KEY(23:8)  TO WL-RL-ACQ(WS-I)
+                   MOVE RL-LOT-KEY(31:16) TO WL-RL-LOT(WS-I)
+                   MOVE RL-QTY            TO WL-RL-QTY(WS-I)
+                   MOVE RL-BASIS          TO WL-RL-BASIS(WS-I)
+                   MOVE RL-PROCEEDS       TO WL-RL-PROCEEDS(WS-I)
+                   MOVE RL-GAIN-ST        TO WL-RL-GAIN-ST(WS-I)
+                   MOVE RL-GAIN-LT        TO WL-RL-GAIN-LT(WS-I)
+                   MOVE RL-WASH-DISALLOWED TO WL-RL-WASH(WS-I)
+                   MOVE RL-TERM           TO WL-RL-TERM(WS-I)
+                   MOVE RL-METHOD         TO WL-RL-METHOD(WS-I)
+                   MOVE RL-STATUS         TO WL-RL-STATUS(WS-I)
+                   MOVE RL-BUS-DATE       TO WL-RL-BUS-DATE(WS-I)
                END-IF
            END-PERFORM.
        1900-TABLE-FULL.
@@ -1569,6 +1736,10 @@
            PERFORM 6000-INCOME
            PERFORM 7000-PERFORMANCE
            PERFORM 7500-FEES
+           PERFORM 5400-REALISED
+           PERFORM 5500-ALLOCATION
+           PERFORM 5600-PENDING-SETTLEMENTS
+           PERFORM 6100-INCOME-TO-DATE
            PERFORM 3100-FOOTING
            IF WS-S-SUPPRESS = 'Y'
                ADD 1 TO WS-N-SUPPRESSED
@@ -1579,7 +1750,8 @@
            END-IF
            PERFORM 8000-COMPOSE
            PERFORM 8900-INDEX
-           PERFORM 8950-CONTROL-LINE.
+           PERFORM 8950-CONTROL-LINE
+           PERFORM 8960-HOUSEHOLD-ADD.
       *----------------------------------------------------------------*
       * CLIENT NAME, ADDRESS AND DELIVERY CHANNEL                      *
       *----------------------------------------------------------------*
@@ -2188,6 +2360,7 @@
            PERFORM 8200-PAGE-VALUE
            PERFORM 8300-PAGE-HOLDINGS
            PERFORM 8400-PAGE-ACTIVITY
+           PERFORM 8420-PAGE-REALISED
            PERFORM 8500-PAGE-INCOME
            IF WS-S-ADVISORY = 'Y'
                PERFORM 8600-PAGE-PERFORMANCE
@@ -2344,7 +2517,8 @@
                PERFORM 8030-LINE
            END-IF
            MOVE '  DISCLOSURES' TO WS-L-TEXT(6:30)
-           PERFORM 8030-LINE.
+           PERFORM 8030-LINE
+           PERFORM 8120-ACCOUNT-NOTICES.
       *----------------------------------------------------------------*
       *> RULE RPT-BR-002 VALUE-CHANGE SUMMARY PAGE
       *----------------------------------------------------------------*
@@ -2472,6 +2646,8 @@
            PERFORM 8030-LINE
            MOVE 'CHANGE IN MARKET VALUE.' TO WS-L-TEXT(6:40)
            PERFORM 8030-LINE.
+           PERFORM 8230-ALLOCATION-BLOCK
+           PERFORM 8250-PENDING-BLOCK.
       *----------------------------------------------------------------*
       *> RULE RPT-BR-003 HOLDINGS PAGE
       *----------------------------------------------------------------*
@@ -2550,6 +2726,9 @@
                MOVE '* FAIR VALUE UNDER REVIEW' TO WS-L-TEXT(1:60)
                PERFORM 8030-LINE
            END-IF.
+           IF WS-HLD-N > 0
+               PERFORM 8330-LOT-DETAIL
+           END-IF.
        8310-HOLDING-LINE.
            MOVE SPACES TO WS-L-TEXT
            MOVE WH-SEC(WS-J) TO WS-L-TEXT(1:10)
@@ -2627,7 +2806,8 @@
                STRING 'CANCELLED TRADES SHOWN FOR INFORMATION: '
                       WS-E-CNT DELIMITED BY SIZE INTO WS-L-TEXT
                PERFORM 8030-LINE
-           END-IF.
+           END-IF
+           PERFORM 8450-CONFIRM-DETAILS.
       *----------------------------------------------------------------*
       * INCOME PAGE                                                    *
       *----------------------------------------------------------------*
@@ -2701,7 +2881,8 @@
            IF WS-K = 0
                MOVE 'NONE PAID IN THIS PERIOD' TO WS-L-TEXT(8:30)
                PERFORM 8030-LINE
-           END-IF.
+               END-IF
+           PERFORM 8510-INCOME-TO-DATE-BLOCK.
       *----------------------------------------------------------------*
       *> RULE RPT-BR-005 PERFORMANCE PAGE (ADVISORY ACCOUNTS)
       *----------------------------------------------------------------*
@@ -3033,7 +3214,8 @@
            MOVE ALL '-' TO WS-C-TEXT
            WRITE CTRL-REC FROM WS-C
            PERFORM 0710-CTL-COUNTS
-           PERFORM 0720-CTL-TOTALS.
+           PERFORM 0720-CTL-TOTALS
+           PERFORM 0730-HOUSEHOLD-REPORT.
        0710-CTL-COUNTS.
            MOVE SPACES TO WS-C-TEXT
            MOVE 'ACCOUNTS ON MASTER' TO WS-C-TEXT(1:30)
@@ -3153,4 +3335,829 @@
                    ' ALREADY INDEXED ' WS-N-DUP ' HELD ' WS-N-HELD
            MOVE WS-T-END TO WS-E-AMT
            DISPLAY 'RPTR1800 TOTAL ENDING VALUE ' WS-E-AMT.
+      *----------------------------------------------------------------*
+      * REALISED GAINS AND LOSSES FROM LOT RELIEF.                     *
+      * A RELIEF BELONGS TO THE PERIOD OF ITS SELL TRADE'S TRADE DATE  *
+      * (BUSINESS DATE WHEN THE TRADE IS NOT ON THE MASTER). REVERSED  *
+      * RELIEFS (STATUS R, E.G. A CANCELLED SALE) ARE COUNTED BUT NOT  *
+      * INCLUDED IN THE TOTALS. YEAR TO DATE USES THE SAME RULES.      *
+      *----------------------------------------------------------------*
+       5400-REALISED.
+           INITIALIZE WS-RG
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-RELF-N
+               IF WL-RL-ACCT(WS-I) = WS-S-ACCT
+                   PERFORM 5410-RELIEF-DATE
+                   IF WL-RL-STATUS(WS-I) = 'R'
+                       IF WS-RG-DATE >= WS-PER-START
+                          AND WS-RG-DATE <= WS-PER-END
+                           ADD 1 TO WS-RG-REVERSED
+                       END-IF
+                   ELSE
+                       IF WS-RG-DATE >= WS-PER-START
+                          AND WS-RG-DATE <= WS-PER-END
+                           ADD 1 TO WS-RG-N
+                           ADD WL-RL-PROCEEDS(WS-I) TO WS-RG-PROCEEDS
+                           ADD WL-RL-BASIS(WS-I) TO WS-RG-BASIS
+                           ADD WL-RL-GAIN-ST(WS-I) TO WS-RG-ST
+                           ADD WL-RL-GAIN-LT(WS-I) TO WS-RG-LT
+                           ADD WL-RL-WASH(WS-I) TO WS-RG-WASH
+                           PERFORM 5420-RELIEF-CONSISTENCY
+                       END-IF
+                       IF WS-RG-DATE >= WS-YTD-START
+                          AND WS-RG-DATE <= WS-PER-END
+                           ADD 1 TO WS-RG-YTD-N
+                           ADD WL-RL-GAIN-ST(WS-I) TO WS-RG-YTD-ST
+                           ADD WL-RL-GAIN-LT(WS-I) TO WS-RG-YTD-LT
+                       END-IF
+                   END-IF
+               END-IF
+           END-PERFORM.
+       5410-RELIEF-DATE.
+           MOVE 'N' TO WS-RG-FOUND
+           MOVE WL-RL-BUS-DATE(WS-I) TO WS-RG-DATE
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-TRD-N
+               IF WT-TRADE-ID(WS-K) = WL-RL-TRADE(WS-I)
+                   MOVE WT-TRADE-DATE(WS-K) TO WS-RG-DATE
+                   MOVE 'Y' TO WS-RG-FOUND
+               END-IF
+           END-PERFORM.
+      * PROCEEDS - BASIS SHOULD EQUAL SHORT + LONG TERM GAIN, EXCEPT
+      * WHERE A WASH SALE DISALLOWS PART OF A LOSS
+       5420-RELIEF-CONSISTENCY.
+           COMPUTE WS-WORK-AMT = WL-RL-PROCEEDS(WS-I)
+                               - WL-RL-BASIS(WS-I)
+                               - WL-RL-GAIN-ST(WS-I)
+                               - WL-RL-GAIN-LT(WS-I)
+                               - WL-RL-WASH(WS-I)
+           IF (WS-WORK-AMT > 0.01 OR WS-WORK-AMT < -0.01)
+              AND WL-RL-WASH(WS-I) = 0
+               ADD 1 TO WS-RG-MISMATCH
+               MOVE 'RPT-BR-003' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               STRING WL-RL-TRADE(WS-I) ' ' WL-RL-SEQ(WS-I)
+                   DELIMITED BY SIZE INTO ER-RECORD-KEY
+               MOVE 'RL-GAIN' TO ER-FIELD-NAME
+               MOVE WS-WORK-AMT TO WS-E-AMT
+               MOVE WS-E-AMT TO ER-FIELD-VALUE
+               MOVE 'LOT RELIEF GAIN DIFFERS FROM PROCEEDS LESS BASIS'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF.
+      *----------------------------------------------------------------*
+      * ASSET ALLOCATION AT PERIOD END: SECURITIES BY ASSET CLASS PLUS *
+      * CASH AND SWEEP, AS A PERCENTAGE OF THE ENDING VALUE.           *
+      *----------------------------------------------------------------*
+       5500-ALLOCATION.
+           INITIALIZE WS-ALLOC
+           PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-HLD-N
+               MOVE 'N' TO WS-AL-FOUND
+               PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AL-N
+                   IF WS-AL-CLASS(WS-K) = WH-CLASS(WS-J)
+                       MOVE 'Y' TO WS-AL-FOUND
+                       ADD WH-MV(WS-J) TO WS-AL-MV(WS-K)
+                       ADD WH-BASIS(WS-J) TO WS-AL-BASIS(WS-K)
+                       ADD 1 TO WS-AL-CNT(WS-K)
+                   END-IF
+               END-PERFORM
+               IF WS-AL-FOUND = 'N' AND WS-AL-N < 12
+                   ADD 1 TO WS-AL-N
+                   MOVE WS-AL-N TO WS-K
+                   MOVE WH-CLASS(WS-J) TO WS-AL-CLASS(WS-K)
+                   MOVE WH-MV(WS-J) TO WS-AL-MV(WS-K)
+                   MOVE WH-BASIS(WS-J) TO WS-AL-BASIS(WS-K)
+                   MOVE 1 TO WS-AL-CNT(WS-K)
+               END-IF
+           END-PERFORM
+           COMPUTE WS-AL-CASH = WS-VC-CASH-END + WS-VC-SWEEP-END
+           COMPUTE WS-AL-TOTAL = WS-HLD-MV + WS-AL-CASH.
+       5510-CLASS-NAME.
+           EVALUATE WS-AL-CLASS(WS-K)
+               WHEN 'EQ' MOVE 'EQUITIES' TO WS-CLASS-NAME
+               WHEN 'CB' MOVE 'CORPORATE BONDS' TO WS-CLASS-NAME
+               WHEN 'GB' MOVE 'GOVERNMENT BONDS' TO WS-CLASS-NAME
+               WHEN 'MB' MOVE 'MUNICIPAL BONDS' TO WS-CLASS-NAME
+               WHEN 'MF' MOVE 'MUTUAL FUNDS' TO WS-CLASS-NAME
+               WHEN 'EF' MOVE 'EXCHANGE TRADED FUNDS' TO WS-CLASS-NAME
+               WHEN 'OP' MOVE 'OPTIONS' TO WS-CLASS-NAME
+               WHEN 'PF' MOVE 'PREFERRED STOCK' TO WS-CLASS-NAME
+               WHEN OTHER
+                   STRING 'ASSET CLASS ' WS-AL-CLASS(WS-K)
+                       DELIMITED BY SIZE INTO WS-CLASS-NAME
+           END-EVALUATE.
+      *----------------------------------------------------------------*
+      * TRADES TRADED IN THE PERIOD OR EARLIER WHOSE SETTLEMENT DATE   *
+      * IS AFTER THE PERIOD END (PENDING SETTLEMENTS).                 *
+      *----------------------------------------------------------------*
+       5600-PENDING-SETTLEMENTS.
+           INITIALIZE WS-PEND
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-TRD-N
+               IF WT-ACCT(WS-I) = WS-S-ACCT
+                  AND WT-TRADE-DATE(WS-I) <= WS-PER-END
+                  AND WT-SETTLE-DATE(WS-I) > WS-PER-END
+                  AND WT-QTY(WS-I) NOT = 0
+                  AND WT-STATUS(WS-I) NOT = 'CX'
+                   ADD 1 TO WS-PD-N
+                   IF WT-SIDE(WS-I) = 'B' OR WT-SIDE(WS-I) = 'BC'
+                       ADD WT-NET(WS-I) TO WS-PD-BUY
+                   ELSE
+                       ADD WT-NET(WS-I) TO WS-PD-SELL
+                   END-IF
+               END-IF
+           END-PERFORM
+           COMPUTE WS-PD-NET = WS-PD-SELL - WS-PD-BUY.
+      *----------------------------------------------------------------*
+      * REALISED GAINS AND LOSSES PAGE                                 *
+      *----------------------------------------------------------------*
+       8420-PAGE-REALISED.
+           PERFORM 8010-NEW-PAGE
+           PERFORM 8040-BLANK
+           MOVE 'REALISED GAINS AND LOSSES' TO WS-L-TEXT(6:30)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           STRING 'SOLD        SECURITY     ACQUIRED    TERM'
+                  '       QUANTITY         PROCEEDS'
+                  '      COST BASIS      GAIN/LOSS'
+                  DELIMITED BY SIZE INTO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE ALL '-' TO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE 0 TO WS-LD-N
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-RELF-N
+               IF WL-RL-ACCT(WS-I) = WS-S-ACCT
+                   PERFORM 5410-RELIEF-DATE
+                   IF WS-RG-DATE >= WS-PER-START
+                      AND WS-RG-DATE <= WS-PER-END
+                       PERFORM 8430-REALISED-LINE
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-LD-N = 0
+               MOVE 'NO SECURITIES SOLD IN THIS PERIOD'
+                 TO WS-L-TEXT(6:40)
+               PERFORM 8030-LINE
+           END-IF
+           MOVE ALL '-' TO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE 'TOTAL (EXCLUDING REVERSED)' TO WS-L-TEXT(1:30)
+           MOVE WS-RG-PROCEEDS TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(63:17)
+           MOVE WS-RG-BASIS TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(81:17)
+           COMPUTE WS-WORK-AMT = WS-RG-ST + WS-RG-LT
+           MOVE WS-WORK-AMT TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(99:17)
+           PERFORM 8030-LINE
+           PERFORM 8040-BLANK
+           MOVE 'SHORT-TERM GAIN/LOSS THIS PERIOD' TO WS-L-TEXT(6:40)
+           MOVE WS-RG-ST TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           MOVE 'LONG-TERM GAIN/LOSS THIS PERIOD' TO WS-L-TEXT(6:40)
+           MOVE WS-RG-LT TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           IF WS-RG-WASH NOT = 0
+               MOVE 'WASH SALE LOSSES DISALLOWED' TO WS-L-TEXT(6:40)
+               MOVE WS-RG-WASH TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+               PERFORM 8030-LINE
+           END-IF
+           MOVE 'SHORT-TERM GAIN/LOSS YEAR TO DATE' TO WS-L-TEXT(6:40)
+           MOVE WS-RG-YTD-ST TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           MOVE 'LONG-TERM GAIN/LOSS YEAR TO DATE' TO WS-L-TEXT(6:40)
+           MOVE WS-RG-YTD-LT TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           IF WS-RG-REVERSED > 0
+               PERFORM 8040-BLANK
+               MOVE WS-RG-REVERSED TO WS-E-CNT
+               STRING 'REVERSED LOT RELIEFS (CANCELLED SALES): '
+                      WS-E-CNT DELIMITED BY SIZE INTO WS-L-TEXT(6:70)
+               PERFORM 8030-LINE
+           END-IF
+           PERFORM 8040-BLANK
+           MOVE 'S = SHORT TERM (HELD ONE YEAR OR LESS), L = LONG TERM'
+             TO WS-L-TEXT(6:60)
+           PERFORM 8030-LINE
+           MOVE 'REALISED AMOUNTS ARE INFORMATIONAL; SEE FORM 1099-B.'
+             TO WS-L-TEXT(6:60)
+           PERFORM 8030-LINE.
+       8430-REALISED-LINE.
+           ADD 1 TO WS-LD-N
+           MOVE SPACES TO WS-L-TEXT
+           MOVE WS-RG-DATE TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(1:10)
+           MOVE WL-RL-SEC(WS-I) TO WS-L-TEXT(12:12)
+           MOVE WL-RL-ACQ(WS-I) TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(25:10)
+           MOVE WL-RL-TERM(WS-I) TO WS-L-TEXT(38:1)
+           MOVE WL-RL-QTY(WS-I) TO WS-E-QTY
+           MOVE WS-E-QTY TO WS-L-TEXT(41:16)
+           MOVE WL-RL-PROCEEDS(WS-I) TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(63:17)
+           MOVE WL-RL-BASIS(WS-I) TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(81:17)
+           COMPUTE WS-WORK-AMT = WL-RL-GAIN-ST(WS-I)
+                               + WL-RL-GAIN-LT(WS-I)
+           MOVE WS-WORK-AMT TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(99:17)
+           IF WL-RL-STATUS(WS-I) = 'R'
+               MOVE 'REVERSED' TO WS-L-TEXT(118:8)
+           ELSE
+               MOVE WL-RL-METHOD(WS-I) TO WS-L-TEXT(118:4)
+           END-IF
+           IF WL-RL-WASH(WS-I) NOT = 0
+               MOVE 'W' TO WS-L-TEXT(124:1)
+           END-IF
+           PERFORM 8030-LINE.
+      *----------------------------------------------------------------*
+      * ASSET ALLOCATION AND PENDING SETTLEMENTS (END OF VALUE PAGE)   *
+      *----------------------------------------------------------------*
+       8230-ALLOCATION-BLOCK.
+           PERFORM 8040-BLANK
+           MOVE 'ASSET ALLOCATION AT PERIOD END' TO WS-L-TEXT(6:40)
+           PERFORM 8030-LINE
+           MOVE 'ASSET CLASS                         MARKET VALUE'
+             TO WS-L-TEXT(6:60)
+           MOVE 'PERCENT' TO WS-L-TEXT(60:7)
+           PERFORM 8030-LINE
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-AL-N
+               PERFORM 5510-CLASS-NAME
+               MOVE WS-CLASS-NAME TO WS-L-TEXT(6:30)
+               MOVE WS-AL-MV(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(38:19)
+               PERFORM 8240-ALLOC-PCT
+               MOVE WS-AL-PCT TO WS-E-PCT
+               MOVE WS-E-PCT TO WS-L-TEXT(60:7)
+               PERFORM 8030-LINE
+           END-PERFORM
+           MOVE 'CASH AND SWEEP' TO WS-L-TEXT(6:30)
+           MOVE WS-AL-CASH TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(38:19)
+           IF WS-VC-END NOT = 0
+               COMPUTE WS-AL-PCT ROUNDED = WS-AL-CASH * 100 / WS-VC-END
+           ELSE
+               MOVE 0 TO WS-AL-PCT
+           END-IF
+           MOVE WS-AL-PCT TO WS-E-PCT
+           MOVE WS-E-PCT TO WS-L-TEXT(60:7)
+           PERFORM 8030-LINE
+           IF WS-VC-MARGIN-END NOT = 0
+               MOVE 'MARGIN DEBIT' TO WS-L-TEXT(6:30)
+               COMPUTE WS-WORK-AMT = 0 - WS-VC-MARGIN-END
+               MOVE WS-WORK-AMT TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(38:19)
+               PERFORM 8030-LINE
+           END-IF
+           MOVE 'TOTAL ACCOUNT VALUE' TO WS-L-TEXT(6:30)
+           MOVE WS-VC-END TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(38:19)
+           PERFORM 8030-LINE.
+       8240-ALLOC-PCT.
+           IF WS-VC-END NOT = 0
+               COMPUTE WS-AL-PCT ROUNDED =
+                   WS-AL-MV(WS-K) * 100 / WS-VC-END
+           ELSE
+               MOVE 0 TO WS-AL-PCT
+           END-IF.
+       8250-PENDING-BLOCK.
+           IF WS-PD-N = 0 AND WS-VC-PEND-END = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8040-BLANK
+           MOVE 'PENDING SETTLEMENTS' TO WS-L-TEXT(6:30)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           STRING 'TRADE DATE  SETTLE      SIDE  SECURITY'
+                  '            QUANTITY            AMOUNT  REFERENCE'
+                  DELIMITED BY SIZE INTO WS-L-TEXT
+           PERFORM 8030-LINE
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-TRD-N
+               IF WT-ACCT(WS-I) = WS-S-ACCT
+                  AND WT-TRADE-DATE(WS-I) <= WS-PER-END
+                  AND WT-SETTLE-DATE(WS-I) > WS-PER-END
+                  AND WT-QTY(WS-I) NOT = 0
+                  AND WT-STATUS(WS-I) NOT = 'CX'
+                   PERFORM 8260-PENDING-LINE
+               END-IF
+           END-PERFORM
+           IF WS-VC-PEND-END NOT = 0
+               MOVE 'PENDING TRADE CASH IN ACCOUNT VALUE'
+                 TO WS-L-TEXT(6:40)
+               MOVE WS-VC-PEND-END TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+               PERFORM 8030-LINE
+           END-IF.
+       8260-PENDING-LINE.
+           MOVE SPACES TO WS-L-TEXT
+           MOVE WT-TRADE-DATE(WS-I) TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(1:10)
+           MOVE WT-SETTLE-DATE(WS-I) TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(12:10)
+           MOVE WT-SIDE(WS-I) TO WS-L-TEXT(25:2)
+           MOVE WT-SEC(WS-I) TO WS-L-TEXT(31:12)
+           MOVE WT-QTY(WS-I) TO WS-E-QTY
+           MOVE WS-E-QTY TO WS-L-TEXT(44:16)
+           MOVE WT-NET(WS-I) TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(62:19)
+           MOVE WT-TRADE-ID(WS-I) TO WS-L-TEXT(83:20)
+           PERFORM 8030-LINE.
+      *----------------------------------------------------------------*
+      * TAX LOT DETAIL FOR EACH HOLDING                                *
+      *----------------------------------------------------------------*
+       8330-LOT-DETAIL.
+           PERFORM 8040-BLANK
+           MOVE 'TAX LOT DETAIL' TO WS-L-TEXT(1:20)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           STRING 'SECURITY     ACQUIRED    TERM C'
+                  '       QUANTITY      COST BASIS'
+                  '   UNIT COST    MARKET VALUE      UNREAL G/L'
+                  DELIMITED BY SIZE INTO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE 0 TO WS-LD-N WS-LD-QTY WS-LD-BASIS WS-LD-MV
+           PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-HLD-N
+               PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-LOT-N
+                   IF WL-ACCT(WS-K) = WS-S-ACCT
+                      AND WL-SEC(WS-K) = WH-SEC(WS-J)
+                      AND WL-STATUS(WS-K) = 'OPEN'
+                       PERFORM 8340-LOT-LINE
+                   END-IF
+               END-PERFORM
+           END-PERFORM
+           IF WS-LD-N = 0
+               MOVE 'NO OPEN TAX LOTS' TO WS-L-TEXT(1:20)
+               PERFORM 8030-LINE
+           ELSE
+               MOVE 'TOTAL OPEN LOTS' TO WS-L-TEXT(1:20)
+               MOVE WS-LD-BASIS TO WS-E-AMT5
+               MOVE WS-E-AMT5 TO WS-L-TEXT(46:17)
+               MOVE WS-LD-MV TO WS-E-AMT5
+               MOVE WS-E-AMT5 TO WS-L-TEXT(76:17)
+               COMPUTE WS-WORK-AMT = WS-LD-MV - WS-LD-BASIS
+               MOVE WS-WORK-AMT TO WS-E-AMT5
+               MOVE WS-E-AMT5 TO WS-L-TEXT(94:17)
+               PERFORM 8030-LINE
+           END-IF.
+       8340-LOT-LINE.
+           ADD 1 TO WS-LD-N
+           MOVE SPACES TO WS-L-TEXT
+           MOVE WL-SEC(WS-K) TO WS-L-TEXT(1:12)
+           MOVE WL-ACQ-DATE(WS-K) TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(13:10)
+           PERFORM 8350-LOT-TERM
+           MOVE WS-LD-TERM TO WS-L-TEXT(25:1)
+           MOVE WL-COVERED(WS-K) TO WS-L-TEXT(29:1)
+           MOVE WL-QTY-OPEN(WS-K) TO WS-E-QTY
+           MOVE WS-E-QTY TO WS-L-TEXT(30:16)
+           COMPUTE WS-WORK-AMT = WL-BASIS(WS-K) + WL-WASH(WS-K)
+           MOVE WS-WORK-AMT TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(46:17)
+           MOVE WL-BASIS-PS(WS-K) TO WS-E-PRICE
+           MOVE WS-E-PRICE TO WS-L-TEXT(64:12)
+           IF WH-QTY(WS-J) NOT = 0
+               COMPUTE WS-WORK-AMT ROUNDED = WH-MV(WS-J)
+                   * WL-QTY-OPEN(WS-K) / WH-QTY(WS-J)
+           ELSE
+               MOVE 0 TO WS-WORK-AMT
+           END-IF
+           MOVE WS-WORK-AMT TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(76:17)
+           COMPUTE WS-WORK-AMT = WS-WORK-AMT - WL-BASIS(WS-K)
+                               - WL-WASH(WS-K)
+           MOVE WS-WORK-AMT TO WS-E-AMT5
+           MOVE WS-E-AMT5 TO WS-L-TEXT(94:17)
+           ADD WL-QTY-OPEN(WS-K) TO WS-LD-QTY
+           COMPUTE WS-LD-BASIS = WS-LD-BASIS + WL-BASIS(WS-K)
+                               + WL-WASH(WS-K)
+           IF WH-QTY(WS-J) NOT = 0
+               COMPUTE WS-LD-MV ROUNDED = WS-LD-MV + WH-MV(WS-J)
+                   * WL-QTY-OPEN(WS-K) / WH-QTY(WS-J)
+           END-IF
+           PERFORM 8030-LINE.
+      * LONG TERM WHEN THE HOLDING PERIOD START IS MORE THAN ONE YEAR
+      * BEFORE THE PERIOD END
+       8350-LOT-TERM.
+           MOVE 'S' TO WS-LD-TERM
+           IF WL-HOLD-START(WS-K) > 0
+               COMPUTE WS-LD-DAYS =
+                   FUNCTION INTEGER-OF-DATE (WS-PER-END)
+                 - FUNCTION INTEGER-OF-DATE (WL-HOLD-START(WS-K))
+               IF WS-LD-DAYS > 365
+                   MOVE 'L' TO WS-LD-TERM
+               END-IF
+           END-IF.
+      *----------------------------------------------------------------*
+      * INCOME YEAR TO DATE AND QUARTER TO DATE: VALUATION INCOME PLUS *
+      * PAID ENTITLEMENTS NET OF WITHHOLDING BY PAY DATE.              *
+      *----------------------------------------------------------------*
+       6100-INCOME-TO-DATE.
+           MOVE 0 TO WS-INC-YTD WS-INC-YTD-DIV WS-INC-YTD-INT
+                     WS-INC-YTD-WHT WS-INC-QTD
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-AVAL-N
+               IF WV-ACCT(WS-I) = WS-S-ACCT
+                  AND WV-DATE(WS-I) >= WS-YTD-START
+                  AND WV-DATE(WS-I) <= WS-PER-END
+                   ADD WV-INCOME(WS-I) TO WS-INC-YTD
+                   IF WV-DATE(WS-I) >= WS-QTR-START
+                       ADD WV-INCOME(WS-I) TO WS-INC-QTD
+                   END-IF
+               END-IF
+           END-PERFORM
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-ENTL-N
+               IF WE-ACCT(WS-I) = WS-S-ACCT
+                  AND WE-PAY-DATE(WS-I) >= WS-YTD-START
+                  AND WE-PAY-DATE(WS-I) <= WS-PER-END
+                  AND WE-STATUS(WS-I) = 'PAID'
+                   ADD WE-WHT(WS-I) TO WS-INC-YTD-WHT
+                   EVALUATE WE-TYPE(WS-I)
+                       WHEN 'CDIV'
+                       WHEN 'SDIV'
+                       WHEN 'DIV '
+                           ADD WE-GROSS(WS-I) TO WS-INC-YTD-DIV
+                       WHEN OTHER
+                           ADD WE-GROSS(WS-I) TO WS-INC-YTD-INT
+                   END-EVALUATE
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * HOUSEHOLD ROLL-UP ON THE CONTROL REPORT: ONE LINE PER          *
+      * HOUSEHOLD WITH THE STATEMENTS PRODUCED AND ITS VALUES.         *
+      *----------------------------------------------------------------*
+       8960-HOUSEHOLD-ADD.
+           MOVE 0 TO WS-HH-FOUND
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-HH-N
+               IF WS-HH-ID(WS-K) = WA-HH(WS-AI)
+                   MOVE WS-K TO WS-HH-FOUND
+               END-IF
+           END-PERFORM
+           IF WS-HH-FOUND = 0 AND WS-HH-N < 300
+               ADD 1 TO WS-HH-N
+               MOVE WS-HH-N TO WS-HH-FOUND
+               INITIALIZE WS-HH-E(WS-HH-FOUND)
+               MOVE WA-HH(WS-AI) TO WS-HH-ID(WS-HH-FOUND)
+           END-IF
+           IF WS-HH-FOUND > 0
+               MOVE WS-HH-FOUND TO WS-K
+               ADD 1 TO WS-HH-ACCTS(WS-K)
+               IF WS-S-SUPPRESS NOT = 'Y'
+                  AND NOT (WS-S-DUP = 'Y' AND WS-REPRINT NOT = 'Y')
+                   ADD 1 TO WS-HH-STMTS(WS-K)
+                   ADD WS-VC-BEG TO WS-HH-BEG(WS-K)
+                   ADD WS-VC-END TO WS-HH-END(WS-K)
+                   ADD WS-VC-INC TO WS-HH-INC(WS-K)
+                   ADD WS-VC-CHG TO WS-HH-CHG(WS-K)
+               END-IF
+           END-IF.
+       0730-HOUSEHOLD-REPORT.
+           MOVE SPACES TO WS-C-TEXT
+           MOVE ALL '-' TO WS-C-TEXT
+           WRITE CTRL-REC FROM WS-C
+           MOVE SPACES TO WS-C-TEXT
+           STRING 'HOUSEHOLD SUMMARY (STATEMENTS PRODUCED)'
+                  DELIMITED BY SIZE INTO WS-C-TEXT
+           WRITE CTRL-REC FROM WS-C
+           MOVE SPACES TO WS-C-TEXT
+           STRING 'HOUSEHOLD      ACCTS STMTS  BEGINNING VALUE'
+                  '      ENDING VALUE          INCOME'
+                  DELIMITED BY SIZE INTO WS-C-TEXT
+           WRITE CTRL-REC FROM WS-C
+           MOVE 0 TO WS-HH-TOTAL
+      *    ORDER HOUSEHOLDS BY ID BEFORE PRINTING
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K >= WS-HH-N
+              PERFORM VARYING WS-IX FROM WS-K BY 1 UNTIL WS-IX > WS-HH-N
+                   IF WS-HH-ID(WS-IX) < WS-HH-ID(WS-K)
+                       MOVE WS-HH-E(WS-K) TO WS-HH-SAVE
+                       MOVE WS-HH-E(WS-IX) TO WS-HH-E(WS-K)
+                       MOVE WS-HH-SAVE TO WS-HH-E(WS-IX)
+                   END-IF
+               END-PERFORM
+           END-PERFORM
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-HH-N
+               IF WS-HH-STMTS(WS-K) > 0
+                   MOVE SPACES TO WS-C-TEXT
+                   MOVE WS-HH-ID(WS-K) TO WS-C-TEXT(1:10)
+                   MOVE WS-HH-ACCTS(WS-K) TO WS-E-CNT
+                   MOVE WS-E-CNT TO WS-C-TEXT(15:9)
+                   MOVE WS-HH-STMTS(WS-K) TO WS-E-CNT
+                   MOVE WS-E-CNT TO WS-C-TEXT(25:4)
+                   MOVE WS-HH-BEG(WS-K) TO WS-E-AMT
+                   MOVE WS-E-AMT TO WS-C-TEXT(25:19)
+                   MOVE WS-HH-END(WS-K) TO WS-E-AMT
+                   MOVE WS-E-AMT TO WS-C-TEXT(45:19)
+                   MOVE WS-HH-INC(WS-K) TO WS-E-AMT
+                   MOVE WS-E-AMT TO WS-C-TEXT(65:19)
+                   WRITE CTRL-REC FROM WS-C
+                   ADD WS-HH-END(WS-K) TO WS-HH-TOTAL
+               END-IF
+           END-PERFORM
+           MOVE SPACES TO WS-C-TEXT
+           MOVE 'HOUSEHOLD ENDING VALUE TOTAL' TO WS-C-TEXT(1:30)
+           MOVE WS-HH-TOTAL TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-C-TEXT(45:19)
+           WRITE CTRL-REC FROM WS-C
+           COMPUTE WS-WORK-AMT = WS-HH-TOTAL - WS-T-END
+           IF WS-WORK-AMT NOT = 0
+               MOVE 'RPT-BR-002' TO ER-RULE-ID
+               MOVE 8 TO ER-SEVERITY
+               MOVE 'HOUSEHOLD TOTALS' TO ER-RECORD-KEY
+               MOVE WS-WORK-AMT TO WS-E-AMT
+               MOVE WS-E-AMT TO ER-FIELD-VALUE
+               MOVE 'HOUSEHOLD TOTAL DIFFERS FROM STATEMENT TOTAL'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF.
+      *----------------------------------------------------------------*
+      * ACCOUNT NOTICES ON THE COVER: RESTRICTIONS IN FORCE AT THE     *
+      * PERIOD END, ACCOUNT STATUS, TAX CERTIFICATION, KYC REVIEW DUE. *
+      *----------------------------------------------------------------*
+       8120-ACCOUNT-NOTICES.
+           MOVE 0 TO WS-NT-N WS-NT-RST
+           PERFORM 8040-BLANK
+           MOVE 'ACCOUNT NOTICES' TO WS-L-TEXT(6:20)
+           PERFORM 8030-LINE
+           IF WA-STATUS(WS-AI) = 'RESTRICT'
+               ADD 1 TO WS-NT-N
+               STRING 'ACCOUNT STATUS IS ' WA-STATUS(WS-AI)
+                      ' - SOME TRANSACTIONS MAY BE LIMITED.'
+                   DELIMITED BY SIZE INTO WS-L-TEXT(8:70)
+               PERFORM 8030-LINE
+           END-IF
+           IF WA-STATUS(WS-AI) = 'CLOSING'
+               ADD 1 TO WS-NT-N
+               MOVE 'ACCOUNT CLOSURE IS IN PROGRESS.' TO WS-L-TEXT(8:50)
+               PERFORM 8030-LINE
+           END-IF
+           IF WA-STATUS(WS-AI) = 'CLOSED'
+               ADD 1 TO WS-NT-N
+               MOVE 'ACCOUNT IS CLOSED.' TO WS-L-TEXT(8:50)
+               PERFORM 8030-LINE
+           END-IF
+           PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > 5
+               IF WA-RST-CODE(WS-AI, WS-J) NOT = SPACES
+                  AND (WA-RST-EXPIRY(WS-AI, WS-J) = 0
+                       OR WA-RST-EXPIRY(WS-AI, WS-J) >= WS-PER-END)
+                   ADD 1 TO WS-NT-N
+                   ADD 1 TO WS-NT-RST
+                   PERFORM 8130-RESTRICTION-TEXT
+               END-IF
+           END-PERFORM
+           IF WA-NRA(WS-AI) = 'Y'
+               ADD 1 TO WS-NT-N
+               MOVE 'NON-RESIDENT ALIEN: TAX MAY BE WITHHELD ON INCOME.'
+                 TO WS-L-TEXT(8:60)
+               PERFORM 8030-LINE
+           END-IF
+           IF WA-TIN-STATUS(WS-AI) NOT = 'V'
+              AND WA-TIN-STATUS(WS-AI) NOT = SPACES
+               ADD 1 TO WS-NT-N
+               STRING 'TAXPAYER IDENTIFICATION STATUS '
+                      WA-TIN-STATUS(WS-AI)
+                      ' - BACKUP WITHHOLDING MAY APPLY.'
+                   DELIMITED BY SIZE INTO WS-L-TEXT(8:80)
+               PERFORM 8030-LINE
+           END-IF
+           IF WS-CI > 0
+               IF WC-W9(WS-CI) NOT = 'CERT'
+                  AND WC-W9(WS-CI) NOT = SPACES
+                  AND WA-NRA(WS-AI) NOT = 'Y'
+                   ADD 1 TO WS-NT-N
+                   MOVE 'PLEASE RETURN A SIGNED FORM W-9.'
+                     TO WS-L-TEXT(8:50)
+                   PERFORM 8030-LINE
+               END-IF
+           END-IF
+           IF WA-KYC-NEXT(WS-AI) > 0
+              AND WA-KYC-NEXT(WS-AI) <= WS-PER-END
+               ADD 1 TO WS-NT-N
+               MOVE WA-KYC-NEXT(WS-AI) TO WS-D8
+               PERFORM 8080-FMT-DATE
+               STRING 'PERIODIC ACCOUNT REVIEW WAS DUE ' WS-E-DATE
+                      '. PLEASE CONTACT YOUR ADVISOR.'
+                   DELIMITED BY SIZE INTO WS-L-TEXT(8:80)
+               PERFORM 8030-LINE
+           END-IF
+           IF WS-NT-N = 0
+               MOVE 'NONE' TO WS-L-TEXT(8:10)
+               PERFORM 8030-LINE
+           END-IF.
+       8130-RESTRICTION-TEXT.
+           MOVE SPACES TO WS-L-TEXT
+           EVALUATE WA-RST-CODE(WS-AI, WS-J)
+               WHEN 'RST-OFAC'
+                   MOVE 'RESTRICTION: SANCTIONS REVIEW (OFAC).'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-LEGL'
+                   MOVE 'RESTRICTION: LEGAL HOLD.' TO WS-L-TEXT(8:60)
+               WHEN 'RST-FRZE'
+                   MOVE 'RESTRICTION: ACCOUNT FROZEN.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-DECD'
+                   MOVE 'RESTRICTION: DECEASED HOLDER.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-ESCH'
+                   MOVE 'RESTRICTION: ESCHEATMENT REVIEW.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-CIP'
+                   MOVE 'RESTRICTION: IDENTITY VERIFICATION PENDING.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-KYC'
+                   MOVE 'RESTRICTION: ACCOUNT REVIEW PENDING.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-90D'
+                   MOVE 'RESTRICTION: 90-DAY CASH ACCOUNT FREEZE.'
+                     TO WS-L-TEXT(8:60)
+               WHEN 'RST-PDT'
+                   MOVE 'RESTRICTION: PATTERN DAY TRADER.'
+                     TO WS-L-TEXT(8:60)
+               WHEN OTHER
+                   STRING 'RESTRICTION: ' WA-RST-CODE(WS-AI, WS-J)
+                       DELIMITED BY SIZE INTO WS-L-TEXT(8:60)
+           END-EVALUATE
+           IF WA-RST-EXPIRY(WS-AI, WS-J) > 0
+              AND WA-RST-EXPIRY(WS-AI, WS-J) < 99991231
+               MOVE WA-RST-EXPIRY(WS-AI, WS-J) TO WS-D8
+               PERFORM 8080-FMT-DATE
+               STRING ' EXPIRES ' WS-E-DATE
+                   DELIMITED BY SIZE INTO WS-L-TEXT(62:20)
+           END-IF
+           PERFORM 8030-LINE.
+      *----------------------------------------------------------------*
+      * CONFIRMATION DETAILS: ONE LINE PER TRADE EXECUTED IN THE       *
+      * PERIOD WITH CAPACITY, SOLICITED INDICATOR, ACCRUED INTEREST,   *
+      * COMMISSION AND FEES, FEE DISCOUNTS AND SETTLEMENT. CANCELLED   *
+      * TRADES ARE SHOWN AND NOT COUNTED. ACTING AS PRINCIPAL (P) OR   *
+      * RISKLESS PRINCIPAL (R) IS DISCLOSED PER RULE 10B-10.           *
+      *----------------------------------------------------------------*
+       8450-CONFIRM-DETAILS.
+           PERFORM 8040-BLANK
+           MOVE 'TRADE CONFIRMATION DETAILS' TO WS-L-TEXT(6:30)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           STRING 'TRADE DATE  SECURITY      CAP  SOL  SETTLEMENT  '
+                  '  ACCRUED INT    COMMISSION'
+                  '          FEES      DISCOUNT'
+                  DELIMITED BY SIZE INTO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE 0 TO WS-CF-N WS-CF-PRINC WS-CF-AGENT WS-CF-UNSOL
+                     WS-CF-LATE WS-CF-AI WS-CF-DISC
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-TRD-N
+               IF WT-ACCT(WS-I) = WS-S-ACCT
+                  AND WT-TRADE-DATE(WS-I) >= WS-PER-START
+                  AND WT-TRADE-DATE(WS-I) <= WS-PER-END
+                   PERFORM 8460-CONFIRM-LINE
+               END-IF
+           END-PERFORM
+           IF WS-CF-N = 0
+               MOVE 'NO TRADES IN THIS PERIOD' TO WS-L-TEXT(6:30)
+               PERFORM 8030-LINE
+           ELSE
+               PERFORM 8470-CONFIRM-SUMMARY
+           END-IF.
+       8460-CONFIRM-LINE.
+           ADD 1 TO WS-CF-N
+           MOVE SPACES TO WS-L-TEXT
+           MOVE WT-TRADE-DATE(WS-I) TO WS-D8
+           PERFORM 8080-FMT-DATE
+           MOVE WS-E-DATE TO WS-L-TEXT(1:10)
+           MOVE WT-SYMBOL(WS-I) TO WS-L-TEXT(13:12)
+           EVALUATE WT-CAPACITY(WS-I)
+               WHEN 'P'
+                   MOVE 'PRI' TO WS-L-TEXT(27:3)
+               WHEN 'R'
+                   MOVE 'RKP' TO WS-L-TEXT(27:3)
+               WHEN 'A'
+                   MOVE 'AGT' TO WS-L-TEXT(27:3)
+               WHEN OTHER
+                   MOVE WT-CAPACITY(WS-I) TO WS-L-TEXT(27:3)
+           END-EVALUATE
+           IF WT-SOLICITED(WS-I) = 'Y'
+               MOVE 'SOL' TO WS-L-TEXT(32:3)
+           ELSE
+               MOVE 'UNS' TO WS-L-TEXT(32:3)
+           END-IF
+           IF WT-STATUS(WS-I) = 'CX'
+               MOVE 'CANCELLED' TO WS-L-TEXT(37:10)
+           ELSE
+               IF WT-ACT-SETTLE(WS-I) > 0
+                   MOVE WT-ACT-SETTLE(WS-I) TO WS-D8
+               ELSE
+                   MOVE WT-SETTLE-DATE(WS-I) TO WS-D8
+               END-IF
+               PERFORM 8080-FMT-DATE
+               MOVE WS-E-DATE TO WS-L-TEXT(37:10)
+           END-IF
+           MOVE WT-ACCR-INT(WS-I) TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO WS-L-TEXT(49:14)
+           MOVE WT-COMM(WS-I) TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO WS-L-TEXT(64:14)
+           COMPUTE WS-WORK-AMT = WT-SEC-FEE(WS-I) + WT-TAF-FEE(WS-I)
+           MOVE WS-WORK-AMT TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO WS-L-TEXT(79:14)
+           MOVE WT-DISCOUNT(WS-I) TO WS-E-AMT6
+           MOVE WS-E-AMT6 TO WS-L-TEXT(94:14)
+           PERFORM 8030-LINE
+           IF WT-STATUS(WS-I) NOT = 'CX'
+               IF WT-CAPACITY(WS-I) = 'P' OR WT-CAPACITY(WS-I) = 'R'
+                   ADD 1 TO WS-CF-PRINC
+               ELSE
+                   ADD 1 TO WS-CF-AGENT
+               END-IF
+               IF WT-SOLICITED(WS-I) NOT = 'Y'
+                   ADD 1 TO WS-CF-UNSOL
+               END-IF
+               ADD WT-ACCR-INT(WS-I) TO WS-CF-AI
+               ADD WT-DISCOUNT(WS-I) TO WS-CF-DISC
+               IF WT-ACT-SETTLE(WS-I) > 0
+                  AND WT-SETTLE-DATE(WS-I) > 0
+                  AND WT-ACT-SETTLE(WS-I) > WT-SETTLE-DATE(WS-I)
+                   ADD 1 TO WS-CF-LATE
+               END-IF
+           END-IF.
+       8470-CONFIRM-SUMMARY.
+           MOVE ALL '-' TO WS-L-TEXT
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'TRADES EXECUTED AS AGENT' TO WS-L-TEXT(6:30)
+           MOVE WS-CF-AGENT TO WS-E-CNT
+           MOVE WS-E-CNT TO WS-L-TEXT(50:9)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'TRADES EXECUTED AS PRINCIPAL' TO WS-L-TEXT(6:30)
+           MOVE WS-CF-PRINC TO WS-E-CNT
+           MOVE WS-E-CNT TO WS-L-TEXT(50:9)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'UNSOLICITED TRADES' TO WS-L-TEXT(6:30)
+           MOVE WS-CF-UNSOL TO WS-E-CNT
+           MOVE WS-E-CNT TO WS-L-TEXT(50:9)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'ACCRUED INTEREST ON TRADES' TO WS-L-TEXT(6:30)
+           MOVE WS-CF-AI TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(49:19)
+           PERFORM 8030-LINE
+           IF WS-CF-DISC NOT = 0
+               MOVE SPACES TO WS-L-TEXT
+               MOVE 'FEE DISCOUNTS APPLIED' TO WS-L-TEXT(6:30)
+               MOVE WS-CF-DISC TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(49:19)
+               PERFORM 8030-LINE
+           END-IF
+           IF WS-CF-LATE > 0
+               MOVE SPACES TO WS-L-TEXT
+               MOVE 'TRADES SETTLED AFTER CONTRACT DATE'
+                 TO WS-L-TEXT(6:40)
+               MOVE WS-CF-LATE TO WS-E-CNT
+               MOVE WS-E-CNT TO WS-L-TEXT(50:9)
+               PERFORM 8030-LINE
+           END-IF
+           MOVE 'PRI = PRINCIPAL, RKP = RISKLESS PRINCIPAL, AGT = AGENT'
+             TO WS-L-TEXT(6:60)
+           PERFORM 8030-LINE
+           MOVE 'SOL = SOLICITED, UNS = UNSOLICITED'
+             TO WS-L-TEXT(6:40)
+           PERFORM 8030-LINE.
+      *----------------------------------------------------------------*
+      * INCOME YEAR TO DATE BLOCK ON THE INCOME PAGE                   *
+      *----------------------------------------------------------------*
+       8510-INCOME-TO-DATE-BLOCK.
+           PERFORM 8040-BLANK
+           MOVE 'INCOME YEAR TO DATE' TO WS-L-TEXT(6:30)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'INCOME CREDITED YEAR TO DATE' TO WS-L-TEXT(6:35)
+           MOVE WS-INC-YTD TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'INCOME CREDITED QUARTER TO DATE' TO WS-L-TEXT(6:35)
+           MOVE WS-INC-QTD TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'PAID DIVIDENDS YEAR TO DATE (GROSS)'
+             TO WS-L-TEXT(6:40)
+           MOVE WS-INC-YTD-DIV TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           MOVE SPACES TO WS-L-TEXT
+           MOVE 'PAID INTEREST YEAR TO DATE (GROSS)' TO WS-L-TEXT(6:40)
+           MOVE WS-INC-YTD-INT TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+           PERFORM 8030-LINE
+           IF WS-INC-YTD-WHT NOT = 0
+               MOVE SPACES TO WS-L-TEXT
+               MOVE 'TAX WITHHELD YEAR TO DATE' TO WS-L-TEXT(6:40)
+               MOVE WS-INC-YTD-WHT TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-L-TEXT(50:19)
+               PERFORM 8030-LINE
+           END-IF.
        COPY WCPSTD.
