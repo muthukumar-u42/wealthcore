@@ -597,6 +597,127 @@
            05  WS-N-PENDING             PIC S9(7) COMP VALUE 0.
        01  WS-SUM-TOT.
            05  WS-AC-CASH-TOT           PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-PROFILE-CNT.
+           05  WS-N-PEP                 PIC S9(7) COMP VALUE 0.
+           05  WS-N-HIGHRISK            PIC S9(7) COMP VALUE 0.
+           05  WS-N-AGENT               PIC S9(7) COMP VALUE 0.
+           05  WS-N-PRINCIPAL           PIC S9(7) COMP VALUE 0.
+           05  WS-N-RISKLESS            PIC S9(7) COMP VALUE 0.
+           05  WS-N-SOLUNK              PIC S9(7) COMP VALUE 0.
+           05  WS-N-UNSOL               PIC S9(7) COMP VALUE 0.
+           05  WS-N-PARTIAL             PIC S9(7) COMP VALUE 0.
+           05  WS-N-ASOF                PIC S9(7) COMP VALUE 0.
+           05  WS-N-LATE                PIC S9(7) COMP VALUE 0.
+           05  WS-N-MULTIDAY            PIC S9(7) COMP VALUE 0.
+       01  WS-EXEC-WORK.
+           05  WS-EX-MIN                PIC S9(9)V9(6) COMP-3.
+           05  WS-EX-MAX                PIC S9(9)V9(6) COMP-3.
+           05  WS-EX-N                  PIC S9(4) COMP.
+           05  WS-EX-RANGE              PIC S9(5)V9(4) COMP-3.
+           05  WS-N-MULTIEXEC           PIC S9(7) COMP VALUE 0.
+           05  WS-N-SPLITDIFF           PIC S9(7) COMP VALUE 0.
+           05  WS-N-XPERIOD             PIC S9(7) COMP VALUE 0.
+       01  WS-REQ-LOG.
+           05  WS-RQ-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-RQ-RESULT             PIC X(4) VALUE SPACES.
+           05  WS-RQ-E OCCURS 2000.
+               10  WS-RQ-ID             PIC X(16).
+               10  WS-RQ-TRADE          PIC X(20).
+               10  WS-RQ-TYPE           PIC X(1).
+               10  WS-RQ-MAKER          PIC X(8).
+               10  WS-RQ-CHECKER        PIC X(8).
+               10  WS-RQ-REASON         PIC X(4).
+               10  WS-RQ-STATUS         PIC X(4).
+               10  WS-RQ-CXID           PIC X(20).
+               10  WS-RQ-RBID           PIC X(20).
+               10  WS-RQ-QTY            PIC S9(13)V9(4) COMP-3.
+               10  WS-RQ-PRICE          PIC S9(9)V9(6) COMP-3.
+               10  WS-RQ-ACCT           PIC X(10).
+       01  WS-RB-DELTA.
+           05  WS-RD-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-RD-SAVE               PIC X(3000).
+           05  WS-RD-TOTAL              PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-RD-E OCCURS 2000.
+               10  WS-RD-ORIG           PIC X(20).
+               10  WS-RD-NEW            PIC X(20).
+               10  WS-RD-OACCT          PIC X(10).
+               10  WS-RD-NACCT          PIC X(10).
+               10  WS-RD-OQTY           PIC S9(13)V9(4) COMP-3.
+               10  WS-RD-NQTY           PIC S9(13)V9(4) COMP-3.
+               10  WS-RD-OPX            PIC S9(9)V9(6) COMP-3.
+               10  WS-RD-NPX            PIC S9(9)V9(6) COMP-3.
+               10  WS-RD-ONET           PIC S9(13)V99 COMP-3.
+               10  WS-RD-NNET           PIC S9(13)V99 COMP-3.
+               10  WS-RD-OCOMM          PIC S9(9)V99 COMP-3.
+               10  WS-RD-NCOMM          PIC S9(9)V99 COMP-3.
+               10  WS-RD-DNET           PIC S9(13)V99 COMP-3.
+       01  WS-CANC-SAVE.
+           05  WS-CANC-ID               PIC X(20) VALUE SPACES.
+       01  WS-CHARGE-DETAIL.
+           05  WS-CG-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-CG-T-SCHED            PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-DISC             PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-COMM             PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-SEC              PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-TAF              PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-OTHER            PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-T-MARKUP           PIC S9(15)V99 COMP-3 VALUE 0.
+           05  WS-CG-N-WAIVED           PIC S9(7) COMP VALUE 0.
+           05  WS-CG-N-REVIEW           PIC S9(7) COMP VALUE 0.
+           05  WS-CG-E OCCURS 5000.
+               10  WS-CG-ID             PIC X(20).
+               10  WS-CG-SEC            PIC X(12).
+               10  WS-CG-CLASS          PIC X(2).
+               10  WS-CG-SIDE           PIC X(2).
+               10  WS-CG-CAP            PIC X(1).
+               10  WS-CG-SOL            PIC X(1).
+               10  WS-CG-EXECS          PIC S9(4) COMP.
+               10  WS-CG-SCHED          PIC X(8).
+               10  WS-CG-COMM-SCHED     PIC S9(9)V99 COMP-3.
+               10  WS-CG-WAIVER         PIC X(2).
+               10  WS-CG-DISCOUNT       PIC S9(9)V99 COMP-3.
+               10  WS-CG-COMM           PIC S9(9)V99 COMP-3.
+               10  WS-CG-SEC-FEE        PIC S9(7)V99 COMP-3.
+               10  WS-CG-TAF            PIC S9(7)V99 COMP-3.
+               10  WS-CG-OTHER          PIC S9(7)V99 COMP-3.
+               10  WS-CG-PMP            PIC S9(9)V9(6) COMP-3.
+               10  WS-CG-AVG            PIC S9(9)V9(6) COMP-3.
+               10  WS-CG-MARKUP         PIC S9(11)V99 COMP-3.
+               10  WS-CG-MARKUP-PCT     PIC S9(5)V9(4) COMP-3.
+               10  WS-CG-REVIEW         PIC X(1).
+               10  WS-CG-AI             PIC S9(11)V99 COMP-3.
+               10  WS-CG-AI-DAYS        PIC S9(7) COMP-3.
+               10  WS-CG-YTM            PIC S9(3)V9(4) COMP-3.
+               10  WS-CG-YTC            PIC S9(3)V9(4) COMP-3.
+               10  WS-CG-YIELD          PIC S9(3)V9(4) COMP-3.
+               10  WS-CG-YLD-BASIS      PIC X(3).
+               10  WS-CG-PRIN           PIC S9(13)V99 COMP-3.
+       01  WS-EXEC-PROFILE.
+           05  WS-XP-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-XP-SEEN               PIC X(1) VALUE 'N'.
+           05  WS-XP-E OCCURS 5000.
+               10  WS-XP-ID             PIC X(20).
+               10  WS-XP-SYM            PIC X(10).
+               10  WS-XP-CNT            PIC S9(4) COMP.
+               10  WS-XP-QTY            PIC S9(13)V9(4) COMP-3.
+               10  WS-XP-LOW            PIC S9(9)V9(6) COMP-3.
+               10  WS-XP-HIGH           PIC S9(9)V9(6) COMP-3.
+               10  WS-XP-FIRST          PIC 9(9).
+               10  WS-XP-LAST           PIC 9(9).
+               10  WS-XP-LATE           PIC S9(4) COMP.
+               10  WS-XP-SPREAD         PIC S9(5)V9(4) COMP-3.
+               10  WS-XP-VEN-N          PIC S9(4) COMP.
+               10  WS-XP-VEN            PIC X(4) OCCURS 5.
+       01  WS-TIME-EDIT.
+           05  WS-T-HMS                 PIC 9(9).
+           05  WS-T-TEXT                PIC X(8).
+       01  WS-BOND-WORK.
+           05  WS-BD-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-XP-VEN-TEXT           PIC X(30) VALUE SPACES.
+       01  WS-EDIT-8.
+           05  WS-E-AMT8                PIC --,---,--9.99.
+       01  WS-EDIT-9.
+           05  WS-E-AMT9                PIC ---,---,--9.99.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'TRDB3000' TO WS-PGM-ID
@@ -1139,6 +1260,8 @@
            PERFORM 5000-COMPARE
            PERFORM 5200-CLASS-TOTALS
            PERFORM 5300-DETAIL-ADD
+           PERFORM 5800-CHARGE-ADD
+           PERFORM 5810-EXEC-PROFILE-ADD
            PERFORM 5400-ACCOUNT-ADD
            PERFORM 5500-ADVISOR-ADD
            PERFORM 5600-SETTLEMENT-PROFILE
@@ -1715,7 +1838,8 @@
            PERFORM 4050-DUPLICATE-CHECK
            PERFORM 4060-REVERSAL-LINK
            PERFORM 4070-SETTLEMENT-CHECK
-           PERFORM 4080-CONFIRM-CHECK.
+           PERFORM 4080-CONFIRM-CHECK
+           PERFORM 4100-PROFILE-CHECKS.
       *> RULE TRD-BR-002 FILL PRICE MUST RESPECT THE LIMIT
        4010-LIMIT-CHECK.
            MOVE 0 TO WS-E-LIMIT-BREACH
@@ -2355,7 +2479,9 @@
            PERFORM 8040-CTL-CANCELS
            PERFORM 8060-CTL-ACCOUNTS
            PERFORM 8070-CTL-ADVISORS
-           PERFORM 8080-CTL-SETTLEMENT.
+           PERFORM 8080-CTL-SETTLEMENT
+           PERFORM 8090-CTL-REQUESTS
+           PERFORM 8100-CTL-CHARGES.
        8010-CTL-COUNT-LINE.
            MOVE SPACES TO CT-TEXT
            MOVE WS-LBL TO CT-TEXT(3:40)
@@ -2547,6 +2673,8 @@
       *> RULE CTR-BR-020 MAKER TRD-OPS, CHECKER TRD-SUP, DIFFERENT USERS
        6200-PROCESS-REQUEST.
            MOVE 'Y' TO WS-OK
+           MOVE SPACES TO WS-CX-ID WS-RB-ID
+           MOVE 'REJ ' TO WS-RQ-RESULT
            MOVE CX-REQUEST-ID TO WS-REQ-ID
            IF CX-TYPE NOT = 'C' AND CX-TYPE NOT = 'R'
                MOVE 'CTR-BR-022' TO ER-RULE-ID
@@ -2595,7 +2723,15 @@
            END-IF
            IF WS-OK = 'Y' AND CX-TYPE = 'R'
                PERFORM 6700-REBILL
-           END-IF.
+           END-IF
+           IF WS-OK = 'Y'
+               IF CX-TYPE = 'R'
+                   MOVE 'RBIL' TO WS-RQ-RESULT
+               ELSE
+                   MOVE 'CANC' TO WS-RQ-RESULT
+               END-IF
+           END-IF
+           PERFORM 6950-REQ-LOG.
        6900-REJECT.
            MOVE 'N' TO WS-OK
            MOVE 4 TO ER-SEVERITY
@@ -2627,7 +2763,7 @@
            MOVE TR-TRADE-ID TO TRF-KEY
            REWRITE TRF-REC FROM WC-TRADE-RECORD
            PERFORM 6400-NEXT-ID
-           MOVE WS-CX-ID TO WS-RB-ID
+           MOVE SPACES TO WS-RB-ID
            MOVE WS-ORIG-REC TO WC-TRADE-RECORD
            MOVE WS-CX-ID        TO TR-TRADE-ID
            MOVE CX-TRADE-ID     TO TR-ORIG-TRADE-ID
@@ -2662,6 +2798,7 @@
            WRITE CXO-REC FROM WC-TRADE-RECORD
            ADD 1 TO WS-CXO-CNT WS-WRITE-CNT WS-N-CXL
            ADD TR-NET-AMOUNT TO WS-CXO-HASH WS-T-CXL-NET
+           MOVE WS-CX-ID TO WS-CANC-ID
            MOVE WC-TRADE-RECORD TO WS-CANC-REC
            PERFORM 6500-CANCEL-GL
            DISPLAY 'TRDB3000 ' CX-TRADE-ID ' CANCELLED BY ' WS-CX-ID
@@ -2788,6 +2925,7 @@
            ADD 1 TO WS-CXO-CNT WS-WRITE-CNT WS-N-REBILL
            ADD TR-NET-AMOUNT TO WS-CXO-HASH WS-T-RB-NET
            PERFORM 6800-REBILL-GL
+           PERFORM 6960-REBILL-DELTA
            DISPLAY 'TRDB3000 ' CX-TRADE-ID ' REBILLED AS ' WS-RB-ID
                    ' QTY ' TR-FILLED-QTY ' PRICE ' TR-AVG-PRICE
                    ' NET ' TR-NET-AMOUNT.
@@ -2897,6 +3035,10 @@
            END-IF
            MOVE WS-AC-FOUND TO WS-K
            ADD 1 TO WS-AC-TRADES(WS-K)
+           IF TR-CURR-STATUS = 'CX' OR TR-REVERSAL-IND = 'C'
+               ADD 1 TO WS-AC-CXL(WS-K)
+               EXIT PARAGRAPH
+           END-IF
            IF TR-SIDE = 'B' OR TR-SIDE = 'BC'
                ADD 1 TO WS-AC-BUYS(WS-K)
                SUBTRACT WS-E-NET FROM WS-AC-CASH(WS-K)
@@ -2909,9 +3051,6 @@
            ADD WS-E-SEC WS-E-TAF WS-E-OTHER TO WS-AC-FEES(WS-K)
            IF WS-E-STATUS = 'DIFF'
                ADD 1 TO WS-AC-DIFF(WS-K)
-           END-IF
-           IF TR-CURR-STATUS = 'CX' OR TR-REVERSAL-IND = 'C'
-               ADD 1 TO WS-AC-CXL(WS-K)
            END-IF.
        5500-ADVISOR-ADD.
            PERFORM VARYING WS-J FROM 1 BY 1 UNTIL WS-J > WS-E-SPLIT-N
@@ -3011,6 +3150,9 @@
       *----------------------------------------------------------------*
        8060-CTL-ACCOUNTS.
            PERFORM 8620-CTL-SPACE
+           IF WS-CTL-LINES > 50
+               PERFORM 8610-CTL-PAGE
+           END-IF
            MOVE 'BY ACCOUNT' TO CT-TEXT
            PERFORM 8600-PUT-CTL
            MOVE SPACES TO CT-TEXT
@@ -3183,5 +3325,803 @@
            IF WS-CTL-LINES > 55
                PERFORM 8610-CTL-PAGE
            END-IF.
+      *----------------------------------------------------------------*
+      * CLIENT AND ACCOUNT PROFILE CHECKS                              *
+      *----------------------------------------------------------------*
+       4100-PROFILE-CHECKS.
+           PERFORM 4110-CLIENT-CHECK
+           PERFORM 4120-CAPACITY-CHECK
+           PERFORM 4130-ORDER-CHECK
+           PERFORM 4140-EXECUTION-CHECK
+           PERFORM 4150-CURRENCY-CHECK
+           PERFORM 4160-ADVISOR-CHECK
+           PERFORM 4170-DATE-CHECK.
+       4110-CLIENT-CHECK.
+           IF WS-CI = 0
+               IF WS-AI > 0 AND WA-TYPE(WS-AI) NOT = 'HO'
+                   PERFORM 4115-CLIENT-WARN
+                   MOVE 'CLIENT OF THE ACCOUNT NOT ON CLIENT MASTER'
+                     TO ER-MESSAGE
+                   PERFORM 9200-WRITE-REJECT
+               END-IF
+               EXIT PARAGRAPH
+           END-IF
+           IF WC-STATUS(WS-CI) = 'CLOSED'
+               PERFORM 4115-CLIENT-WARN
+               MOVE 'TRADE FOR A CLOSED CLIENT' TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF
+           IF WC-WATCH(WS-CI) = 'TM' OR WC-WATCH(WS-CI) = 'TR'
+               PERFORM 4115-CLIENT-WARN
+               MOVE WC-WATCH(WS-CI) TO ER-FIELD-VALUE
+               MOVE 'CLIENT HAS A WATCH LIST MATCH - REVIEW'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF
+           IF WS-AI > 0 AND WA-NRA(WS-AI) = 'Y'
+              AND WC-RESIDENCE(WS-CI) = 'US'
+               PERFORM 4115-CLIENT-WARN
+               MOVE 'NRA FLAG WITH US RESIDENCE - REVIEW'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF
+           IF WC-PEP(WS-CI) = 'Y'
+               ADD 1 TO WS-N-PEP
+           END-IF
+           IF WC-RISK(WS-CI) = 'HIGH'
+               ADD 1 TO WS-N-HIGHRISK
+           END-IF.
+       4115-CLIENT-WARN.
+           MOVE 'CLI-BR-030' TO ER-RULE-ID
+           MOVE 4 TO ER-SEVERITY
+           MOVE TR-TRADE-ID TO ER-RECORD-KEY
+           MOVE 'TR-CLIENT-ID' TO ER-FIELD-NAME
+           MOVE TR-CLIENT-ID TO ER-FIELD-VALUE
+           ADD 1 TO WS-N-WARN.
+      *----------------------------------------------------------------*
+      * CAPACITY: A PRINCIPAL TRADE (P/R) IN AN AGENCY-ONLY PRODUCT OR *
+      * AN UNKNOWN CAPACITY CODE.                                      *
+      *----------------------------------------------------------------*
+       4120-CAPACITY-CHECK.
+           EVALUATE TR-CAPACITY
+               WHEN 'A'
+                   ADD 1 TO WS-N-AGENT
+               WHEN 'P'
+                   ADD 1 TO WS-N-PRINCIPAL
+               WHEN 'R'
+                   ADD 1 TO WS-N-RISKLESS
+               WHEN OTHER
+                   MOVE 'TRD-BR-050' TO ER-RULE-ID
+                   MOVE 4 TO ER-SEVERITY
+                   MOVE TR-TRADE-ID TO ER-RECORD-KEY
+                   MOVE 'TR-CAPACITY' TO ER-FIELD-NAME
+                   MOVE TR-CAPACITY TO ER-FIELD-VALUE
+                   MOVE 'UNKNOWN CAPACITY CODE' TO ER-MESSAGE
+                   PERFORM 9200-WRITE-REJECT
+                   ADD 1 TO WS-N-WARN
+           END-EVALUATE
+           IF (TR-CAPACITY = 'P' OR TR-CAPACITY = 'R')
+              AND WS-E-FAMILY = 'FUND'
+               MOVE 'TRD-BR-035' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'MUTUAL FUND TRADED AS PRINCIPAL - REVIEW'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           IF TR-SOLICITED-IND NOT = 'Y' AND TR-SOLICITED-IND NOT = 'N'
+               ADD 1 TO WS-N-SOLUNK
+           END-IF
+           IF TR-SOLICITED-IND = 'N'
+               ADD 1 TO WS-N-UNSOL
+           END-IF.
+      *----------------------------------------------------------------*
+      * ORDER CONSISTENCY: FILLED QUANTITY NOT ABOVE ORDER QUANTITY,   *
+      * ORDER DATE NOT AFTER TRADE DATE, SUITABILITY NOT FAILED.       *
+      *----------------------------------------------------------------*
+       4130-ORDER-CHECK.
+           IF TR-ORDER-QTY > 0 AND TR-FILLED-QTY > TR-ORDER-QTY
+              AND TR-REVERSAL-IND = 'N'
+               MOVE 'TRD-BR-001' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'TR-FILLED-QTY' TO ER-FIELD-NAME
+               MOVE TR-FILLED-QTY TO WS-E-QTYX
+               MOVE WS-E-QTYX TO ER-FIELD-VALUE
+               MOVE 'FILLED QUANTITY EXCEEDS ORDER QUANTITY'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           IF TR-ORDER-QTY > TR-FILLED-QTY AND TR-FILLED-QTY > 0
+               ADD 1 TO WS-N-PARTIAL
+           END-IF
+           IF TR-ORDER-DATE > 0 AND TR-TRADE-DATE > 0
+              AND TR-ORDER-DATE > TR-TRADE-DATE
+              AND TR-REVERSAL-IND = 'N'
+               MOVE 'TRD-BR-003' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'ORDER DATE AFTER TRADE DATE' TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           IF TR-SUIT-RESULT = 'FA'
+               MOVE 'ORD-BR-010' TO ER-RULE-ID
+               MOVE 8 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'BOOKED TRADE WITH FAILED SUITABILITY'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF
+           IF TR-AML-RESULT = 'RJ' OR TR-AML-RESULT = 'HD'
+               MOVE 'CLI-BR-040' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE TR-AML-RESULT TO ER-FIELD-VALUE
+               MOVE 'BOOKED TRADE WITH AML HOLD OR REJECT'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF.
+      *----------------------------------------------------------------*
+      * EXECUTION CHECKS: COUNT, PRICES POSITIVE, VENUE PRESENT,       *
+      * EXECUTION TIMES WITHIN THE TRADING DAY, PRICE RANGE.           *
+      *----------------------------------------------------------------*
+       4140-EXECUTION-CHECK.
+           MOVE 0 TO WS-EX-MIN WS-EX-MAX WS-EX-N
+           IF TR-EXEC-CNT = 0
+               MOVE 'TRD-BR-010' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'BOOKED TRADE WITHOUT EXECUTIONS' TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+               EXIT PARAGRAPH
+           END-IF
+           IF TR-EXEC-CNT > 10
+               MOVE 'TRD-BR-010' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE TR-EXEC-CNT TO ER-FIELD-VALUE
+               MOVE 'EXECUTION COUNT ABOVE 10 - ONLY 10 STORED'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           PERFORM VARYING WS-I FROM 1 BY 1
+               UNTIL WS-I > TR-EXEC-CNT OR WS-I > 10
+               ADD 1 TO WS-EX-N
+               IF TR-EXEC-PRICE(WS-I) <= 0 OR TR-EXEC-QTY(WS-I) <= 0
+                   MOVE 'TRD-BR-010' TO ER-RULE-ID
+                   MOVE 4 TO ER-SEVERITY
+                   MOVE TR-TRADE-ID TO ER-RECORD-KEY
+                   MOVE 'EXECUTION WITH ZERO QUANTITY OR PRICE'
+                     TO ER-MESSAGE
+                   PERFORM 9200-WRITE-REJECT
+                   ADD 1 TO WS-N-WARN
+               END-IF
+               IF TR-EXEC-PRICE(WS-I) > 0
+                   IF WS-EX-MIN = 0 OR TR-EXEC-PRICE(WS-I) < WS-EX-MIN
+                       MOVE TR-EXEC-PRICE(WS-I) TO WS-EX-MIN
+                   END-IF
+                   IF TR-EXEC-PRICE(WS-I) > WS-EX-MAX
+                       MOVE TR-EXEC-PRICE(WS-I) TO WS-EX-MAX
+                   END-IF
+               END-IF
+      *> RULE TRD-BR-003 EXECUTIONS AFTER 16:00 ARE LATE / AS-OF
+               IF TR-EXEC-TIME(WS-I) > 160000000
+                   ADD 1 TO WS-N-LATE
+               END-IF
+           END-PERFORM
+           IF WS-EX-MIN > 0
+               COMPUTE WS-EX-RANGE ROUNDED =
+                   (WS-EX-MAX - WS-EX-MIN) / WS-EX-MIN * 100
+               IF WS-EX-RANGE > 5
+                   MOVE 'TRD-BR-010' TO ER-RULE-ID
+                   MOVE 4 TO ER-SEVERITY
+                   MOVE TR-TRADE-ID TO ER-RECORD-KEY
+                   MOVE WS-EX-RANGE TO WS-E-PCT
+                   MOVE WS-E-PCT TO ER-FIELD-VALUE
+                   MOVE 'EXECUTION PRICES SPAN MORE THAN 5 PERCENT'
+                     TO ER-MESSAGE
+                   PERFORM 9200-WRITE-REJECT
+                   ADD 1 TO WS-N-WARN
+               END-IF
+           END-IF
+           IF TR-EXEC-CNT > 1
+               ADD 1 TO WS-N-MULTIEXEC
+           END-IF.
+       4150-CURRENCY-CHECK.
+           IF WS-SI > 0
+              AND WS-SEC-CURRENCY(WS-SI) NOT = 'USD'
+              AND WS-SEC-CURRENCY(WS-SI) NOT = SPACES
+               MOVE 'REF-BR-006' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE WS-SEC-CURRENCY(WS-SI) TO ER-FIELD-VALUE
+               MOVE 'NON USD SECURITY - FX CONVERSION REQUIRED'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF.
+       4160-ADVISOR-CHECK.
+           IF WS-AI = 0
+               EXIT PARAGRAPH
+           END-IF
+           IF WA-ADV(WS-AI) = SPACES AND WA-TYPE(WS-AI) NOT = 'HO'
+               MOVE 'ADV-BR-001' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'ACCOUNT WITHOUT A PRIMARY ADVISOR' TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           IF WS-E-SPLIT-N > 0
+              AND WS-E-SP-ADV(WS-PRIM) NOT = WA-ADV(WS-AI)
+              AND WS-LI > 0
+               ADD 1 TO WS-N-SPLITDIFF
+           END-IF.
+      *----------------------------------------------------------------*
+      * DATES: TRADE DATE NOT AFTER BUSINESS DATE; AS-OF TRADES;       *
+      * CROSS-PERIOD CANCELS (CTR-BR-024).                             *
+      *----------------------------------------------------------------*
+       4170-DATE-CHECK.
+           IF TR-TRADE-DATE > RX-BUS-DATE
+               MOVE 'TRD-BR-003' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE TR-TRADE-DATE TO ER-FIELD-VALUE
+               MOVE 'TRADE DATE AFTER BUSINESS DATE' TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+               ADD 1 TO WS-N-WARN
+           END-IF
+           IF TR-BUS-DATE > TR-TRADE-DATE AND TR-REVERSAL-IND = 'N'
+               ADD 1 TO WS-N-ASOF
+           END-IF
+           IF TR-REVERSAL-IND = 'C'
+              AND TR-TRADE-DATE(1:6) NOT = RX-BUS-DATE(1:6)
+               ADD 1 TO WS-N-XPERIOD
+           END-IF
+           IF TR-ORDER-DATE > 0 AND TR-ORDER-DATE < TR-TRADE-DATE
+               ADD 1 TO WS-N-MULTIDAY
+           END-IF.
+      *----------------------------------------------------------------*
+      * REQUEST LOG: EVERY CANCEL / REBILL REQUEST WITH ITS OUTCOME    *
+      *----------------------------------------------------------------*
+       6950-REQ-LOG.
+           IF WS-RQ-N >= 2000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-RQ-N
+           MOVE WS-RQ-N TO WS-K
+           INITIALIZE WS-RQ-E(WS-K)
+           MOVE CX-REQUEST-ID TO WS-RQ-ID(WS-K)
+           MOVE CX-TRADE-ID   TO WS-RQ-TRADE(WS-K)
+           MOVE CX-TYPE       TO WS-RQ-TYPE(WS-K)
+           MOVE CX-MAKER      TO WS-RQ-MAKER(WS-K)
+           MOVE CX-CHECKER    TO WS-RQ-CHECKER(WS-K)
+           MOVE CX-REASON-CD  TO WS-RQ-REASON(WS-K)
+           MOVE WS-RQ-RESULT  TO WS-RQ-STATUS(WS-K)
+           MOVE WS-CANC-ID    TO WS-RQ-CXID(WS-K)
+           MOVE WS-RB-ID      TO WS-RQ-RBID(WS-K)
+           IF CX-TYPE = 'R'
+               MOVE CX-NEW-QTY     TO WS-RQ-QTY(WS-K)
+               MOVE CX-NEW-PRICE   TO WS-RQ-PRICE(WS-K)
+               MOVE CX-NEW-ACCOUNT TO WS-RQ-ACCT(WS-K)
+           END-IF.
+      *----------------------------------------------------------------*
+      * REBILL ECONOMICS: DIFFERENCE BETWEEN THE ORIGINAL AND THE      *
+      * REBILLED TRADE, BY COMPONENT, FOR THE CONTROL REPORT.          *
+      *----------------------------------------------------------------*
+       6960-REBILL-DELTA.
+           IF WS-RD-N >= 2000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-RD-N
+           MOVE WS-RD-N TO WS-K
+           INITIALIZE WS-RD-E(WS-K)
+           MOVE CX-TRADE-ID TO WS-RD-ORIG(WS-K)
+           MOVE TR-TRADE-ID TO WS-RD-NEW(WS-K)
+           MOVE WS-ORIG-REC TO WS-WORK-REC
+           MOVE WC-TRADE-RECORD TO WS-RD-SAVE
+           MOVE WS-WORK-REC TO WC-TRADE-RECORD
+           MOVE TR-FILLED-QTY TO WS-RD-OQTY(WS-K)
+           MOVE TR-AVG-PRICE  TO WS-RD-OPX(WS-K)
+           MOVE TR-NET-AMOUNT TO WS-RD-ONET(WS-K)
+           MOVE TR-COMMISSION TO WS-RD-OCOMM(WS-K)
+           MOVE TR-ACCOUNT-NO TO WS-RD-OACCT(WS-K)
+           MOVE WS-RD-SAVE TO WC-TRADE-RECORD
+           MOVE TR-FILLED-QTY TO WS-RD-NQTY(WS-K)
+           MOVE TR-AVG-PRICE  TO WS-RD-NPX(WS-K)
+           MOVE TR-NET-AMOUNT TO WS-RD-NNET(WS-K)
+           MOVE TR-COMMISSION TO WS-RD-NCOMM(WS-K)
+           MOVE TR-ACCOUNT-NO TO WS-RD-NACCT(WS-K)
+           COMPUTE WS-RD-DNET(WS-K) =
+               WS-RD-NNET(WS-K) - WS-RD-ONET(WS-K)
+           ADD WS-RD-DNET(WS-K) TO WS-RD-TOTAL.
+      *----------------------------------------------------------------*
+      * REQUEST LOG AND REBILL DELTA ON THE CONTROL REPORT             *
+      *----------------------------------------------------------------*
+       8090-CTL-REQUESTS.
+           IF WS-RQ-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'REQUEST LOG' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  REQUEST ID       T TRADE ID             '
+                  'MAKER    CHECKER  RSN  RESULT CANCEL ID'
+                  '            REBILL ID'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RQ-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-RQ-ID(WS-K) TO CT-TEXT(3:16)
+               MOVE WS-RQ-TYPE(WS-K) TO CT-TEXT(20:1)
+               MOVE WS-RQ-TRADE(WS-K) TO CT-TEXT(22:20)
+               MOVE WS-RQ-MAKER(WS-K) TO CT-TEXT(43:8)
+               MOVE WS-RQ-CHECKER(WS-K) TO CT-TEXT(52:8)
+               MOVE WS-RQ-REASON(WS-K) TO CT-TEXT(61:4)
+               MOVE WS-RQ-STATUS(WS-K) TO CT-TEXT(66:4)
+               IF WS-RQ-STATUS(WS-K) NOT = 'REJ'
+                   MOVE WS-RQ-CXID(WS-K) TO CT-TEXT(73:20)
+               END-IF
+               IF WS-RQ-STATUS(WS-K) = 'RBIL'
+                   MOVE WS-RQ-RBID(WS-K) TO CT-TEXT(94:20)
+               END-IF
+               PERFORM 8600-PUT-CTL
+               IF WS-RQ-TYPE(WS-K) = 'R'
+                  AND WS-RQ-STATUS(WS-K) = 'RBIL'
+                   PERFORM 8091-CTL-CORRECTION
+               END-IF
+           END-PERFORM
+           PERFORM 8092-CTL-DELTAS.
+       8091-CTL-CORRECTION.
+           MOVE SPACES TO CT-TEXT
+           MOVE 'CORRECTION: QTY' TO CT-TEXT(7:15)
+           MOVE WS-RQ-QTY(WS-K) TO WS-E-QTYX
+           MOVE WS-E-QTYX TO CT-TEXT(23:16)
+           MOVE 'PRICE' TO CT-TEXT(41:5)
+           MOVE WS-RQ-PRICE(WS-K) TO WS-E-PRICEX
+           MOVE WS-E-PRICEX TO CT-TEXT(47:14)
+           MOVE 'ACCOUNT' TO CT-TEXT(63:7)
+           MOVE WS-RQ-ACCT(WS-K) TO CT-TEXT(71:10)
+           PERFORM 8600-PUT-CTL.
+       8092-CTL-DELTAS.
+           IF WS-RD-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'REBILL ECONOMICS (ORIGINAL VS REBILLED)' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  ORIGINAL TRADE       REBILL TRADE        '
+                  '   ORIGINAL NET     REBILLED NET'
+                  '     DIFFERENCE  ACCOUNT'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RD-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-RD-ORIG(WS-K) TO CT-TEXT(3:20)
+               MOVE WS-RD-NEW(WS-K) TO CT-TEXT(24:20)
+               MOVE WS-RD-ONET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(44:18)
+               MOVE WS-RD-NNET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(62:18)
+               MOVE WS-RD-DNET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(80:18)
+               MOVE WS-RD-OACCT(WS-K) TO CT-TEXT(100:10)
+               IF WS-RD-NACCT(WS-K) NOT = WS-RD-OACCT(WS-K)
+                   MOVE '>' TO CT-TEXT(111:1)
+                   MOVE WS-RD-NACCT(WS-K) TO CT-TEXT(113:10)
+               END-IF
+               PERFORM 8600-PUT-CTL
+               MOVE SPACES TO CT-TEXT
+               MOVE 'QTY' TO CT-TEXT(7:3)
+               MOVE WS-RD-OQTY(WS-K) TO WS-E-QTYX
+               MOVE WS-E-QTYX TO CT-TEXT(11:16)
+               MOVE '->' TO CT-TEXT(28:2)
+               MOVE WS-RD-NQTY(WS-K) TO WS-E-QTYX
+               MOVE WS-E-QTYX TO CT-TEXT(31:16)
+               MOVE 'PRICE' TO CT-TEXT(49:5)
+               MOVE WS-RD-OPX(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(55:14)
+               MOVE '->' TO CT-TEXT(70:2)
+               MOVE WS-RD-NPX(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(73:14)
+               MOVE 'COMM' TO CT-TEXT(89:4)
+               MOVE WS-RD-OCOMM(WS-K) TO WS-E-AMT6
+               MOVE WS-E-AMT6 TO CT-TEXT(94:14)
+               MOVE '->' TO CT-TEXT(109:2)
+               MOVE WS-RD-NCOMM(WS-K) TO WS-E-AMT6
+               MOVE WS-E-AMT6 TO CT-TEXT(112:14)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE SPACES TO CT-TEXT
+           MOVE 'NET CHANGE FROM REBILLS' TO CT-TEXT(3:24)
+           MOVE WS-RD-TOTAL TO WS-E-AMT
+           MOVE WS-E-AMT TO CT-TEXT(80:18)
+           PERFORM 8600-PUT-CTL.
+      *----------------------------------------------------------------*
+      * CHARGE AND BOND DETAIL: ONE ENTRY PER ENRICHED TRADE WITH THE  *
+      * COMMISSION BUILD-UP, REGULATORY FEES, MARKUP AND BOND YIELD.   *
+      *----------------------------------------------------------------*
+       5800-CHARGE-ADD.
+           IF WS-CG-N >= 5000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-CG-N
+           MOVE WS-CG-N TO WS-K
+           INITIALIZE WS-CG-E(WS-K)
+           MOVE TR-TRADE-ID      TO WS-CG-ID(WS-K)
+           MOVE TR-SECURITY-ID   TO WS-CG-SEC(WS-K)
+           MOVE WS-E-CLASS       TO WS-CG-CLASS(WS-K)
+           MOVE TR-SIDE          TO WS-CG-SIDE(WS-K)
+           MOVE TR-CAPACITY      TO WS-CG-CAP(WS-K)
+           MOVE TR-SOLICITED-IND TO WS-CG-SOL(WS-K)
+           MOVE TR-EXEC-CNT      TO WS-CG-EXECS(WS-K)
+           MOVE WS-E-SCHED       TO WS-CG-SCHED(WS-K)
+           MOVE WS-E-COMM-SCHED  TO WS-CG-COMM-SCHED(WS-K)
+           MOVE WS-E-WAIVER      TO WS-CG-WAIVER(WS-K)
+           MOVE WS-E-DISCOUNT    TO WS-CG-DISCOUNT(WS-K)
+           MOVE WS-E-COMM        TO WS-CG-COMM(WS-K)
+           MOVE WS-E-SEC         TO WS-CG-SEC-FEE(WS-K)
+           MOVE WS-E-TAF         TO WS-CG-TAF(WS-K)
+           MOVE WS-E-OTHER       TO WS-CG-OTHER(WS-K)
+           MOVE WS-E-PMP         TO WS-CG-PMP(WS-K)
+           MOVE WS-E-AVG         TO WS-CG-AVG(WS-K)
+           MOVE WS-E-MARKUP      TO WS-CG-MARKUP(WS-K)
+           MOVE WS-E-MARKUP-PCT  TO WS-CG-MARKUP-PCT(WS-K)
+           MOVE WS-E-REVIEW      TO WS-CG-REVIEW(WS-K)
+           MOVE WS-E-AI          TO WS-CG-AI(WS-K)
+           MOVE WS-E-AI-DAYS     TO WS-CG-AI-DAYS(WS-K)
+           MOVE WS-E-YTM         TO WS-CG-YTM(WS-K)
+           MOVE WS-E-YTC         TO WS-CG-YTC(WS-K)
+           MOVE WS-E-YIELD       TO WS-CG-YIELD(WS-K)
+           MOVE WS-E-YLD-BASIS   TO WS-CG-YLD-BASIS(WS-K)
+           MOVE WS-E-PRIN        TO WS-CG-PRIN(WS-K)
+           ADD WS-E-COMM-SCHED TO WS-CG-T-SCHED
+           ADD WS-E-DISCOUNT   TO WS-CG-T-DISC
+           ADD WS-E-COMM       TO WS-CG-T-COMM
+           ADD WS-E-SEC        TO WS-CG-T-SEC
+           ADD WS-E-TAF        TO WS-CG-T-TAF
+           ADD WS-E-OTHER      TO WS-CG-T-OTHER
+           ADD WS-E-MARKUP     TO WS-CG-T-MARKUP
+           IF WS-E-WAIVER NOT = SPACES
+               ADD 1 TO WS-CG-N-WAIVED
+           END-IF
+           IF WS-E-REVIEW = 'Y'
+               ADD 1 TO WS-CG-N-REVIEW
+           END-IF.
+      *----------------------------------------------------------------*
+      * EXECUTION PROFILE: EXECUTIONS, VENUES AND LATE PRINTS PER      *
+      * TRADE. EXECUTION TIME IS HHMMSSmmm; AFTER 160000000 IS LATE.   *
+      *----------------------------------------------------------------*
+       5810-EXEC-PROFILE-ADD.
+           IF WS-XP-N >= 5000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-XP-N
+           MOVE WS-XP-N TO WS-K
+           INITIALIZE WS-XP-E(WS-K)
+           MOVE TR-TRADE-ID TO WS-XP-ID(WS-K)
+           MOVE TR-SYMBOL   TO WS-XP-SYM(WS-K)
+           MOVE TR-EXEC-CNT TO WS-XP-CNT(WS-K)
+           MOVE ZERO TO WS-XP-LOW(WS-K)
+           MOVE ZERO TO WS-XP-HIGH(WS-K)
+           PERFORM VARYING WS-J FROM 1 BY 1
+               UNTIL WS-J > TR-EXEC-CNT OR WS-J > 10
+               ADD TR-EXEC-QTY(WS-J) TO WS-XP-QTY(WS-K)
+               IF WS-XP-LOW(WS-K) = 0
+                  OR TR-EXEC-PRICE(WS-J) < WS-XP-LOW(WS-K)
+                   MOVE TR-EXEC-PRICE(WS-J) TO WS-XP-LOW(WS-K)
+               END-IF
+               IF TR-EXEC-PRICE(WS-J) > WS-XP-HIGH(WS-K)
+                   MOVE TR-EXEC-PRICE(WS-J) TO WS-XP-HIGH(WS-K)
+               END-IF
+               IF TR-EXEC-TIME(WS-J) > WS-XP-LAST(WS-K)
+                   MOVE TR-EXEC-TIME(WS-J) TO WS-XP-LAST(WS-K)
+               END-IF
+               IF TR-EXEC-TIME(WS-J) < WS-XP-FIRST(WS-K)
+                  OR WS-XP-FIRST(WS-K) = 0
+                   MOVE TR-EXEC-TIME(WS-J) TO WS-XP-FIRST(WS-K)
+               END-IF
+               IF TR-EXEC-TIME(WS-J) > 160000000
+                   ADD 1 TO WS-XP-LATE(WS-K)
+               END-IF
+               MOVE 'N' TO WS-XP-SEEN
+               PERFORM VARYING WS-I FROM 1 BY 1
+                   UNTIL WS-I > WS-XP-VEN-N(WS-K)
+                   IF WS-XP-VEN(WS-K, WS-I) = TR-EXEC-MIC(WS-J)
+                       MOVE 'Y' TO WS-XP-SEEN
+                   END-IF
+               END-PERFORM
+               IF WS-XP-SEEN = 'N' AND WS-XP-VEN-N(WS-K) < 5
+                   ADD 1 TO WS-XP-VEN-N(WS-K)
+                   MOVE TR-EXEC-MIC(WS-J)
+                     TO WS-XP-VEN(WS-K, WS-XP-VEN-N(WS-K))
+               END-IF
+           END-PERFORM
+           IF WS-XP-LOW(WS-K) > 0
+               COMPUTE WS-XP-SPREAD(WS-K) ROUNDED =
+                   (WS-XP-HIGH(WS-K) - WS-XP-LOW(WS-K)) * 100
+                   / WS-XP-LOW(WS-K)
+           END-IF.
+      *----------------------------------------------------------------*
+      * CHARGE DETAIL, BOND DETAIL, EXECUTION PROFILE AND REVIEW       *
+      * STATISTICS ON THE CONTROL REPORT                               *
+      *----------------------------------------------------------------*
+       8100-CTL-CHARGES.
+           IF WS-CG-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'CHARGE DETAIL (DERIVED)' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  TRADE ID             CL SD C S SCHEDULE '
+                  ' SCHED COMM   DISCOUNT WA COMMISSIO'
+                  'N    SEC FEE       TAF  HANDLING'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CG-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-CG-ID(WS-K) TO CT-TEXT(3:20)
+               MOVE WS-CG-CLASS(WS-K) TO CT-TEXT(24:2)
+               MOVE WS-CG-SIDE(WS-K) TO CT-TEXT(27:2)
+               MOVE WS-CG-CAP(WS-K) TO CT-TEXT(30:1)
+               MOVE WS-CG-SOL(WS-K) TO CT-TEXT(32:1)
+               MOVE WS-CG-SCHED(WS-K) TO CT-TEXT(34:8)
+               MOVE WS-CG-COMM-SCHED(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO CT-TEXT(43:14)
+               MOVE WS-CG-DISCOUNT(WS-K) TO WS-E-AMT8
+               MOVE WS-E-AMT8 TO CT-TEXT(57:13)
+               MOVE WS-CG-WAIVER(WS-K) TO CT-TEXT(70:2)
+               MOVE WS-CG-COMM(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO CT-TEXT(72:14)
+               MOVE WS-CG-SEC-FEE(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO CT-TEXT(87:14)
+               MOVE WS-CG-TAF(WS-K) TO WS-E-AMT8
+               MOVE WS-E-AMT8 TO CT-TEXT(101:13)
+               MOVE WS-CG-OTHER(WS-K) TO WS-E-AMT8
+               MOVE WS-E-AMT8 TO CT-TEXT(115:13)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE SPACES TO CT-TEXT
+           MOVE 'TOTALS' TO CT-TEXT(3:6)
+           MOVE WS-CG-T-SCHED TO WS-E-AMT9
+           MOVE WS-E-AMT9 TO CT-TEXT(43:14)
+           MOVE WS-CG-T-DISC TO WS-E-AMT8
+           MOVE WS-E-AMT8 TO CT-TEXT(57:13)
+           MOVE WS-CG-T-COMM TO WS-E-AMT9
+           MOVE WS-E-AMT9 TO CT-TEXT(72:14)
+           MOVE WS-CG-T-SEC TO WS-E-AMT9
+           MOVE WS-E-AMT9 TO CT-TEXT(87:14)
+           MOVE WS-CG-T-TAF TO WS-E-AMT8
+           MOVE WS-E-AMT8 TO CT-TEXT(101:13)
+           MOVE WS-CG-T-OTHER TO WS-E-AMT8
+           MOVE WS-E-AMT8 TO CT-TEXT(115:13)
+           PERFORM 8600-PUT-CTL
+           MOVE 'TRADES WITH AN APPROVED WAIVER OR DISCOUNT' TO WS-LBL
+           MOVE WS-CG-N-WAIVED TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'TRADES FLAGGED FOR MARKUP REVIEW' TO WS-LBL
+           MOVE WS-CG-N-REVIEW TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           PERFORM 8110-CTL-MARKUP
+           PERFORM 8120-CTL-BONDS
+           PERFORM 8130-CTL-EXECS
+           PERFORM 8140-CTL-REVIEW-STATS.
+      *----------------------------------------------------------------*
+      * MARKUP / MARKDOWN AGAINST THE PREVAILING MARKET PRICE          *
+      *----------------------------------------------------------------*
+       8110-CTL-MARKUP.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'MARKUP / MARKDOWN AGAINST PREVAILING MARKET PRICE'
+             TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  TRADE ID             SECURITY     CAP '
+                  '      AVG PRICE         PMP     MARKUP AMOUNT'
+                  '   MARKUP PCT REVIEW'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CG-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-CG-ID(WS-K) TO CT-TEXT(3:20)
+               MOVE WS-CG-SEC(WS-K) TO CT-TEXT(24:12)
+               MOVE WS-CG-CAP(WS-K) TO CT-TEXT(38:1)
+               MOVE WS-CG-AVG(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(41:14)
+               MOVE WS-CG-PMP(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(56:14)
+               MOVE WS-CG-MARKUP(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO CT-TEXT(71:18)
+               MOVE WS-CG-MARKUP-PCT(WS-K) TO WS-E-PCT
+               MOVE WS-E-PCT TO CT-TEXT(92:9)
+               MOVE WS-CG-REVIEW(WS-K) TO CT-TEXT(106:1)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE SPACES TO CT-TEXT
+           MOVE 'TOTAL MARKUP / MARKDOWN' TO CT-TEXT(3:24)
+           MOVE WS-CG-T-MARKUP TO WS-E-AMT
+           MOVE WS-E-AMT TO CT-TEXT(71:18)
+           PERFORM 8600-PUT-CTL.
+      *----------------------------------------------------------------*
+      * BOND DETAIL: ACCRUED INTEREST, DAYS AND YIELD TO WORST         *
+      *----------------------------------------------------------------*
+       8120-CTL-BONDS.
+           MOVE 0 TO WS-BD-N
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CG-N
+               IF WS-CG-AI(WS-K) NOT = 0
+                  OR WS-CG-YIELD(WS-K) NOT = 0
+                   ADD 1 TO WS-BD-N
+               END-IF
+           END-PERFORM
+           IF WS-BD-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           IF WS-CTL-LINES > 48
+               PERFORM 8610-CTL-PAGE
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'BOND DETAIL - ACCRUED INTEREST AND YIELD TO WORST'
+             TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  TRADE ID             SECURITY         PRINCIPAL'
+                  '   AI DAYS   ACCRUED INTEREST       YTM'
+                  '       YTC     YIELD BASIS'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-CG-N
+               IF WS-CG-AI(WS-K) NOT = 0
+                  OR WS-CG-YIELD(WS-K) NOT = 0
+                   PERFORM 8630-CTL-PAGE-CHECK
+                   MOVE SPACES TO CT-TEXT
+                   MOVE WS-CG-ID(WS-K) TO CT-TEXT(3:20)
+                   MOVE WS-CG-SEC(WS-K) TO CT-TEXT(24:12)
+                   MOVE WS-CG-PRIN(WS-K) TO WS-E-AMT
+                   MOVE WS-E-AMT TO CT-TEXT(36:18)
+                   MOVE WS-CG-AI-DAYS(WS-K) TO WS-E-CNT6
+                   MOVE WS-E-CNT6 TO CT-TEXT(56:6)
+                   MOVE WS-CG-AI(WS-K) TO WS-E-AMT
+                   MOVE WS-E-AMT TO CT-TEXT(63:18)
+                   MOVE WS-CG-YTM(WS-K) TO WS-E-PCT
+                   MOVE WS-E-PCT TO CT-TEXT(84:9)
+                   MOVE WS-CG-YTC(WS-K) TO WS-E-PCT
+                   MOVE WS-E-PCT TO CT-TEXT(94:9)
+                   MOVE WS-CG-YIELD(WS-K) TO WS-E-PCT
+                   MOVE WS-E-PCT TO CT-TEXT(104:9)
+                   MOVE WS-CG-YLD-BASIS(WS-K) TO CT-TEXT(116:3)
+                   PERFORM 8600-PUT-CTL
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * EXECUTION PROFILE                                              *
+      *----------------------------------------------------------------*
+       8130-CTL-EXECS.
+           IF WS-XP-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'EXECUTION PROFILE' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO CT-TEXT
+           STRING '  TRADE ID             SYMBOL      EXECS'
+                  '   EXECUTED QTY      LOW PRICE     HIGH PRICE'
+                  '  SPREAD%  FIRST     LAST      LATE VENUES'
+                  DELIMITED BY SIZE INTO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-XP-N
+               PERFORM 8630-CTL-PAGE-CHECK
+               MOVE SPACES TO CT-TEXT
+               MOVE WS-XP-ID(WS-K) TO CT-TEXT(3:20)
+               MOVE WS-XP-SYM(WS-K) TO CT-TEXT(24:10)
+               MOVE WS-XP-CNT(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(37:4)
+               MOVE WS-XP-QTY(WS-K) TO WS-E-QTYX
+               MOVE WS-E-QTYX TO CT-TEXT(43:16)
+               MOVE WS-XP-LOW(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(61:14)
+               MOVE WS-XP-HIGH(WS-K) TO WS-E-PRICEX
+               MOVE WS-E-PRICEX TO CT-TEXT(76:14)
+               MOVE WS-XP-SPREAD(WS-K) TO WS-E-PCT
+               MOVE WS-E-PCT TO CT-TEXT(91:9)
+               MOVE WS-XP-FIRST(WS-K) TO WS-T-HMS
+               PERFORM 8135-TIME-TEXT
+               MOVE WS-T-TEXT TO CT-TEXT(101:8)
+               MOVE WS-XP-LAST(WS-K) TO WS-T-HMS
+               PERFORM 8135-TIME-TEXT
+               MOVE WS-T-TEXT TO CT-TEXT(110:8)
+               MOVE WS-XP-LATE(WS-K) TO WS-E-CNT4
+               MOVE WS-E-CNT4 TO CT-TEXT(120:4)
+               MOVE SPACES TO WS-XP-VEN-TEXT
+               PERFORM VARYING WS-I FROM 1 BY 1
+                   UNTIL WS-I > WS-XP-VEN-N(WS-K)
+                   IF WS-I = 1
+                       MOVE WS-XP-VEN(WS-K, WS-I) TO WS-XP-VEN-TEXT
+                   ELSE
+                       STRING WS-XP-VEN-TEXT DELIMITED BY SPACE
+                              ',' WS-XP-VEN(WS-K, WS-I)
+                              DELIMITED BY SIZE
+                              INTO WS-XP-VEN-TEXT
+                   END-IF
+               END-PERFORM
+               PERFORM 8600-PUT-CTL
+               IF WS-XP-VEN-N(WS-K) > 0
+                   MOVE SPACES TO CT-TEXT
+                   MOVE 'VENUES' TO CT-TEXT(7:6)
+                   MOVE WS-XP-VEN-TEXT TO CT-TEXT(14:30)
+                   PERFORM 8600-PUT-CTL
+               END-IF
+           END-PERFORM.
+       8135-TIME-TEXT.
+           MOVE SPACES TO WS-T-TEXT
+           STRING WS-T-HMS(1:2) ':' WS-T-HMS(3:2) ':' WS-T-HMS(5:2)
+               DELIMITED BY SIZE INTO WS-T-TEXT.
+      *----------------------------------------------------------------*
+      * REVIEW STATISTICS FROM THE CLIENT, CAPACITY, EXECUTION,        *
+      * CURRENCY, ADVISOR AND DATE CHECKS                              *
+      *----------------------------------------------------------------*
+       8140-CTL-REVIEW-STATS.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'REVIEW AND EXCEPTION STATISTICS' TO CT-TEXT
+           PERFORM 8600-PUT-CTL
+           MOVE 'INFORMATIONAL WARNINGS RAISED' TO WS-LBL
+           MOVE WS-N-WARN TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'AGENCY CAPACITY' TO WS-LBL
+           MOVE WS-N-AGENT TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'PRINCIPAL CAPACITY' TO WS-LBL
+           MOVE WS-N-PRINCIPAL TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'RISKLESS PRINCIPAL CAPACITY' TO WS-LBL
+           MOVE WS-N-RISKLESS TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'UNSOLICITED ORDERS' TO WS-LBL
+           MOVE WS-N-UNSOL TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'SOLICITED INDICATOR MISSING' TO WS-LBL
+           MOVE WS-N-SOLUNK TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'PARTIAL FILLS' TO WS-LBL
+           MOVE WS-N-PARTIAL TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'ODD LOTS (UNDER 100 SHARES)' TO WS-LBL
+           MOVE WS-N-ODDLOT TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'POLITICALLY EXPOSED CLIENTS' TO WS-LBL
+           MOVE WS-N-PEP TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'HIGH RISK CLIENTS' TO WS-LBL
+           MOVE WS-N-HIGHRISK TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'EXECUTIONS AFTER 16:00' TO WS-LBL
+           MOVE WS-N-LATE TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'MULTI EXECUTION TRADES' TO WS-LBL
+           MOVE WS-N-MULTIEXEC TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'AS OF TRADES' TO WS-LBL
+           MOVE WS-N-ASOF TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'MULTI DAY ORDERS' TO WS-LBL
+           MOVE WS-N-MULTIDAY TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'SPLIT PRIMARY DIFFERS FROM ACCOUNT ADVISOR' TO WS-LBL
+           MOVE WS-N-SPLITDIFF TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE
+           MOVE 'CROSS PERIOD CANCELS' TO WS-LBL
+           MOVE WS-N-XPERIOD TO WS-LBL-CNT
+           PERFORM 8010-CTL-COUNT-LINE.
        COPY WCPOSTP.
        COPY WCPSTD.
