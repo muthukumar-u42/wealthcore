@@ -173,6 +173,10 @@ gdg:
   - {base: WCL.TRD.JTRDENRC.ENRICH,    limit: 10, lrecl: 3000}
   - {base: WCL.TRD.JTRDENRC.ENRCTL,    limit: 13, lrecl: 133}
   - {base: WCL.TRD.JTRDENRC.CXLOUT,    limit: 10, lrecl: 3000}
+  - {base: WCL.ADV.JADVPAYE.PAYSTMT,   limit: 13, lrecl: 133}
+  - {base: WCL.ADV.JADVPAYE.PAYCTL,    limit: 13, lrecl: 133}
+  - {base: WCL.ADV.JADVPAYE.PAYROLL,   limit: 13, lrecl: 200}
+  - {base: WCL.ADV.JADVPAYE.GLPROP,    limit: 13, lrecl: 250}
   - {base: WCL.RPT.JRPTRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.RPT.JRPTRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.POS.JPOSWHIF.WHIFRPT,   limit: 10, lrecl: 133}
