@@ -7,3 +7,4 @@ transactions:
   OE06: {program: ORDO0600, users: ["*"], title: "SUITABILITY WARNING ACK"}
   OE02: {program: ORDO0200, users: ["*"], title: "ORDER DETAIL / AMEND / CANCEL"}
   OE03: {program: ORDO0400, users: ["*"], title: "ORDER BLOTTER"}
+  OE04: {program: ORDO0500, users: ["*"], title: "SUPERVISOR REVIEW QUEUE"}

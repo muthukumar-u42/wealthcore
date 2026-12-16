@@ -55,6 +55,7 @@ def psql(sql: str) -> str:
 
 def cleanup():
     ids = f"(SELECT order_id FROM wcl_ord.ord_order WHERE entered_by = '{USER}' AND channel = 'CI')"
+    psql("UPDATE wcl_cli.cli_account SET purchases_12m = 300000 WHERE account_no = 'AC00004417'")
     for t in ("ord_check_result", "ord_sp_request_log", "ord_override"):
         psql(f"DELETE FROM wcl_ord.{t} WHERE order_id IN {ids}")
     psql(f"DELETE FROM wcl_ord.ord_order WHERE entered_by = '{USER}' AND channel = 'CI'")
@@ -62,7 +63,7 @@ def cleanup():
 
 def main() -> int:
     b = subprocess.run([sys.executable, str(ROOT / "runtime/wcbuild.py"),
-                        "ORDO0000", "ORDO0100", "ORDO0200", "ORDO0400", "ORDO0600",
+                        "ORDO0000", "ORDO0100", "ORDO0200", "ORDO0400", "ORDO0500", "ORDO0600",
                         "ORDSP001", "ORDSP002", "ORDSP003", "ORDSP004", "ORDSP005", "ORDSP006", "ORDSP007"], capture_output=True, text=True)
     check("build maps + shim + programs", 0, b.returncode)
     if b.returncode:
@@ -88,7 +89,10 @@ def main() -> int:
         t.key("OPTION", "3").press("ENTER")
         check("option 3 needs order id", "OPTION 3 NEEDS AN ORDER ID", msg())
         t.key("OPTION", "5").key("ACCT", "ac00004417").press("ENTER")
-        check("uninstalled screen reported", "PROGRAM ORDO0500 IS NOT INSTALLED", msg())
+        check("option 5 -> supervisor queue OE04", ("OE04", "OE04"),
+              (t.screen_text().splitlines()[0][:5].strip(), t.next_transid))
+        t.press("PF3")
+        check("OE04 PF3 -> menu", "OE00", t.screen_text().splitlines()[0][:5].strip())
         check("account kept + upper-cased", "AC00004417", t.field("ACCT").strip())
         check("pseudo-conversation continues", "OE00", t.next_transid)
         # ---- ticket via XCTL --------------------------------------------
@@ -374,6 +378,78 @@ def main() -> int:
         rows8 = [w8.screen_text().splitlines()[i] for i in range(6, 14) if w8.screen_text().splitlines()[i].strip()]
         check("menu option 4 with an account -> only that account's held orders", True,
               "ACCOUNT AC00004417" in w8.screen_text() and all("AC00004417" in r for r in rows8))
+        # ---- supervisor review queue OE04 (ORDO0500) -----------------------
+        psql("UPDATE wcl_cli.cli_account SET purchases_12m = 1840000 WHERE account_no = 'AC00004417'")
+        rv = []
+        q = reg.terminal(USER)
+        for _ in range(2):
+            q.start("OE00")
+            q.key("OPTION", "1").key("ACCT", "AC00004417").press("ENTER")
+            for f, v in (("SIDE", "B"), ("SECID", "QRVX"), ("QTY", "10"), ("OTYPE", "MK"), ("SOLIC", "U")):
+                q.key(f, v)
+            q.press("ENTER").press("PF5")
+            rv.append(q.field("ORDID").strip())
+        qm = lambda t: t.screen_text().splitlines()[20].strip()
+        sup = reg.terminal("ORDSUP01")
+        sup.start("OE00")
+        sup.key("OPTION", "5").press("ENTER")
+        qs = sup.screen_text().splitlines()
+        rows = [l for l in qs[6:14] if l.strip()]
+        check("menu option 5 -> OE04 review queue: ORD-BR-036 orders PENDING", True,
+              qs[0][:5].strip() == "OE04" and len(rows) == 2
+              and all(r.rstrip().endswith("PENDING") and "AC00004417" in r for r in rows)
+              and rv[0] in rows[1] and rv[1] in rows[0])
+        ent = reg.terminal(USER)
+        ent.start("OE04")
+        ent.key("SEL01", "S").press("ENTER")
+        check("S -> review detail, pending, ORD-BR-036 hit", ("PENDING SUPERVISOR REVIEW BR-036", rv[1], True),
+              (ent.field("MODE").strip(), ent.field("ORDID").strip(), "ORD-BR-036" in ent.screen_text().splitlines()[6]))
+        ent.key("RSNCODE", "RVOK").key("REASON", "SELF REVIEW").press("PF5")
+        check("SOD-03: the entering user cannot review own order", (True, "0"),
+              (qm(ent).startswith(f"SOD-03 {USER} ENTERED ORDER {rv[1]}"),
+               psql(f"SELECT count(*) FROM wcl_ord.ord_override WHERE order_id = '{rv[1]}'")))
+        sup.key("SEL01", "S").press("ENTER")
+        sup.press("PF5")
+        check("PF5 without a review code rejected", "REVIEW CODE MUST BE RVOK OR RVES", qm(sup))
+        sup.key("RSNCODE", "RVOK").press("PF5")
+        check("PF5 without a reason text rejected", "REVIEW NEEDS A REASON TEXT", qm(sup))
+        sup.key("RSNCODE", "rves").key("REASON", "REFER TO COMPLIANCE").press("PF5")
+        check("supervisor records RVES -> ORD_OVERRIDE", (f"ORDER {rv[1]} REVIEW RVES RECORDED BY ORDSUP01",
+              "REVIEWED BY ORDSUP01", "ORDSUP01|RVES REFER TO COMPLIANCE", "REVIEW: RVES REFER TO COMPLIANCE"),
+              (qm(sup), sup.field("MODE").strip(),
+               psql(f"SELECT approver || '|' || reason FROM wcl_ord.ord_override WHERE order_id = '{rv[1]}'"
+                    " AND rule_id = 'ORD-BR-036'"),
+               sup.screen_text().splitlines()[21].strip()))
+        sup.press("PF5")
+        check("second review refused", (f"ORDER {rv[1]} ALREADY REVIEWED BY ORDSUP01", "1"),
+              (qm(sup), psql(f"SELECT count(*) FROM wcl_ord.ord_override WHERE order_id = '{rv[1]}'")))
+        sup.press("PF6")
+        check("OE04 PF6 -> OE06 warnings of the order", ("OE06", rv[1], True),
+              (sup.screen_text().splitlines()[0][:5].strip(), sup.field("ORDID").strip(),
+               "ORD-BR-036" in sup.screen_text().splitlines()[6]))
+        sup.press("PF3")
+        check("OE06 PF3 -> back to OE04", ("OE04", rv[1]), (sup.screen_text().splitlines()[0][:5].strip(), sup.field("ORDID").strip()))
+        sup.press("PF2")
+        check("OE04 PF2 -> OE02", ("OE02", rv[1]), (sup.screen_text().splitlines()[0][:5].strip(), sup.field("ORDID").strip()))
+        sup.press("PF3")
+        check("OE02 PF3 -> back to OE04", "OE04", sup.screen_text().splitlines()[0][:5].strip())
+        sup.press("PF4")
+        rows = [l for l in sup.screen_text().splitlines()[6:14] if l.strip()]
+        check("PF4 -> queue shows REVIEWED / PENDING", (True, True),
+              (rv[1] in rows[0] and rows[0].rstrip().endswith("REVIEWED"),
+               rv[0] in rows[1] and rows[1].rstrip().endswith("PENDING")))
+        sup.key("ORDID", rv[0].lower()).press("ENTER")
+        check("order id typed on the queue -> its review", ("PENDING SUPERVISOR REVIEW BR-036", rv[0]),
+              (sup.field("MODE").strip(), sup.field("ORDID").strip()))
+        sup.key("ORDID", rv[0]).press("ENTER")
+        sup.key("RSNCODE", "RVOK").key("REASON", "TURNOVER EXPLAINED").press("PF5")
+        check("second order reviewed RVOK", "ORDSUP01|RVOK TURNOVER EXPLAINED",
+              psql(f"SELECT approver || '|' || reason FROM wcl_ord.ord_override WHERE order_id = '{rv[0]}'"))
+        sup.key("ORDID", "O000000000000000").press("ENTER")
+        check("unknown order id", "ORDER O000000000000000 NOT FOUND", qm(sup))
+        sup.press("PF3")
+        check("OE04 PF3 -> menu", "OE00", sup.screen_text().splitlines()[0][:5].strip())
+        psql("UPDATE wcl_cli.cli_account SET purchases_12m = 300000 WHERE account_no = 'AC00004417'")
         # ---- translator contract ------------------------------------------
         import cicstran
         cbl = lambda body: cicstran.translate_cmd(body)
