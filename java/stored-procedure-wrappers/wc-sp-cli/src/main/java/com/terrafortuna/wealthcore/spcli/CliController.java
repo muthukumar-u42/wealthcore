@@ -8,6 +8,8 @@ import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
+import com.terrafortuna.wealthcore.spclient.ProfileResult;
+import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -18,6 +20,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +42,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /api/cli/accounts/{account}/closure -> CLISP007 start closing (CL08): 200 status CLOSING;
  *       POST .../closure/final -> CLOSED. 409 wrong status or CLI-BR-031 blockers (listed in the message);
  *       422 already closed (1031).</li>
+ *   <li>PUT /api/cli/clients/{client}/profile -> CLISP003 update profile (CL06): 200 with the profile after the
+ *       save, refresh date, accounts updated and changes; blank fields keep their values; 422 bad input (1001),
+ *       CLI-BR-005 margin guard (1005) or closed client (1031); 404 unknown client (1404).</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -124,6 +130,25 @@ public class CliController {
             @PathVariable String account, @RequestBody ClosureRequest req) {
         return ResponseEntity.ok(closureBody(sp.closure(Correlation.orNew(requestId), account, true,
                 req.finalCheckIssued(), req.user())));
+    }
+
+    @PutMapping("/clients/{client}/profile")
+    public ResponseEntity<Map<String, Object>> updateProfile(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String client, @RequestBody ProfileUpdateRequest req) {
+        ProfileResult r = sp.updateProfile(Correlation.orNew(requestId), client, req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("clientId", r.clientId());
+        body.put("objective", r.objective());
+        body.put("riskTolerance", r.riskTolerance());
+        body.put("timeHorizon", r.timeHorizon());
+        body.put("liquidityNeed", r.liquidityNeed());
+        body.put("liquidNetWorth", r.liquidNetWorth());
+        body.put("profileDate", r.profileDate());
+        body.put("accountsUpdated", r.accountCount());
+        body.put("changes", r.changeCount());
+        body.put("message", r.result().message());
+        return ResponseEntity.ok(body);
     }
 
     private static Map<String, Object> closureBody(ClosureResult r) {

@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
+import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -179,6 +180,24 @@ class CliSpContractIT {
 
     @Test
     void cl08BlockersListed() {
+        // the test needs one working order on AC00004417; the PG seed carries no orders, so add one when missing
+        boolean added = jdbc.queryForObject("SELECT COUNT(*) FROM wcl_ord.ord_order WHERE account_no = 'AC00004417'"
+                + " AND status IN ('NW', 'SA', 'RT', 'PF')", Integer.class) == 0;
+        if (added) {
+            jdbc.update("INSERT INTO wcl_ord.ord_order (order_id, account_no, side, security_id, qty, order_type,"
+                    + " tif, status, entered_by, channel, upd_seq) VALUES ('ITCL08000000001', 'AC00004417', 'B',"
+                    + " 'US0000000001', 10, 'MKT', 'DAY', 'NW', 'ITCL08', 'IT', 1)");
+        }
+        try {
+            blockersListed();
+        } finally {
+            if (added) {
+                jdbc.update("DELETE FROM wcl_ord.ord_order WHERE order_id = 'ITCL08000000001'");
+            }
+        }
+    }
+
+    void blockersListed() {
         assertThatThrownBy(() -> sp.closure(rid(), "AC00004417", false, false, "CSV01"))
                 .isInstanceOf(WcException.BusinessRule.class)
                 .hasMessageContaining("CASH(60000.00)").hasMessageContaining("ORDERS(");
@@ -187,5 +206,85 @@ class CliSpContractIT {
                 .isInstanceOf(WcException.BusinessRule.class)
                 .hasMessageNotContaining("CASH").hasMessageContaining("ORDERS(");
         assertThat(sp.account(rid(), "AC00004417", null).status()).isEqualTo("OPEN");
+    }
+
+    static final String PROF_CLIENT = "CL00003002";
+    static final String MARGIN_CLIENT = "CL00003020";
+
+    static ProfileUpdateRequest prof(String obj, String tol, String hor, String liq, String lnw) {
+        return new ProfileUpdateRequest(obj, tol, hor, liq, lnw, null, null, null, "CSV01");
+    }
+
+    @AfterAll
+    static void restoreProfiles() {
+        if (jdbc == null) {
+            return;
+        }
+        // put the seed rows back (golden data) and drop the events / request log rows this test wrote
+        jdbc.update("UPDATE wcl_cli.cli_account SET risk_tolerance = 3, objective = 'GROWTH', time_horizon = 10,"
+                + " liquidity_need = 'LOW', profile_date = DATE '2025-06-01' WHERE client_id = ?", PROF_CLIENT);
+        jdbc.update("UPDATE wcl_cli.cli_account SET risk_tolerance = 4, objective = 'GROWTH', time_horizon = 10,"
+                + " liquidity_need = 'LOW', profile_date = DATE '2025-06-01' WHERE client_id = ?", MARGIN_CLIENT);
+        jdbc.update("UPDATE wcl_cli.cli_client SET risk_rating = 'LOW', pep_flag = 'N', w9_status = 'CERT'"
+                + " WHERE client_id = ?", PROF_CLIENT);
+        // the seed leaves objective / horizon / liquidity empty on the client profile
+        jdbc.update("UPDATE wcl_cli.cli_invest_profile SET objective = NULL, time_horizon = NULL,"
+                + " liquidity_need = NULL, risk_tolerance = 3, liquid_net_worth = 120000"
+                + " WHERE invest_profile_id = ?", PROF_CLIENT);
+        jdbc.update("UPDATE wcl_cli.cli_invest_profile SET objective = NULL, time_horizon = NULL,"
+                + " liquidity_need = NULL, risk_tolerance = 4, liquid_net_worth = 300000"
+                + " WHERE invest_profile_id = ?", MARGIN_CLIENT);
+        jdbc.update("DELETE FROM wcl_cli.cli_kyc_event WHERE payload ->> 'source' = 'CLISP003'");
+    }
+
+    @Test
+    void cl06ProfileUpdatePropagatesAndReplays() {
+        var before = jdbc.queryForMap("SELECT objective, risk_tolerance, liquid_net_worth FROM"
+                + " wcl_cli.cli_invest_profile WHERE invest_profile_id = ?", PROF_CLIENT);
+        String req = rid();
+        var r = sp.updateProfile(req, PROF_CLIENT, prof("balanced", "4", "8", "med", "150,000.50"));
+        assertThat(r.result().code()).isEqualTo("0000");
+        assertThat(r.objective()).isEqualTo("BALANCED");
+        assertThat(r.riskTolerance()).isEqualTo("4");
+        assertThat(r.timeHorizon()).isEqualTo("08");
+        assertThat(r.liquidityNeed()).isEqualTo("MED");
+        assertThat(r.liquidNetWorth()).isEqualTo("150000.50");
+        assertThat(r.accountCount()).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT objective FROM wcl_cli.cli_account WHERE client_id = ?"
+                + " AND status <> 'CLOSED' LIMIT 1", String.class, PROF_CLIENT)).isEqualTo("BALANCED");
+        assertThat(jdbc.queryForObject("SELECT CAST(profile_date AS CHAR(10)) FROM wcl_cli.cli_account"
+                + " WHERE client_id = ? LIMIT 1", String.class, PROF_CLIENT)).isEqualTo(r.profileDate());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_kyc_event WHERE payload ->> 'request_id'"
+                + " = ?", Integer.class, req)).isEqualTo(1);
+        // WC-SP-004: the same request id returns the first result without a second event
+        var again = sp.updateProfile(req, PROF_CLIENT, prof("GROWTH", null, null, null, null));
+        assertThat(again.objective()).isEqualTo("BALANCED");
+        assertThat(again.changeCount()).isEqualTo(r.changeCount());
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_kyc_event WHERE payload ->> 'request_id'"
+                + " = ?", Integer.class, req)).isEqualTo(1);
+        // a save without changes refreshes the profile date (CLI-BR-024)
+        var refresh = sp.updateProfile(rid(), PROF_CLIENT, prof(null, null, null, null, null));
+        assertThat(refresh.changeCount()).isZero();
+        assertThat(refresh.result().message()).contains("REFRESHED");
+        assertThat(before).isNotNull();
+    }
+
+    @Test
+    void cl06ProfileValidationAndMarginGuard() {
+        assertThatThrownBy(() -> sp.updateProfile(rid(), PROF_CLIENT, prof(null, "9", null, null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("RISK TOLERANCE");
+        assertThatThrownBy(() -> sp.updateProfile(rid(), PROF_CLIENT, prof(null, null, null, null, "12.345")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("LIQUID NET WORTH");
+        assertThatThrownBy(() -> sp.updateProfile(rid(), "CL99999999", prof("GROWTH", null, null, null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
+        assertThatThrownBy(() -> sp.updateProfile(rid(), MARGIN_CLIENT, prof(null, "2", null, null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("CLI-BR-005");
+        assertThat(jdbc.queryForObject("SELECT risk_tolerance FROM wcl_cli.cli_account WHERE client_id = ?",
+                Integer.class, MARGIN_CLIENT)).isEqualTo(4);
+        // a margin profile that keeps CLI-BR-005 is accepted; an unknown horizon keeps the account horizon
+        var ok = sp.updateProfile(rid(), MARGIN_CLIENT, prof("INCOME", "3", null, "HIGH", "30000"));
+        assertThat(ok.result().code()).isEqualTo("0000");
+        assertThat(jdbc.queryForObject("SELECT time_horizon FROM wcl_cli.cli_account WHERE client_id = ?",
+                Integer.class, MARGIN_CLIENT)).isEqualTo(10);
     }
 }

@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -19,6 +20,8 @@ import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
+import com.terrafortuna.wealthcore.spclient.ProfileResult;
+import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
 import java.util.List;
 import org.junit.jupiter.api.Test;
@@ -147,5 +150,36 @@ class CliControllerTest {
         mvc.perform(post("/api/cli/accounts/AC00004417/closure").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"finalCheckIssued\":false,\"user\":\"CSV01\"}"))
                 .andExpect(status().isConflict());
+    }
+
+    @Test
+    void updateProfileReturnsProfileAfterSave() throws Exception {
+        when(sp.updateProfile(anyString(), eq("CL00003002"), any(ProfileUpdateRequest.class))).thenReturn(
+                new ProfileResult("CL00003002", "BALANCED", "4", "08", "MED", "150000.50", "2026-12-16", "0001",
+                        "5", new SpResultCode("0000", "SAVED 5 CHANGE(S), PROFILE APPLIED TO 1 ACCOUNT(S)")));
+        mvc.perform(put("/api/cli/clients/CL00003002/profile").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"objective\":\"BALANCED\",\"riskTolerance\":\"4\",\"timeHorizon\":\"8\","
+                        + "\"liquidityNeed\":\"MED\",\"liquidNetWorth\":\"150000.50\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.objective").value("BALANCED"))
+                .andExpect(jsonPath("$.liquidNetWorth").value("150000.50"))
+                .andExpect(jsonPath("$.accountsUpdated").value(1))
+                .andExpect(jsonPath("$.changes").value(5));
+    }
+
+    @Test
+    void updateProfileErrors() throws Exception {
+        when(sp.updateProfile(anyString(), eq("CL99999999"), any(ProfileUpdateRequest.class))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1404", "CLISP003 CLIENT CL99999999 NOT FOUND")));
+        when(sp.updateProfile(anyString(), eq("CL00003020"), any(ProfileUpdateRequest.class))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1005",
+                        "CLI-BR-005 MARGIN ACCOUNT: RISK TOLERANCE 2 BELOW 3")));
+        mvc.perform(put("/api/cli/clients/CL99999999/profile").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"objective\":\"GROWTH\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isNotFound());
+        mvc.perform(put("/api/cli/clients/CL00003020/profile").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"riskTolerance\":\"2\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.ruleId").value("CLI-BR-005"));
     }
 }

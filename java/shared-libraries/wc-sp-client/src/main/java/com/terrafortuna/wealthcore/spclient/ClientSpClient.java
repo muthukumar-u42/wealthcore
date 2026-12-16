@@ -144,6 +144,43 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP003 update profile (CL06, CLI-BR-024): saves the client investment profile and applies it to the
+     * client's accounts that are not closed with profile date = today; a save without changes is a refresh. Blank
+     * fields keep their values. 1001 bad input, 1005 CLI-BR-005 (margin account would drop below tolerance 3 /
+     * liquid net worth 25000), 1031 client closed, 1404 client not found. Idempotent on the request id (WC-SP-004).
+     */
+    public ProfileResult updateProfile(String requestId, String clientId, ProfileUpdateRequest r) {
+        return OrderSpClient.withRetry(() -> updateProfileOnce(requestId, clientId, r), ProfileResult::result);
+    }
+
+    public ProfileResult updateProfileOnce(String requestId, String clientId, ProfileUpdateRequest r) {
+        String sql = "CALL " + schema + ".clisp003(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String client = nz(clientId).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, client);
+            cs.setString(3, nz(r.objective()));
+            cs.setString(4, nz(r.riskTolerance()));
+            cs.setString(5, nz(r.timeHorizon()));
+            cs.setString(6, nz(r.liquidityNeed()));
+            cs.setString(7, nz(r.liquidNetWorth()));
+            cs.setString(8, nz(r.riskRating()));
+            cs.setString(9, nz(r.pepFlag()));
+            cs.setString(10, nz(r.w9Status()));
+            cs.setString(11, nz(r.user()));
+            for (int i = 12; i <= 21; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new ProfileResult(client, trim(cs.getString(12)), trim(cs.getString(13)),
+                    trim(cs.getString(14)), trim(cs.getString(15)), trim(cs.getString(16)),
+                    trim(cs.getString(17)), trim(cs.getString(18)), trim(cs.getString(19)),
+                    new SpResultCode(trim(cs.getString(20)), trim(cs.getString(21))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
