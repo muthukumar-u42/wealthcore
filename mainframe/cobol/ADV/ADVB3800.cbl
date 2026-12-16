@@ -484,6 +484,72 @@
            05  WS-PR-TAX                PIC S9(13)V99 COMP-3 VALUE 0.
        01  WS-GL-WORK.
            05  WS-GL-KIND               PIC X(8).
+       01  WS-RATE-BANDS.
+           05  WS-RB-N                  PIC S9(3) COMP VALUE 0.
+           05  WS-RB-E OCCURS 20.
+               10  WRB-RATE             PIC S9(1)V9(4) COMP-3.
+               10  WRB-ADVISORS         PIC S9(5) COMP.
+               10  WRB-PROD             PIC S9(13)V99 COMP-3.
+               10  WRB-GROSS            PIC S9(13)V99 COMP-3.
+               10  WRB-NET              PIC S9(13)V99 COMP-3.
+               10  WRB-T12-MIN          PIC S9(11)V99 COMP-3.
+               10  WRB-T12-MAX          PIC S9(11)V99 COMP-3.
+       01  WS-DAILY-TAB.
+           05  WS-DY-N                  PIC S9(3) COMP VALUE 0.
+           05  WS-SW-DY                 PIC X(40).
+           05  WS-DY-E OCCURS 40.
+               10  WDY-DATE             PIC 9(8).
+               10  WDY-LEGS             PIC S9(6) COMP.
+               10  WDY-CLAWS            PIC S9(6) COMP.
+               10  WDY-CREDIT           PIC S9(13)V99 COMP-3.
+               10  WDY-PAYOUT           PIC S9(13)V99 COMP-3.
+       01  WS-SOURCE-TAB.
+           05  WS-SC-E OCCURS 7.
+               10  WSC-LEGS             PIC S9(6) COMP.
+               10  WSC-CREDIT           PIC S9(13)V99 COMP-3.
+               10  WSC-PAYOUT           PIC S9(13)V99 COMP-3.
+               10  WSC-UPLIFT           PIC S9(13)V99 COMP-3.
+               10  WSC-PRIMARY          PIC S9(13)V99 COMP-3.
+               10  WSC-SECONDARY        PIC S9(13)V99 COMP-3.
+       01  WS-LEG-AUDIT.
+           05  WS-LA-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-LA-LEGS               PIC S9(7) COMP VALUE 0.
+           05  WS-LA-MATCH              PIC S9(7) COMP VALUE 0.
+           05  WS-LA-NOST               PIC S9(7) COMP VALUE 0.
+           05  WS-LA-RATE-DIFF          PIC S9(7) COMP VALUE 0.
+           05  WS-LA-PAY-DIFF           PIC S9(7) COMP VALUE 0.
+           05  WS-LA-E OCCURS 2000.
+               10  WLA-ADV              PIC X(8).
+               10  WLA-TRADE            PIC X(20).
+               10  WLA-LEG              PIC 9(1).
+               10  WLA-KIND             PIC X(2).
+               10  WLA-CREDIT           PIC S9(9)V99 COMP-3.
+               10  WLA-SRATE            PIC S9(1)V9(4) COMP-3.
+               10  WLA-RATE             PIC S9(1)V9(4) COMP-3.
+               10  WLA-SPAY             PIC S9(9)V99 COMP-3.
+               10  WLA-PAY              PIC S9(9)V99 COMP-3.
+               10  WLA-FLAGS            PIC X(8).
+       01  WS-EXCEPTION-TAB.
+           05  WS-EX-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-EX-CODE               PIC X(4).
+           05  WS-EX-TEXT               PIC X(44).
+           05  WS-EX-E OCCURS 2000.
+               10  WEX-ADV              PIC X(8).
+               10  WEX-CODE             PIC X(4).
+               10  WEX-TEXT             PIC X(44).
+               10  WEX-NET              PIC S9(11)V99 COMP-3.
+               10  WEX-RECV             PIC S9(9)V99 COMP-3.
+       01  WS-TEAM-TAB.
+           05  WS-TM-N                  PIC S9(4) COMP VALUE 0.
+           05  WS-TM-E OCCURS 200.
+               10  WTM-TEAM             PIC X(8).
+               10  WTM-MEMBERS          PIC S9(5) COMP.
+               10  WTM-PROD             PIC S9(13)V99 COMP-3.
+               10  WTM-GROSS            PIC S9(13)V99 COMP-3.
+               10  WTM-NET              PIC S9(13)V99 COMP-3.
+               10  WTM-AVG              PIC S9(13)V99 COMP-3.
+               10  WTM-TOP-PROD         PIC S9(13)V99 COMP-3.
+               10  WTM-TOP-ADV          PIC X(8).
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'ADVB3800' TO WS-PGM-ID
@@ -526,6 +592,7 @@
                PERFORM 4400-RECONCILE
                PERFORM 4600-ACCUMULATE
            END-PERFORM
+           PERFORM 6000-BUILD-ANALYSIS
            PERFORM 0300-WRITE-OUTPUTS
            PERFORM 8000-CONTROL-REPORT
            PERFORM 0900-CLOSE-FILES
@@ -1353,6 +1420,7 @@
        3140-LEG-CHECKS.
            IF WL-STATUS(WS-L) = 'L'
                ADD 1 TO WR-UNACCR-CNT(WS-A)
+               MOVE 'HELD' TO WR-STATUS(WS-A)
            END-IF
            IF WL-PCT(WS-L) <= 0 OR WL-PCT(WS-L) > 100
                MOVE 'ADV-BR-002' TO ER-RULE-ID
@@ -1804,8 +1872,9 @@
            IF WR-UNACCR-CNT(WS-A) > 0
                MOVE 'ADV-BR-060' TO ER-RULE-ID
                MOVE WR-ADV(WS-A) TO ER-RECORD-KEY
-               MOVE 'LEGS NOT ACCRUED BY JADVACCR' TO ER-MESSAGE
-               MOVE 4 TO ER-SEVERITY
+               MOVE 'LEGS NOT ACCRUED BY JADVACCR - ADVISOR HELD'
+                 TO ER-MESSAGE
+               MOVE 8 TO ER-SEVERITY
                PERFORM 9200-WRITE-REJECT
            END-IF
            COMPUTE WR-ACCR-DIFF(WS-A) = WR-PAY-COMM(WS-A)
@@ -2240,7 +2309,8 @@
            PERFORM 8300-CTL-RECON
            PERFORM 8400-CTL-NOTES
            PERFORM 8500-CTL-SUNSETS
-           PERFORM 8050-CTL-TOTALS.
+           PERFORM 8050-CTL-TOTALS
+           PERFORM 8700-CTL-ANALYSIS.
        8610-CTL-PAGE.
            ADD 1 TO WS-CT-PAGE
            MOVE SPACES TO WS-CLINE
@@ -2563,7 +2633,7 @@
            MOVE 'ACCRUED LEG PAYOUT' TO WS-LBL
            MOVE WS-T-ACCRUED TO WS-AMT
            PERFORM 8016-CTL-AMOUNT
-           IF WS-CT-LINES > 52
+           IF WS-CT-LINES > 40
                PERFORM 8610-CTL-PAGE
            END-IF
            MOVE SPACES TO WS-CLINE
@@ -2583,5 +2653,498 @@
                MOVE ' PAYROLL EXTRACT DOES NOT FOOT' TO WS-CLINE
            END-IF
            PERFORM 8600-PUT-CTL.
+      *----------------------------------------------------------------*
+      * ANALYSIS TABLES BUILT AFTER THE CALCULATION                    *
+      *----------------------------------------------------------------*
+       6000-BUILD-ANALYSIS.
+           INITIALIZE WS-SOURCE-TAB.
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-STATUS(WS-A) NOT = 'HELD'
+                   PERFORM 6100-RATE-BAND-ADD
+                   PERFORM 6200-DAILY-ADD
+                   PERFORM 6300-SOURCE-ADD
+                   PERFORM 6400-LEG-AUDIT
+               END-IF
+               PERFORM 6500-EXCEPTION-ADD
+           END-PERFORM
+           PERFORM 6600-TEAM-ADD
+           PERFORM 6700-SORT-DAILY.
+      *----------------------------------------------------------------*
+      * RATE BAND DISTRIBUTION: ADVISORS AND AMOUNTS BY START RATE     *
+      *----------------------------------------------------------------*
+       6100-RATE-BAND-ADD.
+           MOVE 0 TO WS-FOUND
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RB-N
+               IF WRB-RATE(WS-K) = WR-RATE-START(WS-A)
+                   MOVE WS-K TO WS-FOUND
+               END-IF
+           END-PERFORM
+           IF WS-FOUND = 0 AND WS-RB-N < 20
+               ADD 1 TO WS-RB-N
+               MOVE WS-RB-N TO WS-FOUND
+               INITIALIZE WS-RB-E(WS-FOUND)
+               MOVE WR-RATE-START(WS-A) TO WRB-RATE(WS-FOUND)
+           END-IF
+           IF WS-FOUND = 0
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WRB-ADVISORS(WS-FOUND)
+           ADD WR-PROD-NET(WS-A) TO WRB-PROD(WS-FOUND)
+           ADD WR-GROSS(WS-A) TO WRB-GROSS(WS-FOUND)
+           ADD WR-NET(WS-A) TO WRB-NET(WS-FOUND)
+           IF WR-T12(WS-A) > WRB-T12-MAX(WS-FOUND)
+               MOVE WR-T12(WS-A) TO WRB-T12-MAX(WS-FOUND)
+           END-IF
+           IF WRB-T12-MIN(WS-FOUND) = 0 OR
+              WR-T12(WS-A) < WRB-T12-MIN(WS-FOUND)
+               MOVE WR-T12(WS-A) TO WRB-T12-MIN(WS-FOUND)
+           END-IF.
+      *----------------------------------------------------------------*
+      * PRODUCTION BY BUSINESS DATE                                    *
+      *----------------------------------------------------------------*
+       6200-DAILY-ADD.
+           IF WR-LEG-CNT(WS-A) = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM VARYING WS-L FROM WR-FIRST-LEG(WS-A) BY 1
+               UNTIL WS-L > WR-LAST-LEG(WS-A)
+               MOVE 0 TO WS-FOUND
+               PERFORM VARYING WS-K FROM 1 BY 1
+                   UNTIL WS-K > WS-DY-N
+                   IF WDY-DATE(WS-K) = WL-DATE(WS-L)
+                       MOVE WS-K TO WS-FOUND
+                   END-IF
+               END-PERFORM
+               IF WS-FOUND = 0 AND WS-DY-N < 40
+                   ADD 1 TO WS-DY-N
+                   MOVE WS-DY-N TO WS-FOUND
+                   INITIALIZE WS-DY-E(WS-FOUND)
+                   MOVE WL-DATE(WS-L) TO WDY-DATE(WS-FOUND)
+               END-IF
+               IF WS-FOUND > 0
+                   ADD 1 TO WDY-LEGS(WS-FOUND)
+                   ADD WL-CREDIT(WS-L) TO WDY-CREDIT(WS-FOUND)
+                   ADD WL-PAYOUT(WS-L) WL-UPLIFT(WS-L)
+                     TO WDY-PAYOUT(WS-FOUND)
+                   IF WL-KIND(WS-L) = 'SC' OR WL-KIND(WS-L) = 'XP'
+                       ADD 1 TO WDY-CLAWS(WS-FOUND)
+                   END-IF
+               END-IF
+           END-PERFORM.
+       6700-SORT-DAILY.
+           PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-DY-N
+               MOVE WS-DY-E(WS-I) TO WS-SW-DY
+               COMPUTE WS-J = WS-I - 1
+               MOVE 'Y' TO WS-SWAPPED
+               PERFORM UNTIL WS-J < 1 OR WS-SWAPPED = 'N'
+                   IF WDY-DATE(WS-J) > WS-SW-DY(1:8)
+                       MOVE WS-DY-E(WS-J) TO WS-DY-E(WS-J + 1)
+                       SUBTRACT 1 FROM WS-J
+                   ELSE
+                       MOVE 'N' TO WS-SWAPPED
+                   END-IF
+               END-PERFORM
+               MOVE WS-SW-DY TO WS-DY-E(WS-J + 1)
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * PRODUCTION AND PAYOUT BY SOURCE                                *
+      *----------------------------------------------------------------*
+       6300-SOURCE-ADD.
+           IF WR-LEG-CNT(WS-A) = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM VARYING WS-L FROM WR-FIRST-LEG(WS-A) BY 1
+               UNTIL WS-L > WR-LAST-LEG(WS-A)
+               EVALUATE WL-KIND(WS-L)
+                   WHEN 'FE'
+                       MOVE 2 TO WS-K
+                   WHEN 'TR'
+                       MOVE 3 TO WS-K
+                   WHEN 'SC'
+                       MOVE 4 TO WS-K
+                   WHEN 'XP'
+                       MOVE 5 TO WS-K
+                   WHEN OTHER
+                       MOVE 1 TO WS-K
+               END-EVALUATE
+               IF WL-FLAGS(WS-L)(2:1) = 'S'
+                   ADD 1 TO WSC-LEGS(6)
+                   ADD WL-CREDIT(WS-L) TO WSC-CREDIT(6)
+                   ADD WL-PAYOUT(WS-L) TO WSC-PAYOUT(6)
+               END-IF
+               IF WL-FLAGS(WS-L)(3:1) = 'H'
+                   ADD 1 TO WSC-LEGS(7)
+                   ADD WL-CREDIT(WS-L) TO WSC-CREDIT(7)
+                   ADD WL-PAYOUT(WS-L) TO WSC-PAYOUT(7)
+               END-IF
+               ADD 1 TO WSC-LEGS(WS-K)
+               ADD WL-CREDIT(WS-L) TO WSC-CREDIT(WS-K)
+               ADD WL-PAYOUT(WS-L) TO WSC-PAYOUT(WS-K)
+               ADD WL-UPLIFT(WS-L) TO WSC-UPLIFT(WS-K)
+               IF WL-ROLE(WS-L) = 'P'
+                   ADD WL-CREDIT(WS-L) TO WSC-PRIMARY(WS-K)
+               ELSE
+                   ADD WL-CREDIT(WS-L) TO WSC-SECONDARY(WS-K)
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * LEG AUDIT: RECOMPUTED RATE AND PAYOUT AGAINST THE VALUES       *
+      * STORED ON THE LEG BY THE ACCRUAL (JADVACCR)*
+      *----------------------------------------------------------------*
+       6400-LEG-AUDIT.
+           IF WR-LEG-CNT(WS-A) = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM VARYING WS-L FROM WR-FIRST-LEG(WS-A) BY 1
+               UNTIL WS-L > WR-LAST-LEG(WS-A)
+               ADD 1 TO WS-LA-LEGS
+               IF WL-STORED-RATE(WS-L) = 0 AND
+                  WL-STORED-PAY(WS-L) = 0
+                   ADD 1 TO WS-LA-NOST
+               ELSE
+                   IF WL-STORED-RATE(WS-L) NOT = WL-RATE(WS-L)
+                       ADD 1 TO WS-LA-RATE-DIFF
+                       PERFORM 6410-AUDIT-ADD
+                   END-IF
+                   IF WL-STORED-PAY(WS-L) NOT = WL-PAYOUT(WS-L)
+                       ADD 1 TO WS-LA-PAY-DIFF
+                       IF WL-STORED-RATE(WS-L) = WL-RATE(WS-L)
+                           PERFORM 6410-AUDIT-ADD
+                       END-IF
+                   END-IF
+                   IF WL-STORED-RATE(WS-L) = WL-RATE(WS-L) AND
+                      WL-STORED-PAY(WS-L) = WL-PAYOUT(WS-L)
+                       ADD 1 TO WS-LA-MATCH
+                   END-IF
+               END-IF
+           END-PERFORM.
+       6410-AUDIT-ADD.
+           IF WS-LA-N >= 2000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-LA-N
+           MOVE WS-LA-N TO WS-K
+           INITIALIZE WS-LA-E(WS-K)
+           MOVE WL-ADV(WS-L) TO WLA-ADV(WS-K)
+           MOVE WL-TRADE(WS-L) TO WLA-TRADE(WS-K)
+           MOVE WL-LEG(WS-L) TO WLA-LEG(WS-K)
+           MOVE WL-KIND(WS-L) TO WLA-KIND(WS-K)
+           MOVE WL-CREDIT(WS-L) TO WLA-CREDIT(WS-K)
+           MOVE WL-STORED-RATE(WS-L) TO WLA-SRATE(WS-K)
+           MOVE WL-RATE(WS-L) TO WLA-RATE(WS-K)
+           MOVE WL-STORED-PAY(WS-L) TO WLA-SPAY(WS-K)
+           MOVE WL-PAYOUT(WS-L) TO WLA-PAY(WS-K)
+           MOVE WL-FLAGS(WS-L) TO WLA-FLAGS(WS-K).
+      *----------------------------------------------------------------*
+      * EXCEPTIONS: HELD ADVISORS, RECEIVABLES, RECONCILIATION         *
+      * DIFFERENCES, TERMINATED ADVISORS PAID, UNACCRUED LEGS          *
+      *----------------------------------------------------------------*
+       6500-EXCEPTION-ADD.
+           IF WR-STATUS(WS-A) = 'HELD'
+               MOVE 'HELD' TO WS-EX-CODE
+               MOVE 'ADVISOR HELD - NO PAYOUT' TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-RECEIVABLE(WS-A) > 0
+               MOVE 'RECV' TO WS-EX-CODE
+               MOVE 'NET NEGATIVE - ADVISOR RECEIVABLE' TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-STORED-FOUND(WS-A) = 'Y' AND WR-DIFF(WS-A) NOT = 0
+               MOVE 'RDIF' TO WS-EX-CODE
+               MOVE 'ENGINE NET DIFFERS FROM STORED PAYOUT'
+                 TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-STORED-FOUND(WS-A) = 'N' AND
+              WR-STATUS(WS-A) NOT = 'HELD' AND WS-PAY-N > 0
+               MOVE 'NOST' TO WS-EX-CODE
+               MOVE 'NO STORED PAYOUT FOR A CALCULATED ADVISOR'
+                 TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-STATUS(WS-A) = 'TERM'
+               MOVE 'TERM' TO WS-EX-CODE
+               MOVE 'ADVISOR TERMINATED IN THE COMP MONTH'
+                 TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-NOTE-DUE(WS-A) > 0
+               MOVE 'NOTE' TO WS-EX-CODE
+               MOVE 'NOTE BALANCE DUE ON TERMINATION' TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF
+           IF WR-FOOT-OK(WS-A) = 'N'
+               MOVE 'FOOT' TO WS-EX-CODE
+               MOVE 'STATEMENT DOES NOT FOOT' TO WS-EX-TEXT
+               PERFORM 6510-EXC-STORE
+           END-IF.
+       6510-EXC-STORE.
+           IF WS-EX-N >= 2000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-EX-N
+           MOVE WS-EX-N TO WS-K
+           MOVE WR-ADV(WS-A) TO WEX-ADV(WS-K)
+           MOVE WS-EX-CODE TO WEX-CODE(WS-K)
+           MOVE WS-EX-TEXT TO WEX-TEXT(WS-K)
+           MOVE WR-NET(WS-A) TO WEX-NET(WS-K)
+           MOVE WR-RECEIVABLE(WS-A) TO WEX-RECV(WS-K).
+      *----------------------------------------------------------------*
+      * TEAMS (ADV-BR-004): PRODUCTION AND PAYOUT BY TEAM              *
+      *----------------------------------------------------------------*
+       6600-TEAM-ADD.
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-AI(WS-A) > 0 AND WR-STATUS(WS-A) NOT = 'HELD'
+                   MOVE WA-TEAM(WR-AI(WS-A)) TO WS-SW-ADV
+                   MOVE 0 TO WS-FOUND
+                   PERFORM VARYING WS-K FROM 1 BY 1
+                       UNTIL WS-K > WS-TM-N
+                       IF WTM-TEAM(WS-K) = WS-SW-ADV
+                           MOVE WS-K TO WS-FOUND
+                       END-IF
+                   END-PERFORM
+                   IF WS-FOUND = 0 AND WS-TM-N < 200
+                       ADD 1 TO WS-TM-N
+                       MOVE WS-TM-N TO WS-FOUND
+                       INITIALIZE WS-TM-E(WS-FOUND)
+                       MOVE WS-SW-ADV TO WTM-TEAM(WS-FOUND)
+                   END-IF
+                   IF WS-FOUND > 0
+                       ADD 1 TO WTM-MEMBERS(WS-FOUND)
+                       ADD WR-PROD-NET(WS-A) TO WTM-PROD(WS-FOUND)
+                       ADD WR-GROSS(WS-A) TO WTM-GROSS(WS-FOUND)
+                       ADD WR-NET(WS-A) TO WTM-NET(WS-FOUND)
+                       IF WR-PROD-NET(WS-A) >
+                          WTM-TOP-PROD(WS-FOUND)
+                           MOVE WR-PROD-NET(WS-A)
+                             TO WTM-TOP-PROD(WS-FOUND)
+                           MOVE WR-ADV(WS-A) TO WTM-TOP-ADV(WS-FOUND)
+                       END-IF
+                   END-IF
+               END-IF
+           END-PERFORM
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-TM-N
+               IF WTM-MEMBERS(WS-K) > 0
+                   COMPUTE WTM-AVG(WS-K) ROUNDED =
+                       WTM-PROD(WS-K) / WTM-MEMBERS(WS-K)
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * ANALYSIS SECTIONS OF THE CONTROL REPORT                        *
+      *----------------------------------------------------------------*
+       8700-CTL-ANALYSIS.
+           PERFORM 8710-CTL-RATE-BANDS
+           PERFORM 8720-CTL-SOURCES
+           PERFORM 8730-CTL-DAILY
+           PERFORM 8740-CTL-TEAMS
+           PERFORM 8750-CTL-LEG-AUDIT
+           PERFORM 8760-CTL-EXCEPTIONS.
+       8710-CTL-RATE-BANDS.
+           IF WS-RB-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PAYOUT DISTRIBUTION BY START RATE' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  RATE   ADVISORS      T12 LOWEST'
+                  '      T12 HIGHEST      PRODUCTION'
+                  '           GROSS             NET'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RB-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WRB-RATE(WS-K) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(3:6)
+               MOVE WRB-ADVISORS(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(12:6)
+               MOVE WRB-T12-MIN(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(19:18)
+               MOVE WRB-T12-MAX(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(38:18)
+               MOVE WRB-PROD(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(57:18)
+               MOVE WRB-GROSS(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(76:18)
+               MOVE WRB-NET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(95:18)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8720-CTL-SOURCES.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PRODUCTION AND PAYOUT BY SOURCE' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  SOURCE                       LEGS'
+                  '        CREDIT        PAYOUT        UPLIFT'
+                  '       PRIMARY     SECONDARY'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > 7
+               MOVE SPACES TO WS-CLINE
+               EVALUATE WS-K
+                   WHEN 1
+                       MOVE 'COMMISSION' TO WS-CLINE(3:24)
+                   WHEN 2
+                       MOVE 'FEE-BASED' TO WS-CLINE(3:24)
+                   WHEN 3
+                       MOVE 'TRAILS' TO WS-CLINE(3:24)
+                   WHEN 4
+                       MOVE 'SAME-PERIOD CLAWBACK' TO WS-CLINE(3:24)
+                   WHEN 5
+                       MOVE 'CROSS-PERIOD CLAWBACK' TO WS-CLINE(3:24)
+                   WHEN 6
+                       MOVE '  OF WHICH SMALL TICKET' TO WS-CLINE(3:24)
+                   WHEN OTHER
+                       MOVE '  OF WHICH HAIRCUT' TO WS-CLINE(3:24)
+               END-EVALUATE
+               MOVE WSC-LEGS(WS-K) TO WS-E-CNT
+               MOVE WS-E-CNT TO WS-CLINE(28:9)
+               MOVE WSC-CREDIT(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(38:14)
+               MOVE WSC-PAYOUT(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(53:14)
+               MOVE WSC-UPLIFT(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(68:14)
+               MOVE WSC-PRIMARY(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(83:14)
+               MOVE WSC-SECONDARY(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(98:14)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8730-CTL-DAILY.
+           IF WS-DY-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PRODUCTION BY BUSINESS DATE' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  DATE        LEGS  CLAWBACKS          CREDIT'
+                  '    PAYOUT + UPLIFT   CUMULATIVE CREDIT'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE 0 TO WS-CUM
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-DY-N
+               ADD WDY-CREDIT(WS-K) TO WS-CUM
+               MOVE SPACES TO WS-CLINE
+               MOVE WDY-DATE(WS-K) TO WS-CLINE(3:8)
+               MOVE WDY-LEGS(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(13:6)
+               MOVE WDY-CLAWS(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(21:6)
+               MOVE WDY-CREDIT(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(28:18)
+               MOVE WDY-PAYOUT(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(47:18)
+               MOVE WS-CUM TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(66:18)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8740-CTL-TEAMS.
+           IF WS-TM-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'BY TEAM' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  TEAM      MEMBERS      PRODUCTION'
+                  '           GROSS             NET'
+                  '  AVG PRODUCTION  TOP ADVISOR'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-TM-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WTM-TEAM(WS-K) TO WS-CLINE(3:8)
+               MOVE WTM-MEMBERS(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(13:6)
+               MOVE WTM-PROD(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(20:18)
+               MOVE WTM-GROSS(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(39:18)
+               MOVE WTM-NET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(58:18)
+               MOVE WTM-AVG(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(77:18)
+               MOVE WTM-TOP-ADV(WS-K) TO WS-CLINE(98:8)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8750-CTL-LEG-AUDIT.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'LEG AUDIT AGAINST THE ACCRUAL' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE 'LEGS CHECKED' TO WS-LBL
+           MOVE WS-LA-LEGS TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'RATE AND PAYOUT MATCH ACCRUAL' TO WS-LBL
+           MOVE WS-LA-MATCH TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'LEGS WITHOUT ACCRUED VALUES' TO WS-LBL
+           MOVE WS-LA-NOST TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'RATE DIFFERS' TO WS-LBL
+           MOVE WS-LA-RATE-DIFF TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'PAYOUT DIFFERS' TO WS-LBL
+           MOVE WS-LA-PAY-DIFF TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           IF WS-LA-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           MOVE SPACES TO WS-CLINE
+           STRING '  ADVISOR  TRADE ID             L K'
+                  '        CREDIT  ACCR RT  ENG RT'
+                  '  ACCRUED PAY   ENGINE PAY FLAGS'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-LA-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WLA-ADV(WS-K) TO WS-CLINE(3:8)
+               MOVE WLA-TRADE(WS-K) TO WS-CLINE(12:20)
+               MOVE WLA-LEG(WS-K) TO WS-CLINE(33:1)
+               MOVE WLA-KIND(WS-K) TO WS-CLINE(35:2)
+               MOVE WLA-CREDIT(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(38:14)
+               MOVE WLA-SRATE(WS-K) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(54:6)
+               MOVE WLA-RATE(WS-K) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(63:6)
+               MOVE WLA-SPAY(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(70:14)
+               MOVE WLA-PAY(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(85:14)
+               MOVE WLA-FLAGS(WS-K) TO WS-CLINE(101:6)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8760-CTL-EXCEPTIONS.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'EXCEPTION LIST' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           IF WS-EX-N = 0
+               MOVE '   NONE' TO WS-CLINE
+               PERFORM 8600-PUT-CTL
+               EXIT PARAGRAPH
+           END-IF
+           MOVE SPACES TO WS-CLINE
+           STRING '  ADVISOR  CODE  DESCRIPTION'
+                  '                                  NET PAY'
+                  '      RECEIVABLE'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-EX-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WEX-ADV(WS-K) TO WS-CLINE(3:8)
+               MOVE WEX-CODE(WS-K) TO WS-CLINE(12:4)
+               MOVE WEX-TEXT(WS-K) TO WS-CLINE(18:44)
+               MOVE WEX-NET(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(63:14)
+               MOVE WEX-RECV(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(78:14)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
        COPY WCPOSTP.
        COPY WCPSTD.
