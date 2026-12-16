@@ -47,4 +47,7 @@
            05  SC-W-REQ-ID              PIC X(36).
            05  SC-W-REQ-ST              PIC X(1).
       *> FIXED 600 BYTES: EVERY CSH PROGRAM DECLARES DFHCOMMAREA X(600)
-           05  FILLER                   PIC X(14).
+      *> JOURNAL CS07: TAX YEAR OF AN IRA CONTRIBUTION
+           05  SC-J-TAX-YEAR            PIC X(4).
+      *> FIXED 600 BYTES: EVERY CSH PROGRAM DECLARES DFHCOMMAREA X(600)
+           05  FILLER                   PIC X(10).

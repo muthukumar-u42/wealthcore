@@ -19,5 +19,8 @@ transactions:
   CS00: {program: CSHO0000, users: ["*"], title: "CASH MANAGEMENT MENU"}
   CS01: {program: CSHO0100, users: ["*"], title: "WIRE ENTRY"}
   CS02: {program: CSHO0200, users: ["*"], title: "WIRE VERIFY"}
+  CS05: {program: CSHO0500, users: ["*"], title: "WIRE APPROVAL QUEUE"}
+  CS06: {program: CSHO0600, users: ["*"], title: "WIRE STATUS"}
+  CS07: {program: CSHO0700, users: ["*"], title: "JOURNAL BETWEEN ACCOUNTS"}
   CS03: {program: CSHO0300, users: ["*"], title: "BALANCE INQUIRY"}
   CS04: {program: CSHO0400, users: ["*"], title: "CASH ACTIVITY BROWSE"}
