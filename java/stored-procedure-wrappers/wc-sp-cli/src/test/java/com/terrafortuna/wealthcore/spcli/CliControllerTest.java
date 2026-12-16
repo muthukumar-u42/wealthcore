@@ -18,6 +18,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
+import com.terrafortuna.wealthcore.spclient.KycResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.ProfileResult;
@@ -208,5 +209,27 @@ class CliControllerTest {
                         + "\"checker\":\"OPSANL01\",\"callback\":\"Y\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.resultCode").value("1030"));
+    }
+
+    @Test
+    void recordKycReviewCreated() throws Exception {
+        when(sp.recordKyc(anyString(), eq("CL00003090"), eq("KR"), isNull(), eq("CMPAML01"), isNull())).thenReturn(
+                new KycResult("CL00003090", "VER", "2027-12-16", "K526121612105426", "0000", "0000",
+                        new SpResultCode("0000", "CLI-BR-023 KYC REVIEW COMPLETED")));
+        mvc.perform(post("/api/cli/clients/CL00003090/kyc-results").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"resultType\":\"KR\",\"approver\":\"CMPAML01\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nextReview").value("2027-12-16"))
+                .andExpect(jsonPath("$.cipStatus").value("VER"));
+    }
+
+    @Test
+    void recordKycCipNotAwaitingIs422() throws Exception {
+        when(sp.recordKyc(anyString(), eq("CL00003001"), eq("CV"), isNull(), eq("CMPAML01"), isNull())).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1020", "CLI-BR-020 CIP NOT AWAITING DOCUMENTS")));
+        mvc.perform(post("/api/cli/clients/CL00003001/kyc-results").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"resultType\":\"CV\",\"approver\":\"CMPAML01\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.resultCode").value("1020"));
     }
 }

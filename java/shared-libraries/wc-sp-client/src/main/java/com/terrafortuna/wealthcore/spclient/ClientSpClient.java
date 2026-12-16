@@ -217,6 +217,40 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP005 record KYC result. {@code resultType}: CV CIP documentary verified (CLI-BR-020), AD AML watch-list
+     * decision T / F (CLI-BR-021), ED EDD approved (CLI-BR-022), KR periodic review completed (CLI-BR-023, lifts
+     * RST-KYC). 1001 bad input, 1020 CIP not awaiting documents, 1021 decision not T / F, 1031 client closed,
+     * 1404 client not found. Idempotent on the request id (WC-SP-004).
+     */
+    public KycResult recordKyc(String requestId, String clientId, String resultType, String decision, String approver,
+            String note) {
+        return OrderSpClient.withRetry(() -> recordKycOnce(requestId, clientId, resultType, decision, approver, note),
+                KycResult::result);
+    }
+
+    public KycResult recordKycOnce(String requestId, String clientId, String resultType, String decision,
+            String approver, String note) {
+        String sql = "CALL " + schema + ".clisp005(?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String client = nz(clientId).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, client);
+            cs.setString(3, nz(resultType));
+            cs.setString(4, nz(decision));
+            cs.setString(5, nz(approver));
+            cs.setString(6, nz(note));
+            for (int i = 7; i <= 13; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new KycResult(client, trim(cs.getString(7)), trim(cs.getString(8)), trim(cs.getString(9)),
+                    trim(cs.getString(10)), trim(cs.getString(11)),
+                    new SpResultCode(trim(cs.getString(12)), trim(cs.getString(13))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

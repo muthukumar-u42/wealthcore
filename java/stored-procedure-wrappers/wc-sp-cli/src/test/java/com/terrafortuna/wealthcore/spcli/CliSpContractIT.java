@@ -346,4 +346,75 @@ class CliSpContractIT {
                 ssi("A", "AC99999999", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "Y")))
                 .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
     }
+
+    @AfterAll
+    static void restoreKyc() {
+        if (jdbc == null) {
+            return;
+        }
+        jdbc.update("DELETE FROM wcl_cli.cli_restriction WHERE restriction_id IN ('AC00009010RST-OFAC',"
+                + " 'AC00009012RST-KYC')");
+        jdbc.update("UPDATE wcl_cli.cli_account SET status = 'OPEN' WHERE client_id = 'CL00003010'");
+        jdbc.update("DELETE FROM wcl_cli.cli_kyc_event WHERE payload ->> 'source' = 'CLISP005'");
+        jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP005'");
+    }
+
+    @Test
+    void kycCipDocumentaryVerificationOpensPendingAccounts() {
+        var opened = sp.openAccount(rid(), new OpenAccountRequest("CL00003096", "CA", "ADV10002", "", "", "", "{}"));
+        assertThat(opened.status()).isEqualTo("PENDING");
+        String req = rid();
+        var r = sp.recordKyc(req, "CL00003096", "CV", null, "CMPAML01", "documents received");
+        assertThat(r.cipStatus()).isEqualTo("VER");
+        assertThat(r.liftedCount()).isGreaterThanOrEqualTo(1);
+        assertThat(r.accountsChangedCount()).isGreaterThanOrEqualTo(1);
+        assertThat(sp.account(rid(), opened.accountNo(), null).status()).isEqualTo("OPEN");
+        assertThat(sp.account(rid(), opened.accountNo(), null).restrictions()).doesNotContain("RST-CIP");
+        // replay returns the same event
+        assertThat(sp.recordKyc(req, "CL00003096", "CV", null, "CMPAML01", null).eventId()).isEqualTo(r.eventId());
+        assertThatThrownBy(() -> sp.recordKyc(rid(), "CL00003096", "CV", null, "CMPAML01", null))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT AWAITING");
+        // put the client back to CIP pending: cipPendingClientGetsPendingAccountWithRstCip depends on it
+        jdbc.update("UPDATE wcl_cli.cli_client SET cip_status = 'PEND' WHERE client_id = 'CL00003096'");
+    }
+
+    @Test
+    void kycReviewLiftsRstKycAndSetsNextReview() {
+        String acct = jdbc.queryForObject("SELECT account_no FROM wcl_cli.cli_account WHERE client_id = 'CL00003012'"
+                + " ORDER BY account_no LIMIT 1", String.class);
+        jdbc.update("INSERT INTO wcl_cli.cli_restriction (restriction_id, account_no, code, reason, eff_from, eff_to)"
+                + " VALUES (?, ?, 'RST-KYC', 'KYC OVERDUE', DATE '2026-01-01', DATE '9999-12-31')"
+                + " ON CONFLICT ON CONSTRAINT cli_restriction_pk DO UPDATE SET eff_to = DATE '9999-12-31'",
+                acct + "RST-KYC", acct);
+        var r = sp.recordKyc(rid(), "CL00003012", "kr", null, "OPS01", "periodic review");
+        assertThat(r.liftedCount()).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT eff_to < CURRENT_DATE FROM wcl_cli.cli_restriction"
+                + " WHERE restriction_id = ?", Boolean.class, acct + "RST-KYC")).isTrue();
+        int months = jdbc.queryForObject("SELECT (EXTRACT(YEAR FROM AGE(CAST(? AS DATE), CURRENT_DATE)) * 12"
+                + " + EXTRACT(MONTH FROM AGE(CAST(? AS DATE), CURRENT_DATE)))::int", Integer.class,
+                r.nextReview(), r.nextReview());
+        String rating = jdbc.queryForObject("SELECT TRIM(risk_rating) FROM wcl_cli.cli_client WHERE client_id ="
+                + " 'CL00003012'", String.class);
+        assertThat(months).isEqualTo("HIGH".equals(rating) ? 12 : "MED".equals(rating) ? 24 : 36);
+    }
+
+    @Test
+    void kycAmlDecisionAndValidation() {
+        var f = sp.recordKyc(rid(), "CL00003010", "AD", "F", "CMPAML01", "false positive");
+        assertThat(f.result().message()).contains("FALSE POSITIVE");
+        var t = sp.recordKyc(rid(), "CL00003010", "AD", "T", "CMPAML01", "true match");
+        assertThat(t.accountsChangedCount()).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_restriction r JOIN wcl_cli.cli_account a"
+                + " ON a.account_no = r.account_no WHERE a.client_id = 'CL00003010' AND r.code = 'RST-OFAC'"
+                + " AND r.eff_to >= CURRENT_DATE", Integer.class)).isGreaterThanOrEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_account WHERE client_id = 'CL00003010'"
+                + " AND status = 'RESTRICTED'", Integer.class)).isGreaterThanOrEqualTo(1);
+        assertThatThrownBy(() -> sp.recordKyc(rid(), "CL00003010", "AD", "X", "CMPAML01", null))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("T OR F");
+        assertThatThrownBy(() -> sp.recordKyc(rid(), "CL00003010", "ED", null, null, null))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("APPROVER");
+        assertThat(sp.recordKyc(rid(), "CL00003010", "ED", null, "CMPAML02", null).result().code()).isEqualTo("0000");
+        assertThatThrownBy(() -> sp.recordKyc(rid(), "CL99999999", "KR", null, "OPS01", null))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
+    }
 }

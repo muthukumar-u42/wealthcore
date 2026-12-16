@@ -6,6 +6,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
+import com.terrafortuna.wealthcore.spclient.KycResult;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.ProfileResult;
@@ -50,6 +51,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /api/cli/ssis -> CLISP004 add SSI (CL05, after maker-checker approval and call-back): 201 with the
  *       SSI id and the replaced SSI; 422 bad input (1001), maker = checker or call-back missing (1030), closed
  *       (1031) or RST-OFAC / RST-FRZE (1032); 404 unknown account / client (1404).</li>
+ *   <li>POST /api/cli/clients/{client}/kyc-results -> CLISP005 record KYC result (CV / AD / ED / KR): 201 with
+ *       CIP status, next review date, event id, restrictions lifted and accounts changed; 422 bad input or rule
+ *       (1001, 1020, 1021, 1031); 404 unknown client (1404).</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -166,6 +170,23 @@ public class CliController {
         body.put("replacedSsiId", r.replacedSsiId());
         body.put("accountNo", r.accountNo());
         body.put("clientId", r.clientId());
+        body.put("message", r.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @PostMapping("/clients/{client}/kyc-results")
+    public ResponseEntity<Map<String, Object>> recordKyc(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String client, @RequestBody KycResultRequest req) {
+        KycResult r = sp.recordKyc(Correlation.orNew(requestId), client, req.resultType(), req.decision(),
+                req.approver(), req.note());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("clientId", r.clientId());
+        body.put("cipStatus", r.cipStatus());
+        body.put("nextReview", r.nextReview());
+        body.put("eventId", r.eventId());
+        body.put("restrictionsLifted", r.liftedCount());
+        body.put("accountsChanged", r.accountsChangedCount());
         body.put("message", r.result().message());
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
