@@ -23,6 +23,8 @@ import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.ProfileResult;
 import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
+import com.terrafortuna.wealthcore.spclient.SsiRequest;
+import com.terrafortuna.wealthcore.spclient.SsiResult;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -181,5 +183,30 @@ class CliControllerTest {
                 .content("{\"riskTolerance\":\"2\",\"user\":\"CSV01\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.ruleId").value("CLI-BR-005"));
+    }
+
+    @Test
+    void addSsiCreated() throws Exception {
+        when(sp.addSsi(anyString(), any(SsiRequest.class))).thenReturn(new SsiResult("SIA00004417E", "",
+                "AC00004417", "CL00002201", new SpResultCode("0000", "SSI SIA00004417E ADDED (EQ DTC)")));
+        mvc.perform(post("/api/cli/ssis").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scope\":\"A\",\"accountNo\":\"AC00004417\",\"assetClass\":\"EQ\","
+                        + "\"method\":\"DTC\",\"dtcParticipant\":\"0947\",\"agentId\":\"021000021\","
+                        + "\"agentAccount\":\"12345678\",\"beneficiary\":\"SYNTH\",\"maker\":\"OPSANL01\","
+                        + "\"checker\":\"OPSSUP01\",\"callback\":\"Y\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ssiId").value("SIA00004417E"))
+                .andExpect(jsonPath("$.clientId").value("CL00002201"));
+    }
+
+    @Test
+    void addSsiMakerEqualsCheckerIs422() throws Exception {
+        when(sp.addSsi(anyString(), any(SsiRequest.class))).thenThrow(new WcException.BusinessRule(
+                new SpResultCode("1030", "CLISP004 MAKER AND CHECKER MUST DIFFER (OPSANL01)")));
+        mvc.perform(post("/api/cli/ssis").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"scope\":\"A\",\"accountNo\":\"AC00004417\",\"maker\":\"OPSANL01\","
+                        + "\"checker\":\"OPSANL01\",\"callback\":\"Y\"}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.resultCode").value("1030"));
     }
 }

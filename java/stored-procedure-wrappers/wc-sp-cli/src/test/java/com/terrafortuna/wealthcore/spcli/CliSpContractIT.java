@@ -9,6 +9,7 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
+import com.terrafortuna.wealthcore.spclient.SsiRequest;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -286,5 +287,63 @@ class CliSpContractIT {
         assertThat(ok.result().code()).isEqualTo("0000");
         assertThat(jdbc.queryForObject("SELECT time_horizon FROM wcl_cli.cli_account WHERE client_id = ?",
                 Integer.class, MARGIN_CLIENT)).isEqualTo(10);
+    }
+
+    static SsiRequest ssi(String scope, String acct, String client, String cls, String method, String dtc,
+            String maker, String checker, String cb) {
+        return new SsiRequest(scope, acct, client, cls, method, dtc, "021000021", "12345678", "SYNTH BENEFICIARY",
+                maker, checker, cb);
+    }
+
+    @AfterAll
+    static void dropSsis() {
+        if (jdbc != null) {
+            jdbc.update("DELETE FROM wcl_cli.cli_ssi");
+            jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP004'");
+        }
+    }
+
+    @Test
+    void cl05AddSsiReplaceKeepsHistoryAndReplays() {
+        String req = rid();
+        var a = sp.addSsi(req, ssi("A", "AC00004417", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "Y"));
+        assertThat(a.ssiId()).isEqualTo("SIA00004417E");
+        assertThat(a.replacedSsiId()).isEmpty();
+        assertThat(a.clientId()).isEqualTo("CL00002201");
+        var b = sp.addSsi(rid(), ssi("A", "AC00004417", null, "EQ", "DVP", "0123", "OPSANL01", "OPSSUP01", "Y"));
+        assertThat(b.replacedSsiId()).isEqualTo("SIA00004417E");
+        assertThat(jdbc.queryForObject("SELECT payload ->> 'method' FROM wcl_cli.cli_ssi WHERE ssi_id = ?",
+                String.class, "SIA00004417E")).isEqualTo("DVP");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_ssi WHERE ssi_id LIKE 'SIA00004417E-%'"
+                + " AND payload ->> 'status' = 'REPLACED'", Integer.class)).isEqualTo(1);
+        // another asset class is a separate SSI
+        var f = sp.addSsi(rid(), ssi("A", "AC00004417", null, "FI", "FED", null, "OPSANL01", "OPSSUP01", "Y"));
+        assertThat(f.ssiId()).isEqualTo("SIA00004417F");
+        // WC-SP-004 replay returns the first result
+        var again = sp.addSsi(req, ssi("A", "AC00004417", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "Y"));
+        assertThat(again.ssiId()).isEqualTo("SIA00004417E");
+        assertThat(again.result().message()).contains("ADDED");
+        var c = sp.addSsi(rid(), ssi("C", null, "CL00003001", "ALL", "WIRE", null, "OPSANL01", "OPSSUP01", "Y"));
+        assertThat(c.ssiId()).isEqualTo("SIC00003001A");
+        assertThat(c.accountNo()).isEmpty();
+    }
+
+    @Test
+    void cl05SsiControls() {
+        assertThatThrownBy(() -> sp.addSsi(rid(),
+                ssi("A", "AC00004417", null, "EQ", "DTC", "0947", "OPSANL01", "OPSANL01", "Y")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("MUST DIFFER");
+        assertThatThrownBy(() -> sp.addSsi(rid(),
+                ssi("A", "AC00004417", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "N")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("STL-BR-012");
+        assertThatThrownBy(() -> sp.addSsi(rid(),
+                ssi("A", "AC00004417", null, "EQ", "DVP", null, "OPSANL01", "OPSSUP01", "Y")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("DTC PARTICIPANT");
+        assertThatThrownBy(() -> sp.addSsi(rid(),
+                ssi("A", "AC00009001", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "Y")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("RST-OFAC");
+        assertThatThrownBy(() -> sp.addSsi(rid(),
+                ssi("A", "AC99999999", null, "EQ", "DTC", "0947", "OPSANL01", "OPSSUP01", "Y")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
     }
 }

@@ -181,6 +181,42 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP004 add SSI (CL05, STL-BR-012): stores an account-specific (scope A) or client-default (scope C) standing
+     * settlement instruction. An active SSI for the same scope, owner and asset class is replaced and kept as
+     * history. 1001 bad input, 1030 maker = checker or call-back not Y, 1031 closed, 1032 RST-OFAC / RST-FRZE
+     * active, 1404 account / client not found. Idempotent on the request id (WC-SP-004).
+     */
+    public SsiResult addSsi(String requestId, SsiRequest r) {
+        return OrderSpClient.withRetry(() -> addSsiOnce(requestId, r), SsiResult::result);
+    }
+
+    public SsiResult addSsiOnce(String requestId, SsiRequest r) {
+        String sql = "CALL " + schema + ".clisp004(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(r.scope()).toUpperCase());
+            cs.setString(3, nz(r.accountNo()).toUpperCase());
+            cs.setString(4, nz(r.clientId()).toUpperCase());
+            cs.setString(5, nz(r.assetClass()));
+            cs.setString(6, nz(r.method()));
+            cs.setString(7, nz(r.dtcParticipant()));
+            cs.setString(8, nz(r.agentId()));
+            cs.setString(9, nz(r.agentAccount()));
+            cs.setString(10, nz(r.beneficiary()));
+            cs.setString(11, nz(r.maker()));
+            cs.setString(12, nz(r.checker()));
+            cs.setString(13, nz(r.callback()));
+            for (int i = 14; i <= 19; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new SsiResult(trim(cs.getString(14)), trim(cs.getString(15)), trim(cs.getString(16)),
+                    trim(cs.getString(17)), new SpResultCode(trim(cs.getString(18)), trim(cs.getString(19))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

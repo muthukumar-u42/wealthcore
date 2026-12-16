@@ -11,6 +11,8 @@ import com.terrafortuna.wealthcore.spclient.OpenAccountResult;
 import com.terrafortuna.wealthcore.spclient.ProfileResult;
 import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.RestrictionResult;
+import com.terrafortuna.wealthcore.spclient.SsiRequest;
+import com.terrafortuna.wealthcore.spclient.SsiResult;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -45,6 +47,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>PUT /api/cli/clients/{client}/profile -> CLISP003 update profile (CL06): 200 with the profile after the
  *       save, refresh date, accounts updated and changes; blank fields keep their values; 422 bad input (1001),
  *       CLI-BR-005 margin guard (1005) or closed client (1031); 404 unknown client (1404).</li>
+ *   <li>POST /api/cli/ssis -> CLISP004 add SSI (CL05, after maker-checker approval and call-back): 201 with the
+ *       SSI id and the replaced SSI; 422 bad input (1001), maker = checker or call-back missing (1030), closed
+ *       (1031) or RST-OFAC / RST-FRZE (1032); 404 unknown account / client (1404).</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -149,6 +154,20 @@ public class CliController {
         body.put("changes", r.changeCount());
         body.put("message", r.result().message());
         return ResponseEntity.ok(body);
+    }
+
+    @PostMapping("/ssis")
+    public ResponseEntity<Map<String, Object>> addSsi(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestBody SsiRequest req) {
+        SsiResult r = sp.addSsi(Correlation.orNew(requestId), req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("ssiId", r.ssiId());
+        body.put("replacedSsiId", r.replacedSsiId());
+        body.put("accountNo", r.accountNo());
+        body.put("clientId", r.clientId());
+        body.put("message", r.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     private static Map<String, Object> closureBody(ClosureResult r) {
