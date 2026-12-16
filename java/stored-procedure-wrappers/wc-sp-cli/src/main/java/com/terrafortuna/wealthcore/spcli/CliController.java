@@ -4,6 +4,8 @@ package com.terrafortuna.wealthcore.spcli;
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
+import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
+import com.terrafortuna.wealthcore.spclient.BeneficiaryResult;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.KycResult;
@@ -54,6 +56,9 @@ import org.springframework.web.bind.annotation.RestController;
  *   <li>POST /api/cli/clients/{client}/kyc-results -> CLISP005 record KYC result (CV / AD / ED / KR): 201 with
  *       CIP status, next review date, event id, restrictions lifted and accounts changed; 422 bad input or rule
  *       (1001, 1020, 1021, 1031); 404 unknown client (1404).</li>
+ *   <li>POST /api/cli/accounts/{account}/beneficiaries -> CLISP008 (CL07) action A add / C change share / R
+ *       remove: 200 with the beneficiary id, active count and tier totals; 409 tier over 100, tier full or duplicate
+ *       name (1409); 422 bad input (1001) or closed account (1031); 404 unknown account / beneficiary (1404).</li>
  * </ul>
  * 422 business rule (1005 CLI-BR-005, 1006, 1020, 1021, 1031, 1001), 404 unknown client/account (1404),
  * 400 bad account type (1000), 503 technical. Java holds no master copy (GS-10).
@@ -189,6 +194,21 @@ public class CliController {
         body.put("accountsChanged", r.accountsChangedCount());
         body.put("message", r.result().message());
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @PostMapping("/accounts/{account}/beneficiaries")
+    public ResponseEntity<Map<String, Object>> beneficiary(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String account, @RequestBody BeneficiaryRequest req) {
+        BeneficiaryResult r = sp.beneficiary(Correlation.orNew(requestId), account, req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", r.accountNo());
+        body.put("beneficiaryId", r.beneficiaryId());
+        body.put("activeCount", r.activeCount().isBlank() ? 0 : Integer.parseInt(r.activeCount()));
+        body.put("primaryTotal", r.primaryTotal());
+        body.put("contingentTotal", r.contingentTotal());
+        body.put("message", r.result().message());
+        return ResponseEntity.ok(body);
     }
 
     private static Map<String, Object> closureBody(ClosureResult r) {

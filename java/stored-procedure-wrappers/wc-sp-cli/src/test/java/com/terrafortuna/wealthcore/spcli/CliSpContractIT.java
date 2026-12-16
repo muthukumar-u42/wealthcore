@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
+import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
 import com.terrafortuna.wealthcore.spclient.OpenAccountRequest;
 import com.terrafortuna.wealthcore.spclient.ProfileUpdateRequest;
 import com.terrafortuna.wealthcore.spclient.SsiRequest;
@@ -416,5 +417,51 @@ class CliSpContractIT {
         assertThat(sp.recordKyc(rid(), "CL00003010", "ED", null, "CMPAML02", null).result().code()).isEqualTo("0000");
         assertThatThrownBy(() -> sp.recordKyc(rid(), "CL99999999", "KR", null, "OPS01", null))
                 .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT FOUND");
+    }
+
+    static BeneficiaryRequest ben(String action, String id, String tier, String name, String rel, String share) {
+        return new BeneficiaryRequest(action, id, tier, name, rel, null, share, "CSV01");
+    }
+
+    @AfterAll
+    static void dropBeneficiaries() {
+        if (jdbc != null) {
+            jdbc.update("DELETE FROM wcl_cli.cli_beneficiary");
+            jdbc.update("DELETE FROM wcl_cli.cli_sp_request_log WHERE sp_name = 'CLISP008'");
+        }
+    }
+
+    @Test
+    void cl07BeneficiaryLifecycle() {
+        String acct = "AC00006120";
+        String req = rid();
+        var a = sp.beneficiary(req, acct, ben("A", null, "P", "SYNTH SPOUSE", "SPOUSE", "60"));
+        assertThat(a.beneficiaryId()).isEqualTo(acct + "B01");
+        assertThat(a.primaryTotal()).isEqualTo("60.00");
+        var b = sp.beneficiary(rid(), acct, ben("A", null, "P", "SYNTH CHILD", "CHILD", "40"));
+        assertThat(b.beneficiaryId()).isEqualTo(acct + "B02");
+        assertThat(b.primaryTotal()).isEqualTo("100.00");
+        assertThat(b.activeCount()).isEqualTo("0002");
+        // replay of the first add returns its outputs and adds nothing
+        var again = sp.beneficiary(req, acct, ben("A", null, "P", "SYNTH SPOUSE", "SPOUSE", "60"));
+        assertThat(again.beneficiaryId()).isEqualTo(acct + "B01");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_cli.cli_beneficiary", Integer.class)).isEqualTo(2);
+        assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("A", null, "P", "SYNTH THIRD", "OTHER", "1")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("EXCEEDS 100.00");
+        assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("A", null, "P", "synth spouse", "SPOUSE", "1")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("ALREADY A BENEFICIARY");
+        var k = sp.beneficiary(rid(), acct, ben("A", null, "K", "SYNTH SIBLING", "SIBLING", "100"));
+        assertThat(k.contingentTotal()).isEqualTo("100.00");
+        var c = sp.beneficiary(rid(), acct, ben("C", acct + "B01", null, null, null, "50.5"));
+        assertThat(c.primaryTotal()).isEqualTo("90.50");
+        var r = sp.beneficiary(rid(), acct, ben("R", acct + "B02", null, null, null, null));
+        assertThat(r.primaryTotal()).isEqualTo("50.50");
+        assertThat(r.activeCount()).isEqualTo("0002");
+        assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("R", acct + "B02", null, null, null, null)))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("NOT ACTIVE");
+        assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("A", null, "P", "X", "COUSIN", "1")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("RELATION");
+        assertThatThrownBy(() -> sp.beneficiary(rid(), acct, ben("A", null, "P", "X", "OTHER", "10.123")))
+                .isInstanceOf(WcException.BusinessRule.class).hasMessageContaining("SHARE");
     }
 }

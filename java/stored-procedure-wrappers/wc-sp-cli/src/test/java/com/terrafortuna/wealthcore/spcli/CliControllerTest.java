@@ -16,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AccountInfo;
+import com.terrafortuna.wealthcore.spclient.BeneficiaryRequest;
+import com.terrafortuna.wealthcore.spclient.BeneficiaryResult;
 import com.terrafortuna.wealthcore.spclient.ClientSpClient;
 import com.terrafortuna.wealthcore.spclient.ClosureResult;
 import com.terrafortuna.wealthcore.spclient.KycResult;
@@ -231,5 +233,30 @@ class CliControllerTest {
                 .content("{\"resultType\":\"CV\",\"approver\":\"CMPAML01\"}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.resultCode").value("1020"));
+    }
+
+    @Test
+    void beneficiaryAddReturnsTotals() throws Exception {
+        when(sp.beneficiary(anyString(), eq("AC00004417"), any(BeneficiaryRequest.class))).thenReturn(
+                new BeneficiaryResult("AC00004417", "AC00004417B01", "0001", "60.00", "0.00",
+                        new SpResultCode("0000", "BENEFICIARY AC00004417B01 ADDED (P 60.00%)")));
+        mvc.perform(post("/api/cli/accounts/AC00004417/beneficiaries").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"action\":\"A\",\"tier\":\"P\",\"name\":\"SYNTH SPOUSE\","
+                        + "\"relation\":\"SPOUSE\",\"share\":\"60\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.beneficiaryId").value("AC00004417B01"))
+                .andExpect(jsonPath("$.primaryTotal").value("60.00"))
+                .andExpect(jsonPath("$.activeCount").value(1));
+    }
+
+    @Test
+    void beneficiaryTierOver100IsConflict() throws Exception {
+        when(sp.beneficiary(anyString(), eq("AC00004417"), any(BeneficiaryRequest.class))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1409",
+                        "CLISP008 TIER P TOTAL 100.00 + 1.00 EXCEEDS 100.00")));
+        mvc.perform(post("/api/cli/accounts/AC00004417/beneficiaries").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"action\":\"A\",\"tier\":\"P\",\"name\":\"X\",\"relation\":\"OTHER\","
+                        + "\"share\":\"1\",\"user\":\"CSV01\"}"))
+                .andExpect(status().isConflict());
     }
 }

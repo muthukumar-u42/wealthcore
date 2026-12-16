@@ -251,6 +251,40 @@ public class ClientSpClient {
         });
     }
 
+    /**
+     * CLISP008 beneficiary maintenance (CL07): A add, C change share, R remove. The active shares of a tier never
+     * exceed 100.00 and a tier holds at most 10 (1409), duplicate name in a tier 1409, 1001 bad input, 1031 closed
+     * account, 1404 account / beneficiary not found. Idempotent on the request id (WC-SP-004).
+     */
+    public BeneficiaryResult beneficiary(String requestId, String accountNo, BeneficiaryRequest r) {
+        return OrderSpClient.withRetry(() -> beneficiaryOnce(requestId, accountNo, r), BeneficiaryResult::result);
+    }
+
+    public BeneficiaryResult beneficiaryOnce(String requestId, String accountNo, BeneficiaryRequest r) {
+        String sql = "CALL " + schema + ".clisp008(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String acct = nz(accountNo).toUpperCase();
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, acct);
+            cs.setString(3, nz(r.action()).toUpperCase());
+            cs.setString(4, nz(r.beneficiaryId()));
+            cs.setString(5, nz(r.tier()));
+            cs.setString(6, nz(r.name()));
+            cs.setString(7, nz(r.relation()));
+            cs.setString(8, nz(r.dob()));
+            cs.setString(9, nz(r.share()));
+            cs.setString(10, nz(r.user()));
+            for (int i = 11; i <= 16; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new BeneficiaryResult(acct, trim(cs.getString(11)), trim(cs.getString(12)),
+                    trim(cs.getString(13)), trim(cs.getString(14)),
+                    new SpResultCode(trim(cs.getString(15)), trim(cs.getString(16))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
