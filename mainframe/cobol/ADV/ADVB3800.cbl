@@ -550,6 +550,115 @@
                10  WTM-AVG              PIC S9(13)V99 COMP-3.
                10  WTM-TOP-PROD         PIC S9(13)V99 COMP-3.
                10  WTM-TOP-ADV          PIC X(8).
+       01  WS-NOTE-PROJ.
+           05  WS-NP-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-NP-BEHIND             PIC S9(5) COMP VALUE 0.
+           05  WS-NP-FORGIVEN           PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-NP-BALANCE            PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-NP-E OCCURS 1000.
+               10  WNP-ID               PIC X(10).
+               10  WNP-ADV              PIC X(8).
+               10  WNP-MONTHLY          PIC S9(9)V99 COMP-3.
+               10  WNP-ELAPSED          PIC S9(5) COMP.
+               10  WNP-REMAIN           PIC S9(5) COMP.
+               10  WNP-SCHED            PIC S9(9)V99 COMP-3.
+               10  WNP-IF-LEFT          PIC S9(9)V99 COMP-3.
+               10  WNP-END              PIC S9(7) COMP.
+               10  WNP-END-YYYY         PIC 9(4).
+               10  WNP-END-MM           PIC 9(2).
+               10  WNP-STATE            PIC X(16).
+       01  WS-RECV-AGE.
+           05  WS-RA-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-RA-TOTAL              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RA-OPEN               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RA-NEW                PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-RA-B-CNT              PIC S9(5) COMP OCCURS 3.
+           05  WS-RA-B-AMT              PIC S9(13)V99 COMP-3 OCCURS 3.
+           05  WS-RA-E OCCURS 2000.
+               10  WRA-ADV              PIC X(8).
+               10  WRA-PERIOD           PIC 9(6).
+               10  WRA-AMOUNT           PIC S9(9)V99 COMP-3.
+               10  WRA-AGE              PIC S9(5) COMP.
+               10  WRA-BUCKET           PIC X(14).
+               10  WRA-INST             PIC S9(9)V99 COMP-3.
+               10  WRA-RECOV            PIC S9(9)V99 COMP-3.
+               10  WRA-OPEN             PIC S9(9)V99 COMP-3.
+       01  WS-RANK-TAB.
+           05  WS-RK-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-RK-TOP5               PIC S9(3)V9(4) COMP-3 VALUE 0.
+           05  WS-SW-RK.
+               10  WS-SW-RK-ADV         PIC X(8).
+               10  WS-SW-RK-IDX         PIC S9(5) COMP.
+               10  WS-SW-RK-NET         PIC S9(11)V99 COMP-3.
+               10  WS-SW-RK-PROD        PIC S9(11)V99 COMP-3.
+               10  WS-SW-RK-GROSS       PIC S9(11)V99 COMP-3.
+               10  WS-SW-RK-RANK        PIC S9(5) COMP.
+               10  WS-SW-RK-SHARE       PIC S9(3)V9(4) COMP-3.
+               10  WS-SW-RK-CUM         PIC S9(5)V9(4) COMP-3.
+               10  WS-SW-RK-EFF         PIC S9(1)V9(6) COMP-3.
+           05  WS-RK-E OCCURS 1000.
+               10  WRK-ADV              PIC X(8).
+               10  WRK-IDX              PIC S9(5) COMP.
+               10  WRK-NET              PIC S9(11)V99 COMP-3.
+               10  WRK-PROD             PIC S9(11)V99 COMP-3.
+               10  WRK-GROSS            PIC S9(11)V99 COMP-3.
+               10  WRK-RANK             PIC S9(5) COMP.
+               10  WRK-SHARE            PIC S9(3)V9(4) COMP-3.
+               10  WRK-CUM              PIC S9(5)V9(4) COMP-3.
+               10  WRK-EFF-RATE         PIC S9(1)V9(6) COMP-3.
+       01  WS-YTD-TAB.
+           05  WS-YTD-GROSS             PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-YTD-NET               PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-YTD-DEFERRED          PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-YTD-E OCCURS 1000.
+               10  WY-MONTHS            PIC S9(3) COMP.
+               10  WY-GROSS             PIC S9(11)V99 COMP-3.
+               10  WY-NET               PIC S9(11)V99 COMP-3.
+               10  WY-DEFERRED          PIC S9(11)V99 COMP-3.
+       01  WS-DEFERRED-TAB.
+           05  WS-DF-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-DF-TOTAL              PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-DF-E OCCURS 1000.
+               10  WDF-ADV              PIC X(8).
+               10  WDF-MONTH            PIC S9(9)V99 COMP-3.
+               10  WDF-YTD              PIC S9(11)V99 COMP-3.
+               10  WDF-PRIOR            PIC S9(11)V99 COMP-3.
+               10  WDF-BALANCE          PIC S9(11)V99 COMP-3.
+               10  WDF-VEST-YEAR        PIC 9(4).
+               10  WDF-NOTE             PIC X(26).
+       01  WS-PREPAY-TAB.
+           05  WS-PC-N                  PIC S9(5) COMP VALUE 0.
+           05  WS-PC-FAIL               PIC S9(5) COMP VALUE 0.
+           05  WS-PC-E OCCURS 1000.
+               10  WPC-ADV              PIC X(8).
+               10  WPC-REG              PIC X(8).
+               10  WPC-STATUS           PIC X(8).
+               10  WPC-TENURE           PIC S9(5) COMP.
+               10  WPC-GRID             PIC X(10).
+               10  WPC-EFF              PIC S9(3)V9(4) COMP-3.
+               10  WPC-PCT-BAD          PIC S9(5) COMP.
+               10  WPC-DATE-BAD         PIC S9(5) COMP.
+               10  WPC-ROLE-BAD         PIC S9(5) COMP.
+               10  WPC-PRIMARY          PIC S9(5) COMP.
+               10  WPC-NOTE             PIC X(20).
+               10  WPC-RESULT           PIC X(4).
+       01  WS-SPLIT-SUM.
+           05  WS-SS-TOTAL              PIC S9(5) COMP.
+           05  WS-SS-ACTIVE             PIC S9(5) COMP.
+           05  WS-SS-EXPIRED            PIC S9(5) COMP.
+           05  WS-SS-BADSUM             PIC S9(5) COMP.
+           05  WS-SS-BADCNT             PIC S9(5) COMP.
+           05  WS-SS-BY-LEGS            PIC S9(5) COMP OCCURS 4.
+       01  WS-PAYROLL-CHECK.
+           05  WS-PY-CNT                PIC S9(7) COMP.
+           05  WS-PY-NET                PIC S9(13)V99 COMP-3.
+           05  WS-PY-TAX                PIC S9(13)V99 COMP-3.
+           05  WS-PY-NEG                PIC S9(7) COMP.
+           05  WS-PY-OK                 PIC X(1).
+       01  WS-EDIT-4.
+           05  WS-E-CNT4                PIC 9.
+       01  WS-GRID-TIER-WORK.
+           05  WS-GT-CNT                PIC S9(5) COMP VALUE 0.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'ADVB3800' TO WS-PGM-ID
@@ -593,6 +702,12 @@
                PERFORM 4600-ACCUMULATE
            END-PERFORM
            PERFORM 6000-BUILD-ANALYSIS
+           PERFORM 7000-NOTE-PROJECTION
+           PERFORM 7100-RECEIVABLE-AGEING
+           PERFORM 7200-RANK-ADVISORS
+           PERFORM 7300-YEAR-TO-DATE
+           PERFORM 7400-DEFERRED-BALANCES
+           PERFORM 7500-PREPAY-CHECKS
            PERFORM 0300-WRITE-OUTPUTS
            PERFORM 8000-CONTROL-REPORT
            PERFORM 0900-CLOSE-FILES
@@ -1942,6 +2057,7 @@
            END-PERFORM
            PERFORM 9530-POST-TRAILER
            PERFORM 5600-PAYROLL-TRAILER
+           PERFORM 7700-PAYROLL-CHECK
            DISPLAY 'ADVB3800 ADVISORS ' WS-RES-N ' PAID ' WS-N-PAID
                    ' HELD ' WS-N-HELD ' STATEMENTS ' WS-N-STMT
            DISPLAY 'ADVB3800 NET ' WS-T-NET ' GROSS ' WS-T-GROSS
@@ -2310,7 +2426,10 @@
            PERFORM 8400-CTL-NOTES
            PERFORM 8500-CTL-SUNSETS
            PERFORM 8050-CTL-TOTALS
-           PERFORM 8700-CTL-ANALYSIS.
+           PERFORM 8700-CTL-ANALYSIS
+           PERFORM 8800-CTL-PROJECTIONS
+           PERFORM 8900-CTL-CHECKS
+           PERFORM 8940-CTL-GRIDS.
        8610-CTL-PAGE.
            ADD 1 TO WS-CT-PAGE
            MOVE SPACES TO WS-CLINE
@@ -3145,6 +3264,783 @@
                MOVE WEX-RECV(WS-K) TO WS-E-AMT9
                MOVE WS-E-AMT9 TO WS-CLINE(78:14)
                PERFORM 8600-PUT-CTL
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * NOTE PROJECTION: FOR EACH NOTE, THE FORGIVENESS SCHEDULE FROM  *
+      * THE START PERIOD, MONTHS REMAINING AND THE PROJECTED END.      *
+      * ALSO THE YEAR-TO-DATE FORGIVENESS AND THE BALANCE THAT WOULD   *
+      * BE DUE IF THE ADVISOR LEFT AT THE END OF THE COMP MONTH.       *
+      *----------------------------------------------------------------*
+       7000-NOTE-PROJECTION.
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-NOTE-N
+               INITIALIZE WS-NP-E(WS-I)
+               MOVE WN-ID(WS-I) TO WNP-ID(WS-I)
+               MOVE WN-ADV(WS-I) TO WNP-ADV(WS-I)
+               IF WN-TERM(WS-I) > 0
+                   COMPUTE WNP-MONTHLY(WS-I) ROUNDED =
+                       WN-PRINCIPAL(WS-I) / WN-TERM(WS-I)
+               END-IF
+               COMPUTE WNP-ELAPSED(WS-I) =
+                   (WS-PER-YYYY * 12 + WS-PER-MM)
+                 - (FUNCTION NUMVAL(WN-START(WS-I)(1:4)) * 12
+                    + FUNCTION NUMVAL(WN-START(WS-I)(5:2))) + 1
+               IF WNP-ELAPSED(WS-I) < 0
+                   MOVE 0 TO WNP-ELAPSED(WS-I)
+               END-IF
+               COMPUTE WNP-REMAIN(WS-I) =
+                   WN-TERM(WS-I) - WN-FORG-CNT(WS-I)
+               IF WNP-REMAIN(WS-I) < 0
+                   MOVE 0 TO WNP-REMAIN(WS-I)
+               END-IF
+               COMPUTE WNP-SCHED(WS-I) =
+                   WNP-MONTHLY(WS-I) * WNP-ELAPSED(WS-I)
+               IF WNP-SCHED(WS-I) > WN-PRINCIPAL(WS-I)
+                   MOVE WN-PRINCIPAL(WS-I) TO WNP-SCHED(WS-I)
+               END-IF
+               COMPUTE WNP-IF-LEFT(WS-I) =
+                   WN-PRINCIPAL(WS-I) - WN-FORG-AMT(WS-I)
+               IF WN-STATUS(WS-I) = 'A' AND
+                  WN-FORG-CNT(WS-I) < WNP-ELAPSED(WS-I) AND
+                  WNP-ELAPSED(WS-I) <= WN-TERM(WS-I)
+                   MOVE 'BEHIND SCHEDULE' TO WNP-STATE(WS-I)
+                   ADD 1 TO WS-NP-BEHIND
+               ELSE
+                   IF WN-STATUS(WS-I) = 'A'
+                       MOVE 'ON SCHEDULE' TO WNP-STATE(WS-I)
+                   ELSE
+                       IF WN-STATUS(WS-I) = 'F'
+                           MOVE 'FULLY FORGIVEN' TO WNP-STATE(WS-I)
+                       ELSE
+                           MOVE 'TERMINATED' TO WNP-STATE(WS-I)
+                       END-IF
+                   END-IF
+               END-IF
+               COMPUTE WNP-END(WS-I) =
+                   FUNCTION NUMVAL(WN-START(WS-I)(1:4)) * 12
+                 + FUNCTION NUMVAL(WN-START(WS-I)(5:2))
+                 + WN-TERM(WS-I) - 1
+               COMPUTE WNP-END-YYYY(WS-I) = (WNP-END(WS-I) - 1) / 12
+               COMPUTE WNP-END-MM(WS-I) =
+                   WNP-END(WS-I) - WNP-END-YYYY(WS-I) * 12
+               ADD WN-FORG-AMT(WS-I) TO WS-NP-FORGIVEN
+               ADD WNP-IF-LEFT(WS-I) TO WS-NP-BALANCE
+           END-PERFORM
+           MOVE WS-NOTE-N TO WS-NP-N.
+      *----------------------------------------------------------------*
+      * RECEIVABLE AGEING: ADVISOR RECEIVABLES ON STORED PAYOUTS OF    *
+      * EARLIER MONTHS, BY MONTHS SINCE THEY AROSE, AND THE AMOUNT     *
+      * STILL TO RECOVER AFTER THIS MONTH'S INSTALMENT.                *
+      *----------------------------------------------------------------*
+       7100-RECEIVABLE-AGEING.
+           MOVE 0 TO WS-RA-N
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-PAY-N
+               IF WP-PERIOD(WS-I) < WS-PERIOD AND
+                  WP-RECEIVABLE(WS-I) > 0 AND WS-RA-N < 2000
+                   ADD 1 TO WS-RA-N
+                   MOVE WS-RA-N TO WS-K
+                   INITIALIZE WS-RA-E(WS-K)
+                   MOVE WP-ADV(WS-I) TO WRA-ADV(WS-K)
+                   MOVE WP-PERIOD(WS-I) TO WRA-PERIOD(WS-K)
+                   MOVE WP-RECEIVABLE(WS-I) TO WRA-AMOUNT(WS-K)
+                   COMPUTE WRA-AGE(WS-K) =
+                       (WS-PER-YYYY * 12 + WS-PER-MM)
+                     - (FUNCTION NUMVAL(WP-PERIOD(WS-I)(1:4)) * 12
+                        + FUNCTION NUMVAL(WP-PERIOD(WS-I)(5:2)))
+                   EVALUATE TRUE
+                       WHEN WRA-AGE(WS-K) <= 1
+                           MOVE '0-1 MONTHS' TO WRA-BUCKET(WS-K)
+                           ADD 1 TO WS-RA-B-CNT(1)
+                           ADD WRA-AMOUNT(WS-K) TO WS-RA-B-AMT(1)
+                       WHEN WRA-AGE(WS-K) <= 3
+                           MOVE '2-3 MONTHS' TO WRA-BUCKET(WS-K)
+                           ADD 1 TO WS-RA-B-CNT(2)
+                           ADD WRA-AMOUNT(WS-K) TO WS-RA-B-AMT(2)
+                       WHEN OTHER
+                           MOVE 'OVER 3 MONTHS' TO WRA-BUCKET(WS-K)
+                           ADD 1 TO WS-RA-B-CNT(3)
+                           ADD WRA-AMOUNT(WS-K) TO WS-RA-B-AMT(3)
+                   END-EVALUATE
+                   COMPUTE WRA-INST(WS-K) ROUNDED =
+                       WRA-AMOUNT(WS-K) / 3
+                   EVALUATE WRA-AGE(WS-K)
+                       WHEN 1
+                           MOVE WRA-INST(WS-K) TO WRA-RECOV(WS-K)
+                       WHEN 2
+                           COMPUTE WRA-RECOV(WS-K) = WRA-INST(WS-K) * 2
+                       WHEN OTHER
+                           MOVE WRA-AMOUNT(WS-K) TO WRA-RECOV(WS-K)
+                   END-EVALUATE
+                   IF WRA-AGE(WS-K) > 3
+                       MOVE WRA-AMOUNT(WS-K) TO WRA-OPEN(WS-K)
+                   ELSE
+                       COMPUTE WRA-OPEN(WS-K) =
+                           WRA-AMOUNT(WS-K) - WRA-RECOV(WS-K)
+                   END-IF
+                   ADD WRA-AMOUNT(WS-K) TO WS-RA-TOTAL
+                   ADD WRA-OPEN(WS-K) TO WS-RA-OPEN
+               END-IF
+           END-PERFORM
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-RECEIVABLE(WS-A) > 0
+                   ADD WR-RECEIVABLE(WS-A) TO WS-RA-NEW
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * ADVISOR RANKING BY NET PAY (DESCENDING), WITH SHARE OF THE     *
+      * TOTAL NET PAY AND CUMULATIVE SHARE (CONCENTRATION).            *
+      *----------------------------------------------------------------*
+       7200-RANK-ADVISORS.
+           MOVE 0 TO WS-RK-N
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-STATUS(WS-A) NOT = 'HELD'
+                   ADD 1 TO WS-RK-N
+                   MOVE WR-ADV(WS-A) TO WRK-ADV(WS-RK-N)
+                   MOVE WS-A TO WRK-IDX(WS-RK-N)
+                   MOVE WR-NET(WS-A) TO WRK-NET(WS-RK-N)
+                   MOVE WR-PROD-NET(WS-A) TO WRK-PROD(WS-RK-N)
+                   MOVE WR-GROSS(WS-A) TO WRK-GROSS(WS-RK-N)
+               END-IF
+           END-PERFORM
+           PERFORM VARYING WS-I FROM 2 BY 1 UNTIL WS-I > WS-RK-N
+               MOVE WS-RK-E(WS-I) TO WS-SW-RK
+               COMPUTE WS-J = WS-I - 1
+               MOVE 'Y' TO WS-SWAPPED
+               PERFORM UNTIL WS-J < 1 OR WS-SWAPPED = 'N'
+                   IF WRK-NET(WS-J) < WS-SW-RK-NET
+                       MOVE WS-RK-E(WS-J) TO WS-RK-E(WS-J + 1)
+                       SUBTRACT 1 FROM WS-J
+                   ELSE
+                       MOVE 'N' TO WS-SWAPPED
+                   END-IF
+               END-PERFORM
+               MOVE WS-SW-RK TO WS-RK-E(WS-J + 1)
+           END-PERFORM
+           MOVE 0 TO WS-CUM
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RK-N
+               MOVE WS-K TO WRK-RANK(WS-K)
+               IF WS-T-NET > 0
+                   COMPUTE WRK-SHARE(WS-K) ROUNDED =
+                       WRK-NET(WS-K) * 100 / WS-T-NET
+               ELSE
+                   MOVE 0 TO WRK-SHARE(WS-K)
+               END-IF
+               ADD WRK-SHARE(WS-K) TO WS-CUM
+               MOVE WS-CUM TO WRK-CUM(WS-K)
+               MOVE WRK-IDX(WS-K) TO WS-A
+               IF WRK-PROD(WS-K) > 0
+                   COMPUTE WRK-EFF-RATE(WS-K) ROUNDED =
+                       WRK-GROSS(WS-K) / WRK-PROD(WS-K)
+               ELSE
+                   MOVE 0 TO WRK-EFF-RATE(WS-K)
+               END-IF
+           END-PERFORM
+           MOVE 0 TO WS-RK-TOP5
+           PERFORM VARYING WS-K FROM 1 BY 1
+               UNTIL WS-K > WS-RK-N OR WS-K > 5
+               ADD WRK-SHARE(WS-K) TO WS-RK-TOP5
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * YEAR TO DATE: STORED PAYOUTS OF THE SAME YEAR UP TO AND        *
+      * INCLUDING THE COMP MONTH, PER ADVISOR.                         *
+      *----------------------------------------------------------------*
+       7300-YEAR-TO-DATE.
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               MOVE 0 TO WY-MONTHS(WS-A) WY-GROSS(WS-A)
+                         WY-NET(WS-A) WY-DEFERRED(WS-A)
+               PERFORM VARYING WS-I FROM 1 BY 1
+                   UNTIL WS-I > WS-PAY-N
+                   IF WP-ADV(WS-I) = WR-ADV(WS-A) AND
+                      WP-PERIOD(WS-I)(1:4) = WS-PERIOD(1:4) AND
+                      WP-PERIOD(WS-I) <= WS-PERIOD
+                       ADD 1 TO WY-MONTHS(WS-A)
+                       ADD WP-GROSS(WS-I) TO WY-GROSS(WS-A)
+                       COMPUTE WY-NET(WS-A) = WY-NET(WS-A)
+                           + WP-NET(WS-I) + WP-SUNSET(WS-I)
+                       ADD WP-DEFERRED(WS-I) TO WY-DEFERRED(WS-A)
+                   END-IF
+               END-PERFORM
+               IF WR-STORED-FOUND(WS-A) = 'N' AND
+                  WR-STATUS(WS-A) NOT = 'HELD'
+                   ADD 1 TO WY-MONTHS(WS-A)
+                   ADD WR-GROSS(WS-A) TO WY-GROSS(WS-A)
+                   ADD WR-NET(WS-A) TO WY-NET(WS-A)
+                   ADD WR-DEFERRED(WS-A) TO WY-DEFERRED(WS-A)
+               END-IF
+               ADD WY-GROSS(WS-A) TO WS-YTD-GROSS
+               ADD WY-NET(WS-A) TO WS-YTD-NET
+               ADD WY-DEFERRED(WS-A) TO WS-YTD-DEFERRED
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * DEFERRED COMPENSATION: MONTH DEFERRAL AND CUMULATIVE DEFERRED  *
+      * BALANCE FROM STORED PAYOUTS; VESTING IS 3 YEARS CLIFF FROM    *
+      * THE END OF THE PLAN YEAR (ADV-BR-050).                         *
+      *----------------------------------------------------------------*
+       7400-DEFERRED-BALANCES.
+           MOVE 0 TO WS-DF-N
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WY-DEFERRED(WS-A) > 0 OR WR-DEFERRED(WS-A) > 0
+                   ADD 1 TO WS-DF-N
+                   MOVE WS-DF-N TO WS-K
+                   INITIALIZE WS-DF-E(WS-K)
+                   MOVE WR-ADV(WS-A) TO WDF-ADV(WS-K)
+                   MOVE WR-DEFERRED(WS-A) TO WDF-MONTH(WS-K)
+                   MOVE WY-DEFERRED(WS-A) TO WDF-YTD(WS-K)
+                   MOVE 0 TO WDF-PRIOR(WS-K)
+                   PERFORM VARYING WS-I FROM 1 BY 1
+                       UNTIL WS-I > WS-PAY-N
+                       IF WP-ADV(WS-I) = WR-ADV(WS-A) AND
+                          WP-PERIOD(WS-I)(1:4) < WS-PERIOD(1:4)
+                           ADD WP-DEFERRED(WS-I) TO WDF-PRIOR(WS-K)
+                       END-IF
+                   END-PERFORM
+                   COMPUTE WDF-BALANCE(WS-K) =
+                       WDF-PRIOR(WS-K) + WDF-YTD(WS-K)
+                   COMPUTE WDF-VEST-YEAR(WS-K) = WS-PER-YYYY + 3
+                   IF WR-AI(WS-A) > 0
+                       IF WA-TERM(WR-AI(WS-A)) NOT = 0
+                           MOVE 'FORFEIT ON VOLUNTARY TERM?'
+                             TO WDF-NOTE(WS-K)
+                       ELSE
+                           MOVE 'UNVESTED' TO WDF-NOTE(WS-K)
+                       END-IF
+                   END-IF
+                   ADD WDF-BALANCE(WS-K) TO WS-DF-TOTAL
+               END-IF
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * NOTE PROJECTION, RECEIVABLE AGEING, RANKING, YEAR TO DATE AND  *
+      * DEFERRED BALANCES ON THE CONTROL REPORT                        *
+      *----------------------------------------------------------------*
+       8800-CTL-PROJECTIONS.
+           PERFORM 8810-CTL-NOTE-PROJ
+           PERFORM 8820-CTL-RECV-AGE
+           PERFORM 8830-CTL-RANKING
+           PERFORM 8840-CTL-YTD
+           PERFORM 8850-CTL-DEFERRED.
+       8810-CTL-NOTE-PROJ.
+           IF WS-NP-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'FORGIVABLE NOTE PROJECTION' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  NOTE       ADVISOR    MONTHLY PART'
+                  '  ELAPSED  LEFT   SCHEDULED'
+                  '   IF LEFT NOW  END     STATE'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > WS-NP-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WNP-ID(WS-I) TO WS-CLINE(3:10)
+               MOVE WNP-ADV(WS-I) TO WS-CLINE(14:8)
+               MOVE WNP-MONTHLY(WS-I) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(23:14)
+               MOVE WNP-ELAPSED(WS-I) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(38:6)
+               MOVE WNP-REMAIN(WS-I) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(45:6)
+               MOVE WNP-SCHED(WS-I) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(52:14)
+               MOVE WNP-IF-LEFT(WS-I) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(67:14)
+               MOVE WNP-END-YYYY(WS-I) TO WS-CLINE(83:4)
+               MOVE '-' TO WS-CLINE(87:1)
+               MOVE WNP-END-MM(WS-I) TO WS-CLINE(88:2)
+               MOVE WNP-STATE(WS-I) TO WS-CLINE(92:16)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE 'NOTES BEHIND SCHEDULE' TO WS-LBL
+           MOVE WS-NP-BEHIND TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'FORGIVEN TO DATE (ALL NOTES)' TO WS-LBL
+           MOVE WS-NP-FORGIVEN TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT
+           MOVE 'UNFORGIVEN BALANCE (ALL NOTES)' TO WS-LBL
+           MOVE WS-NP-BALANCE TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT.
+       8820-CTL-RECV-AGE.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'ADVISOR RECEIVABLE AGEING' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           IF WS-RA-N > 0
+               MOVE SPACES TO WS-CLINE
+               STRING '  ADVISOR  AROSE   AGE  BUCKET'
+                  '              AMOUNT    RECOVERED'
+                  '      STILL OPEN'
+                      DELIMITED BY SIZE INTO WS-CLINE
+               PERFORM 8600-PUT-CTL
+               PERFORM VARYING WS-K FROM 1 BY 1
+                   UNTIL WS-K > WS-RA-N
+                   MOVE SPACES TO WS-CLINE
+                   MOVE WRA-ADV(WS-K) TO WS-CLINE(3:8)
+                   MOVE WRA-PERIOD(WS-K) TO WS-CLINE(12:6)
+                   MOVE WRA-AGE(WS-K) TO WS-E-CNT6
+                   MOVE WS-E-CNT6 TO WS-CLINE(19:6)
+                   MOVE WRA-BUCKET(WS-K) TO WS-CLINE(26:14)
+                   MOVE WRA-AMOUNT(WS-K) TO WS-E-AMT9
+                   MOVE WS-E-AMT9 TO WS-CLINE(41:14)
+                   MOVE WRA-RECOV(WS-K) TO WS-E-AMT9
+                   MOVE WS-E-AMT9 TO WS-CLINE(56:14)
+                   MOVE WRA-OPEN(WS-K) TO WS-E-AMT9
+                   MOVE WS-E-AMT9 TO WS-CLINE(71:14)
+                   PERFORM 8600-PUT-CTL
+               END-PERFORM
+               MOVE '0-1 MONTHS' TO WS-LBL
+               MOVE WS-RA-B-CNT(1) TO WS-LBL-CNT
+               PERFORM 8015-CTL-COUNT
+               MOVE WS-RA-B-AMT(1) TO WS-AMT
+               PERFORM 8016-CTL-AMOUNT
+               MOVE '2-3 MONTHS' TO WS-LBL
+               MOVE WS-RA-B-CNT(2) TO WS-LBL-CNT
+               PERFORM 8015-CTL-COUNT
+               MOVE WS-RA-B-AMT(2) TO WS-AMT
+               PERFORM 8016-CTL-AMOUNT
+               MOVE 'OVER 3 MONTHS' TO WS-LBL
+               MOVE WS-RA-B-CNT(3) TO WS-LBL-CNT
+               PERFORM 8015-CTL-COUNT
+               MOVE WS-RA-B-AMT(3) TO WS-AMT
+               PERFORM 8016-CTL-AMOUNT
+           END-IF
+           MOVE 'EARLIER RECEIVABLES OUTSTANDING' TO WS-LBL
+           MOVE WS-RA-TOTAL TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT
+           MOVE 'STILL OPEN AFTER THIS MONTH' TO WS-LBL
+           MOVE WS-RA-OPEN TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT
+           MOVE 'NEW RECEIVABLES THIS MONTH' TO WS-LBL
+           MOVE WS-RA-NEW TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT.
+       8830-CTL-RANKING.
+           IF WS-RK-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           IF WS-CT-LINES > 48
+               PERFORM 8610-CTL-PAGE
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'ADVISOR RANKING BY NET PAY' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  RANK  ADVISOR        PRODUCTION'
+                  '           GROSS         NET PAY'
+                  '   SHARE%    CUM%  EFF RATE'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-RK-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WRK-RANK(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(3:6)
+               MOVE WRK-ADV(WS-K) TO WS-CLINE(10:8)
+               MOVE WRK-PROD(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(19:18)
+               MOVE WRK-GROSS(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(38:18)
+               MOVE WRK-NET(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(57:18)
+               MOVE WRK-SHARE(WS-K) TO WS-E-PCT
+               MOVE WS-E-PCT TO WS-CLINE(77:8)
+               MOVE WRK-CUM(WS-K) TO WS-E-PCT
+               MOVE WS-E-PCT TO WS-CLINE(86:8)
+               MOVE WRK-EFF-RATE(WS-K) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(97:6)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE SPACES TO WS-CLINE
+           MOVE 'TOP 5 ADVISORS SHARE OF NET PAY %' TO WS-CLINE(3:34)
+           MOVE WS-RK-TOP5 TO WS-E-PCT
+           MOVE WS-E-PCT TO WS-CLINE(40:8)
+           PERFORM 8600-PUT-CTL.
+       8840-CTL-YTD.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'YEAR TO DATE BY ADVISOR' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  ADVISOR  MONTHS       YTD GROSS'
+                  '        YTD NET PAY    YTD DEFERRED'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WR-ADV(WS-A) TO WS-CLINE(3:8)
+               MOVE WY-MONTHS(WS-A) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(12:6)
+               MOVE WY-GROSS(WS-A) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(19:18)
+               MOVE WY-NET(WS-A) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(38:18)
+               MOVE WY-DEFERRED(WS-A) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(57:18)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE SPACES TO WS-CLINE
+           MOVE 'TOTAL' TO WS-CLINE(3:5)
+           MOVE WS-YTD-GROSS TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-CLINE(19:18)
+           MOVE WS-YTD-NET TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-CLINE(38:18)
+           MOVE WS-YTD-DEFERRED TO WS-E-AMT
+           MOVE WS-E-AMT TO WS-CLINE(57:18)
+           PERFORM 8600-PUT-CTL.
+       8850-CTL-DEFERRED.
+           IF WS-DF-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'DEFERRED COMPENSATION BALANCES' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  ADVISOR    THIS MONTH      YTD DEFERRED'
+                  '     PRIOR YEARS         BALANCE  VESTS'
+                  '  STATUS'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-DF-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WDF-ADV(WS-K) TO WS-CLINE(3:8)
+               MOVE WDF-MONTH(WS-K) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(12:14)
+               MOVE WDF-YTD(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(27:18)
+               MOVE WDF-PRIOR(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(46:18)
+               MOVE WDF-BALANCE(WS-K) TO WS-E-AMT
+               MOVE WS-E-AMT TO WS-CLINE(65:18)
+               MOVE WDF-VEST-YEAR(WS-K) TO WS-CLINE(85:4)
+               MOVE WDF-NOTE(WS-K) TO WS-CLINE(91:26)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE 'TOTAL DEFERRED BALANCE' TO WS-LBL
+           MOVE WS-DF-TOTAL TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT.
+      *----------------------------------------------------------------*
+      * PRE-PAYMENT CHECKS PER ADVISOR: REGISTRATION, STATE LICENCE    *
+      * PRESENCE, GRID BOUNDS, EFFECTIVE RATE, SPLIT PERCENT TOTALS,   *
+      * LEG DATES INSIDE THE COMP MONTH, PAY DATE.                     *
+      *----------------------------------------------------------------*
+       7500-PREPAY-CHECKS.
+           MOVE 0 TO WS-PC-N
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               PERFORM 7510-CHECK-ADVISOR
+           END-PERFORM
+           PERFORM 7600-SPLIT-SUMMARY
+           CONTINUE.
+       7510-CHECK-ADVISOR.
+           IF WS-PC-N >= 1000
+               EXIT PARAGRAPH
+           END-IF
+           ADD 1 TO WS-PC-N
+           MOVE WS-PC-N TO WS-K
+           INITIALIZE WS-PC-E(WS-K)
+           MOVE WR-ADV(WS-A) TO WPC-ADV(WS-K)
+           MOVE 'PASS' TO WPC-RESULT(WS-K)
+           IF WR-AI(WS-A) = 0
+               MOVE 'NO MASTER' TO WPC-REG(WS-K)
+               MOVE 'FAIL' TO WPC-RESULT(WS-K)
+           ELSE
+               MOVE WR-AI(WS-A) TO WS-I
+               MOVE SPACES TO WPC-REG(WS-K)
+               IF WA-REG-S7(WS-I) = 'Y'
+                   MOVE 'S7' TO WPC-REG(WS-K)(1:2)
+               END-IF
+               IF WA-REG-ADV(WS-I) = 'Y'
+                   MOVE 'ADV' TO WPC-REG(WS-K)(4:3)
+               END-IF
+               IF WPC-REG(WS-K) = SPACES
+                   MOVE 'NONE' TO WPC-REG(WS-K)
+                   MOVE 'FAIL' TO WPC-RESULT(WS-K)
+               END-IF
+               MOVE WA-STATUS(WS-I) TO WPC-STATUS(WS-K)
+               COMPUTE WPC-TENURE(WS-K) =
+                   (WS-PER-YYYY * 12 + WS-PER-MM)
+                 - (FUNCTION NUMVAL(WA-HIRE(WS-I)(1:4)) * 12
+                    + FUNCTION NUMVAL(WA-HIRE(WS-I)(5:2)))
+               IF WA-HIRE(WS-I) = 0
+                   MOVE 0 TO WPC-TENURE(WS-K)
+               END-IF
+           END-IF
+           IF WR-GI(WS-A) > 0
+               MOVE WG-ID(WR-GI(WS-A)) TO WPC-GRID(WS-K)
+           END-IF
+           IF WR-RATE-START(WS-A) < 0.20 OR
+              WR-RATE-START(WS-A) > 0.46
+               MOVE 'RATE OUT OF BOUNDS' TO WPC-NOTE(WS-K)
+               MOVE 'FAIL' TO WPC-RESULT(WS-K)
+               ADD 1 TO WS-PC-FAIL
+           END-IF
+           IF WR-PROD-NET(WS-A) NOT = 0
+               COMPUTE WPC-EFF(WS-K) ROUNDED =
+                   WR-GROSS(WS-A) / WR-PROD-NET(WS-A)
+           END-IF
+           IF WR-LEG-CNT(WS-A) > 0
+               PERFORM 7520-CHECK-LEGS
+           END-IF
+           IF WR-STATUS(WS-A) = 'HELD'
+               MOVE 'HELD' TO WPC-RESULT(WS-K)
+           END-IF
+           IF WPC-RESULT(WS-K) = 'FAIL'
+               ADD 1 TO WS-PC-FAIL
+           END-IF.
+       7520-CHECK-LEGS.
+           MOVE 0 TO WPC-PCT-BAD(WS-K) WPC-DATE-BAD(WS-K)
+                     WPC-ROLE-BAD(WS-K)
+           PERFORM VARYING WS-L FROM WR-FIRST-LEG(WS-A) BY 1
+               UNTIL WS-L > WR-LAST-LEG(WS-A)
+               IF WL-PCT(WS-L) <= 0 OR WL-PCT(WS-L) > 100
+                   ADD 1 TO WPC-PCT-BAD(WS-K)
+               END-IF
+               IF WL-DATE(WS-L)(1:6) NOT = WS-PERIOD AND
+                  WL-KIND(WS-L) NOT = 'XP'
+                   ADD 1 TO WPC-DATE-BAD(WS-K)
+               END-IF
+               IF WL-ROLE(WS-L) NOT = 'P' AND
+                  WL-ROLE(WS-L) NOT = 'S' AND
+                  WL-ROLE(WS-L) NOT = ' '
+                   ADD 1 TO WPC-ROLE-BAD(WS-K)
+               END-IF
+               IF WL-ROLE(WS-L) = 'P'
+                   ADD 1 TO WPC-PRIMARY(WS-K)
+               END-IF
+           END-PERFORM
+           IF WPC-PCT-BAD(WS-K) > 0 OR WPC-DATE-BAD(WS-K) > 0
+               MOVE 'LEG DATA' TO WPC-NOTE(WS-K)
+               IF WPC-RESULT(WS-K) = 'PASS'
+                   MOVE 'WARN' TO WPC-RESULT(WS-K)
+               END-IF
+           END-IF.
+      *----------------------------------------------------------------*
+      * SPLIT AGREEMENT SUMMARY                                        *
+      *----------------------------------------------------------------*
+       7600-SPLIT-SUMMARY.
+           INITIALIZE WS-SPLIT-SUM
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-SPLT-N
+               ADD 1 TO WS-SS-TOTAL
+               IF WS-SA-STATUS(WS-K) = 'ACTIVE' OR
+                  WS-SA-STATUS(WS-K) = 'APPR' OR
+                  WS-SA-STATUS(WS-K) = 'APPROVED'
+                   ADD 1 TO WS-SS-ACTIVE
+               END-IF
+               IF WS-SA-TO(WS-K) NOT = 0 AND
+                  WS-SA-TO(WS-K) < WS-PERIOD * 100 + 1
+                   ADD 1 TO WS-SS-EXPIRED
+               END-IF
+               IF WS-SA-CNT(WS-K) > 1 AND
+                  WS-SA-PCT-SUM(WS-K) NOT = 100
+                   ADD 1 TO WS-SS-BADSUM
+               END-IF
+               IF WS-SA-CNT(WS-K) > 4 OR WS-SA-CNT(WS-K) = 0
+                   ADD 1 TO WS-SS-BADCNT
+               END-IF
+               EVALUATE WS-SA-CNT(WS-K)
+                   WHEN 1
+                       ADD 1 TO WS-SS-BY-LEGS(1)
+                   WHEN 2
+                       ADD 1 TO WS-SS-BY-LEGS(2)
+                   WHEN 3
+                       ADD 1 TO WS-SS-BY-LEGS(3)
+                   WHEN 4
+                       ADD 1 TO WS-SS-BY-LEGS(4)
+                   WHEN OTHER
+                       CONTINUE
+               END-EVALUATE
+           END-PERFORM.
+      *----------------------------------------------------------------*
+      * PAYROLL EXTRACT CHECK: DETAIL COUNT AND NET AGAINST THE RUN    *
+      *----------------------------------------------------------------*
+       7700-PAYROLL-CHECK.
+           MOVE 0 TO WS-PY-CNT WS-PY-NET WS-PY-TAX WS-PY-NEG
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-STATUS(WS-A) NOT = 'HELD'
+                   ADD 1 TO WS-PY-CNT
+                   ADD WR-NET(WS-A) TO WS-PY-NET
+                   ADD WR-TAXABLE(WS-A) TO WS-PY-TAX
+                   IF WR-NET(WS-A) < 0
+                       ADD 1 TO WS-PY-NEG
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-PY-CNT = WS-N-PAYROLL AND WS-PY-NET = WS-PR-NET
+               MOVE 'Y' TO WS-PY-OK
+           ELSE
+               MOVE 'N' TO WS-PY-OK
+           END-IF.
+      *----------------------------------------------------------------*
+      * PRE-PAYMENT CHECK, SPLIT AGREEMENT AND PAYROLL CHECK SECTIONS  *
+      *----------------------------------------------------------------*
+       8900-CTL-CHECKS.
+           PERFORM 8910-CTL-PREPAY
+           PERFORM 8920-CTL-SPLITS
+           PERFORM 8930-CTL-PAYROLL.
+       8910-CTL-PREPAY.
+           IF WS-PC-N = 0
+               EXIT PARAGRAPH
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PRE-PAYMENT CHECKS' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE SPACES TO WS-CLINE
+           STRING '  ADVISOR  REG      STATUS    TENURE'
+                  '  GRID        EFF RATE  PRIMARY'
+                  '  PCT BAD  DATE BAD  NOTE'
+                  '                 RESULT'
+                  DELIMITED BY SIZE INTO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-K FROM 1 BY 1 UNTIL WS-K > WS-PC-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WPC-ADV(WS-K) TO WS-CLINE(3:8)
+               MOVE WPC-REG(WS-K) TO WS-CLINE(12:8)
+               MOVE WPC-STATUS(WS-K) TO WS-CLINE(21:8)
+               MOVE WPC-TENURE(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(30:6)
+               MOVE WPC-GRID(WS-K) TO WS-CLINE(38:10)
+               MOVE WPC-EFF(WS-K) TO WS-E-PCT
+               MOVE WS-E-PCT TO WS-CLINE(50:8)
+               MOVE WPC-PRIMARY(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(60:6)
+               MOVE WPC-PCT-BAD(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(68:6)
+               MOVE WPC-DATE-BAD(WS-K) TO WS-E-CNT6
+               MOVE WS-E-CNT6 TO WS-CLINE(77:6)
+               MOVE WPC-NOTE(WS-K) TO WS-CLINE(85:20)
+               MOVE WPC-RESULT(WS-K) TO WS-CLINE(107:4)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM
+           MOVE 'ADVISORS FAILING PRE-PAYMENT CHECKS' TO WS-LBL
+           MOVE WS-PC-FAIL TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT.
+       8920-CTL-SPLITS.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'SPLIT AGREEMENTS' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE 'AGREEMENTS LOADED' TO WS-LBL
+           MOVE WS-SS-TOTAL TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'ACTIVE / APPROVED' TO WS-LBL
+           MOVE WS-SS-ACTIVE TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'EXPIRED BEFORE THE COMP MONTH' TO WS-LBL
+           MOVE WS-SS-EXPIRED TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'LEGS NOT SUMMING TO 100%' TO WS-LBL
+           MOVE WS-SS-BADSUM TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'LEG COUNT OUTSIDE 1-4' TO WS-LBL
+           MOVE WS-SS-BADCNT TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           PERFORM VARYING WS-I FROM 1 BY 1 UNTIL WS-I > 4
+               MOVE SPACES TO WS-LBL
+               MOVE WS-I TO WS-E-CNT4
+               STRING 'AGREEMENTS WITH ' WS-E-CNT4 ' LEG(S)'
+                   DELIMITED BY SIZE INTO WS-LBL
+               MOVE WS-SS-BY-LEGS(WS-I) TO WS-LBL-CNT
+               PERFORM 8015-CTL-COUNT
+           END-PERFORM.
+       8930-CTL-PAYROLL.
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PAYROLL EXTRACT CHECK' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           MOVE 'PAYROLL DETAIL RECORDS' TO WS-LBL
+           MOVE WS-N-PAYROLL TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'ADVISORS EXPECTED IN PAYROLL' TO WS-LBL
+           MOVE WS-PY-CNT TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE 'PAYROLL NET PAY' TO WS-LBL
+           MOVE WS-PY-NET TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT
+           MOVE 'PAYROLL TAXABLE COMPENSATION' TO WS-LBL
+           MOVE WS-PY-TAX TO WS-AMT
+           PERFORM 8016-CTL-AMOUNT
+           MOVE 'NEGATIVE PAYROLL AMOUNTS' TO WS-LBL
+           MOVE WS-PY-NEG TO WS-LBL-CNT
+           PERFORM 8015-CTL-COUNT
+           MOVE SPACES TO WS-CLINE
+           IF WS-PY-OK = 'Y'
+               MOVE ' PAYROLL EXTRACT AGREES WITH THE PAYOUT RUN'
+                 TO WS-CLINE
+           ELSE
+               MOVE ' PAYROLL EXTRACT DOES NOT AGREE WITH THE RUN'
+                 TO WS-CLINE
+           END-IF
+           PERFORM 8600-PUT-CTL.
+      *----------------------------------------------------------------*
+      * GRID TIERS AND RULE PARAMETERS USED BY THE RUN                 *
+      *----------------------------------------------------------------*
+       8940-CTL-GRIDS.
+           IF WS-CT-LINES > 46
+               PERFORM 8610-CTL-PAGE
+           END-IF
+           PERFORM 8620-CTL-SPACE
+           MOVE 'PAYOUT GRIDS USED' TO WS-CLINE
+           PERFORM 8600-PUT-CTL
+           PERFORM VARYING WS-G FROM 1 BY 1 UNTIL WS-G > WS-GRID-N
+               MOVE SPACES TO WS-CLINE
+               MOVE WG-ID(WS-G) TO WS-CLINE(3:10)
+               MOVE 'TIERS' TO WS-CLINE(14:5)
+               MOVE WG-TIER-CNT(WS-G) TO WS-CLINE(20:1)
+               PERFORM 8600-PUT-CTL
+               PERFORM VARYING WS-I FROM 1 BY 1
+                   UNTIL WS-I > WG-TIER-CNT(WS-G)
+                   MOVE SPACES TO WS-CLINE
+                   MOVE 'FROM T12' TO WS-CLINE(7:8)
+                   MOVE WG-FLOOR(WS-G, WS-I) TO WS-E-AMT
+                   MOVE WS-E-AMT TO WS-CLINE(16:18)
+                   MOVE 'RATE' TO WS-CLINE(36:4)
+                   MOVE WG-RATE(WS-G, WS-I) TO WS-E-RATE
+                   MOVE WS-E-RATE TO WS-CLINE(41:6)
+                   PERFORM 8950-TIER-ADVISORS
+                   MOVE 'ADVISORS STARTING IN TIER' TO WS-CLINE(50:25)
+                   MOVE WS-GT-CNT TO WS-E-CNT6
+                   MOVE WS-E-CNT6 TO WS-CLINE(76:6)
+                   PERFORM 8600-PUT-CTL
+               END-PERFORM
+               MOVE SPACES TO WS-CLINE
+               MOVE 'SMALL TICKET BELOW' TO WS-CLINE(7:18)
+               MOVE WG-SMALL-LIMIT(WS-G) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(26:14)
+               MOVE 'RATE' TO WS-CLINE(42:4)
+               MOVE WG-SMALL-RATE(WS-G) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(47:6)
+               PERFORM 8600-PUT-CTL
+               MOVE SPACES TO WS-CLINE
+               MOVE 'HAIRCUT WHEN DISCOUNT OVER %' TO WS-CLINE(7:28)
+               MOVE WG-HAIRCUT-PCT(WS-G) TO WS-E-PCT
+               MOVE WS-E-PCT TO WS-CLINE(36:8)
+               MOVE 'LESS' TO WS-CLINE(46:4)
+               MOVE WG-HAIRCUT(WS-G) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(51:6)
+               PERFORM 8600-PUT-CTL
+               MOVE SPACES TO WS-CLINE
+               MOVE 'GUARANTEE RATE' TO WS-CLINE(7:14)
+               MOVE WG-GUAR-RATE(WS-G) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(22:6)
+               MOVE 'DEFERRAL ABOVE' TO WS-CLINE(30:14)
+               MOVE WG-DEFER-THOLD(WS-G) TO WS-E-AMT9
+               MOVE WS-E-AMT9 TO WS-CLINE(45:14)
+               MOVE 'AT' TO WS-CLINE(61:2)
+               MOVE WG-DEFER-PCT(WS-G) TO WS-E-RATE
+               MOVE WS-E-RATE TO WS-CLINE(64:6)
+               PERFORM 8600-PUT-CTL
+           END-PERFORM.
+       8950-TIER-ADVISORS.
+           MOVE 0 TO WS-GT-CNT
+           PERFORM VARYING WS-A FROM 1 BY 1
+               UNTIL WS-A > WS-RES-N
+               IF WR-GI(WS-A) = WS-G AND
+                  WR-STATUS(WS-A) NOT = 'HELD' AND
+                  WR-T12(WS-A) >= WG-FLOOR(WS-G, WS-I)
+                   IF WS-I = WG-TIER-CNT(WS-G) OR
+                      WR-T12(WS-A) < WG-FLOOR(WS-G, WS-I + 1)
+                       ADD 1 TO WS-GT-CNT
+                   END-IF
+               END-IF
            END-PERFORM.
        COPY WCPOSTP.
        COPY WCPSTD.
