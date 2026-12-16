@@ -443,3 +443,28 @@ CLISP007:
     - {name: p_blockers,     type: "char(80)",   mode: out}
     - {name: p_result_code,  type: "char(4)",    mode: out}
     - {name: p_result_msg,   type: "char(200)",  mode: out}
+CLISP003:
+  schema: wcl_cli
+  module: CLISP003
+  params:
+    - {name: p_request_id,           type: "char(36)",   mode: in}
+    - {name: p_client_id,            type: "char(10)",   mode: in}
+    - {name: p_objective,            type: "char(12)",   mode: in}
+    - {name: p_risk_tolerance,       type: "char(1)",    mode: in}
+    - {name: p_time_horizon,         type: "char(2)",    mode: in}
+    - {name: p_liquidity_need,       type: "char(4)",    mode: in}
+    - {name: p_liquid_net_worth,     type: "char(15)",   mode: in}
+    - {name: p_risk_rating,          type: "char(4)",    mode: in}
+    - {name: p_pep_flag,             type: "char(1)",    mode: in}
+    - {name: p_w9_status,            type: "char(4)",    mode: in}
+    - {name: p_user,                 type: "char(8)",    mode: in}
+    - {name: p_out_objective,        type: "char(12)",   mode: out}
+    - {name: p_out_risk_tolerance,   type: "char(1)",    mode: out}
+    - {name: p_out_time_horizon,     type: "char(2)",    mode: out}
+    - {name: p_out_liquidity_need,   type: "char(4)",    mode: out}
+    - {name: p_out_liquid_net_worth, type: "char(17)",   mode: out}
+    - {name: p_profile_date,         type: "char(10)",   mode: out}
+    - {name: p_accounts,             type: "char(4)",    mode: out}
+    - {name: p_changes,              type: "char(1)",    mode: out}
+    - {name: p_result_code,          type: "char(4)",    mode: out}
+    - {name: p_result_msg,           type: "char(200)",  mode: out}
