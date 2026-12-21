@@ -15,4 +15,5 @@
            05  FA-EXCLUDED-AUM          PIC S9(13)V99   COMP-3.
            05  FA-FUNDING-DATE          PIC 9(8).
            05  FA-FUNDING-AUM           PIC S9(13)V99   COMP-3.
-           05  FILLER                   PIC X(98).
+           05  FILLER                   PIC X(97).
+           05  FA-FILLER-SEQ            PIC X(1).
