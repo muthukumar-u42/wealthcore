@@ -3,15 +3,22 @@
       * SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD.
       * LICENSED UNDER THE APACHE LICENSE, VERSION 2.0. SYNTHETIC DATA.
       *----------------------------------------------------------------*
-      * JOB JCSHSETL STEP CS010 (PREOPEN, AFTER JSTLSETL). FOR EVERY    *
-      * CLIENT TRADE SETTLED TODAY WITHOUT A CASH MOVE:                 *
-      *  BUY  -> DEBIT NET: FREE CASH FIRST, THEN SWEEP REDEMPTION, THEN*
-      *          MARGIN DEBIT (MARGIN ACCOUNTS); BUCKET C / S / M.      *
-      *  SELL -> CREDIT NET TO THE SWEEP (SWEEP ACCOUNTS) OR CASH.      *
-      * CANCEL RECORDS: IF THE ORIGINAL NEVER MOVED CASH (UNSETTLED)    *
-      * THE PENDING AMOUNT IS SIMPLY DROPPED - A ZERO CANCEL MOVE IS    *
-      * RECORDED; IF IT DID, THE MOVE IS REVERSED.                      *
-      * MOVE ID M + YYMMDD + 8-DIGIT SEQUENCE (SEQCTL CSH/MOVEID).      *
+      * JOB JCSHSETL STEP CS010 (PREOPEN, AFTER JSTLSETL). FOR EVERY   *
+      * CLIENT TRADE SETTLED TODAY WITHOUT A CASH MOVE:                *
+      *  BUCKET ALLOCATION BY CSHU2400 (CSH-BR-002):                   *
+      *  BUY  -> MARGIN ACCOUNT + MARGINABLE SECURITY WITH NO CASH     *
+      *          CREDIT: MARGIN BUCKET; ELSE FREE CASH, SWEEP          *
+      *          REDEMPTION, THEN MARGIN DEBIT (MARGIN ACCOUNTS);      *
+      *          BUCKET C / S / M. NON-MARGINABLE: ALWAYS TYPE 1.      *
+      *  SELL -> MARGIN DEBIT REPAID FIRST (MARGIN ACCOUNTS), ELSE TO  *
+      *          THE SWEEP (SWEEP ACCOUNTS) OR CASH.                   *
+      *  SHORT SALE (SS) -> SHORT BUCKET (CSH-BR-022), BUCKET H, TSEL. *
+      *  MARGINABLE FLAG FROM WCL.REF.SECMAST.KSDS; UNKNOWN SECURITY   *
+      *  TREATED AS MARGINABLE AND REJECTED (SEV 4).                   *
+      * CANCEL RECORDS: IF THE ORIGINAL NEVER MOVED CASH (UNSETTLED)   *
+      * THE PENDING AMOUNT IS SIMPLY DROPPED - A ZERO CANCEL MOVE IS   *
+      * RECORDED; IF IT DID, THE MOVE IS REVERSED.                     *
+      * MOVE ID M + YYMMDD + 8-DIGIT SEQUENCE (SEQCTL CSH/MOVEID).     *
       * I-O: TRDMAST, CSHBAL  OUT: MOVES(+1), GLPOSTIN(+1) (GLX.IN.STL)*
       * RULES : CSH-BR-001, CSH-BR-010, CSH-BR-011, CTR-BR-021         *
       *================================================================*
@@ -26,6 +33,9 @@
            SELECT BAL-FILE     ASSIGN TO CSHBAL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
                RECORD KEY IS CBF-KEY FILE STATUS IS WS-FS-CB.
+           SELECT SEC-FILE     ASSIGN TO SECMAST
+               ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
+               RECORD KEY IS SMF-KEY FILE STATUS IS WS-FS-SM.
            SELECT MOVE-FILE    ASSIGN TO MOVES
                ORGANIZATION IS SEQUENTIAL.
            SELECT GLPOST-FILE  ASSIGN TO GLPOSTIN
@@ -45,6 +55,10 @@
        01  CBF-REC.
            05  CBF-KEY                  PIC X(10).
            05  FILLER                   PIC X(190).
+       FD  SEC-FILE.
+       01  SMF-REC.
+           05  SMF-KEY                  PIC X(12).
+           05  FILLER                   PIC X(1188).
        FD  MOVE-FILE RECORDING MODE F.
        01  MOVE-OUT                     PIC X(150).
        FD  GLPOST-FILE RECORDING MODE F.
@@ -57,6 +71,9 @@
        COPY WCPGMWS.
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-CB                     PIC X(2).
+       01  WS-FS-SM                     PIC X(2).
+       01  WS-SEC-OK                    PIC X(1).
+       01  WS-MARGINABLE                PIC X(1).
        01  WS-SCAN-END                  PIC X(1).
        01  WS-NEED                      PIC S9(13)V99 COMP-3.
        01  WS-FROM-CASH                 PIC S9(13)V99 COMP-3.
@@ -70,6 +87,8 @@
        COPY WCTRDREC.
        COPY CSHCBALM.
        COPY CSHCMOVE.
+       COPY CSHPBALC.
+       COPY REFCSECM.
        COPY WCSEQLNK.
        COPY GLXCPOST.
        PROCEDURE DIVISION.
@@ -77,11 +96,13 @@
            MOVE 'CSHB2200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN I-O TRDMAST-FILE BAL-FILE
+           OPEN INPUT SEC-FILE
            OPEN OUTPUT MOVE-FILE GLPOST-FILE REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-TM NOT = '00' OR WS-FS-CB NOT = '00'
+              OR WS-FS-SM NOT = '00'
                MOVE 'U0101' TO RX-ABEND-CODE
-               MOVE 'OPEN FAILED ON TRDMAST OR CSHBAL'
+               MOVE 'OPEN FAILED ON TRDMAST, CSHBAL OR SECMAST'
                  TO RX-ABEND-REASON
                PERFORM 9900-ABEND
            END-IF
@@ -108,7 +129,7 @@
                END-IF
            END-PERFORM
            PERFORM 8200-TRAILERS
-           CLOSE TRDMAST-FILE BAL-FILE MOVE-FILE GLPOST-FILE
+           CLOSE TRDMAST-FILE BAL-FILE SEC-FILE MOVE-FILE GLPOST-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -117,11 +138,8 @@
            PERFORM 2900-READ-BALANCE
            INITIALIZE CSH-MOVE-REC
            MOVE 0 TO WS-FROM-CASH WS-FROM-SWEEP
-           IF TR-SIDE = 'B ' OR TR-SIDE = 'BC'
-               PERFORM 2100-DEBIT
-           ELSE
-               PERFORM 2200-CREDIT
-           END-IF
+           PERFORM 2300-MARGINABLE
+           PERFORM 2400-ALLOCATE
            PERFORM 3000-RECORD-MOVE
            PERFORM 9500-INIT-POST
            MOVE 'ZZ' TO GP-PRODUCT
@@ -132,70 +150,70 @@
            END-IF
            MOVE MV-MOVE-ID TO GP-SOURCE-REF
            PERFORM 9510-WRITE-POST.
-      *> RULE CSH-BR-010 BUY DEBIT ORDER: FREE CASH, SWEEP REDEMPTION,
-      *> THEN MARGIN LOAN (MARGIN ACCOUNTS ONLY)
-       2100-DEBIT.
-           MOVE TR-NET-AMOUNT TO WS-NEED
-           IF CB-CASH-BAL > 0
-               IF CB-CASH-BAL >= WS-NEED
-                   MOVE WS-NEED TO WS-FROM-CASH
-               ELSE
-                   MOVE CB-CASH-BAL TO WS-FROM-CASH
-               END-IF
+       2300-MARGINABLE.
+           MOVE TR-SECURITY-ID TO SMF-KEY
+           MOVE 'Y' TO WS-SEC-OK
+           READ SEC-FILE INTO REF-SECMAST-REC
+               INVALID KEY MOVE 'N' TO WS-SEC-OK
+           END-READ
+           IF WS-SEC-OK = 'Y'
+               MOVE SM-MARGINABLE TO WS-MARGINABLE
+           ELSE
+               MOVE 'U' TO WS-MARGINABLE
+               MOVE 'CSH-BR-002' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'TR-SECURITY-ID' TO ER-FIELD-NAME
+               MOVE 'SECURITY NOT ON SECMAST - TREATED AS MARGINABLE'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF.
+       2400-ALLOCATE.
+           INITIALIZE CSH-BUCKET-PARMS
+           MOVE TR-ACCT-TYPE   TO BA-ACCT-TYPE
+           MOVE TR-SIDE        TO BA-SIDE
+           MOVE WS-MARGINABLE  TO BA-MARGINABLE
+           MOVE TR-NET-AMOUNT  TO BA-AMOUNT
+           MOVE CB-CASH-BAL    TO BA-CASH-BAL
+           MOVE CB-SWEEP-BAL   TO BA-SWEEP-BAL
+           MOVE CB-MARGIN-DEBIT TO BA-MARGIN-DEBIT
+           MOVE CB-SHORT-BAL   TO BA-SHORT-BAL
+           CALL 'CSHU2400' USING CSH-BUCKET-PARMS
+           IF BA-RESULT = '12'
+               MOVE 'CSH-BR-002' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'TR-SIDE' TO ER-FIELD-NAME
+               MOVE 'INVALID SIDE OR AMOUNT - NO CASH ALLOCATED'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
            END-IF
-           SUBTRACT WS-FROM-CASH FROM WS-NEED CB-CASH-BAL
-           IF WS-NEED > 0 AND CB-SWEEP-BAL > 0
-               IF CB-SWEEP-BAL >= WS-NEED
-                   MOVE WS-NEED TO WS-FROM-SWEEP
-               ELSE
-                   MOVE CB-SWEEP-BAL TO WS-FROM-SWEEP
-               END-IF
-               SUBTRACT WS-FROM-SWEEP FROM WS-NEED CB-SWEEP-BAL
+           MOVE BA-CASH-BAL     TO CB-CASH-BAL
+           MOVE BA-SWEEP-BAL    TO CB-SWEEP-BAL
+           MOVE BA-MARGIN-DEBIT TO CB-MARGIN-DEBIT
+           MOVE BA-SHORT-BAL    TO CB-SHORT-BAL
+           MOVE BA-FROM-CASH    TO WS-FROM-CASH
+           MOVE BA-SWEEP-REDEEM TO WS-FROM-SWEEP MV-SWEEP-REDEEM
+           MOVE BA-BUCKET       TO MV-BUCKET
+           MOVE BA-MOVE-AMT     TO MV-AMOUNT
+      *> SHORT-SALE PROCEEDS ARE A SETTLEMENT CREDIT (TSEL) HELD IN
+      *> THE SHORT BUCKET H
+           IF TR-SIDE = 'B ' OR TR-SIDE = 'BC'
+               MOVE 'TBUY' TO MV-TYPE
+           ELSE
+               MOVE 'TSEL' TO MV-TYPE
            END-IF
-           MOVE 'C' TO MV-BUCKET
-           IF WS-FROM-SWEEP > 0
-               MOVE 'S' TO MV-BUCKET
-           END-IF
-           IF WS-NEED > 0
-               IF TR-ACCT-TYPE = 'MG'
-                   ADD WS-NEED TO CB-MARGIN-DEBIT
-                   MOVE 'M' TO MV-BUCKET
-               ELSE
+           IF BA-RESULT = '04'
       *> RULE CSH-BR-011 A CASH ACCOUNT MAY NOT GO NEGATIVE: THE SHORT-
       *> FALL IS A REG T CUSTOMER CASH FAIL (STL-BR-034)
-                   SUBTRACT WS-NEED FROM CB-CASH-BAL
-                   MOVE 'CSH-BR-011' TO ER-RULE-ID
-                   MOVE 4 TO ER-SEVERITY
-                   MOVE TR-TRADE-ID TO ER-RECORD-KEY
-                   MOVE 'CASH ACCOUNT OVERDRAWN - REG T PAYMENT DUE'
-                     TO ER-MESSAGE
-                   PERFORM 9200-WRITE-REJECT
-               END-IF
-           END-IF
-           MOVE 'TBUY' TO MV-TYPE
-           COMPUTE MV-AMOUNT = 0 - TR-NET-AMOUNT
-           MOVE WS-FROM-SWEEP TO MV-SWEEP-REDEEM.
-       2200-CREDIT.
-           IF TR-ACCT-TYPE = 'MG' AND CB-MARGIN-DEBIT > 0
-               IF CB-MARGIN-DEBIT >= TR-NET-AMOUNT
-                   SUBTRACT TR-NET-AMOUNT FROM CB-MARGIN-DEBIT
-               ELSE
-                   COMPUTE CB-CASH-BAL = CB-CASH-BAL
-                       + TR-NET-AMOUNT - CB-MARGIN-DEBIT
-                   MOVE 0 TO CB-MARGIN-DEBIT
-               END-IF
-               MOVE 'M' TO MV-BUCKET
-           ELSE
-               IF CB-SWEEP-BAL > 0 OR CB-CASH-BAL = 0
-                   ADD TR-NET-AMOUNT TO CB-SWEEP-BAL
-                   MOVE 'S' TO MV-BUCKET
-               ELSE
-                   ADD TR-NET-AMOUNT TO CB-CASH-BAL
-                   MOVE 'C' TO MV-BUCKET
-               END-IF
-           END-IF
-           MOVE 'TSEL' TO MV-TYPE
-           MOVE TR-NET-AMOUNT TO MV-AMOUNT.
+               MOVE 'CSH-BR-011' TO ER-RULE-ID
+               MOVE 4 TO ER-SEVERITY
+               MOVE TR-TRADE-ID TO ER-RECORD-KEY
+               MOVE 'CB-CASH-BAL' TO ER-FIELD-NAME
+               MOVE 'CASH ACCOUNT OVERDRAWN - REG T PAYMENT DUE'
+                 TO ER-MESSAGE
+               PERFORM 9200-WRITE-REJECT
+           END-IF.
        2900-READ-BALANCE.
            MOVE TR-ACCOUNT-NO TO CBF-KEY
            READ BAL-FILE INTO CSH-BALANCE-REC
