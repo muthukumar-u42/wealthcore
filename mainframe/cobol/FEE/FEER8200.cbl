@@ -22,7 +22,10 @@
       *   7 SIGNIFICANT FLOW ADJUSTMENTS (FLOWCUR, FEEB2500) OF THE    *
       *     BUSINESS DATE: FLOW GROUPS, NET FLOW, AUM BEFORE / AFTER,  *
       *     ADJUSTMENT AND RESULT (FEE-BR-032);                        *
-      *   8 EVERY FEE REJECT OF THE DAY; 9 DECISION SUMMARY.           *
+      *   8 MINIMUM / CAP CHECK (MINCUR, FEEB2600) OF THE BUSINESS     *
+      *     DATE: BILLING UNITS, MINIMUM AND CAP OVERRIDES, DIFFERENCES*
+      *     FROM THE RECOMPUTED FEE-BR-013 AMOUNTS;                    *
+      *   9 EVERY FEE REJECT OF THE DAY; 10 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -47,6 +50,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT FLW-FILE     ASSIGN TO FLOWIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT MNC-FILE     ASSIGN TO MINCIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -66,6 +71,8 @@
        01  PRN-IN                       PIC X(150).
        FD  FLW-FILE RECORDING MODE F.
        01  FLW-IN                       PIC X(150).
+       FD  MNC-FILE RECORDING MODE F.
+       01  MNC-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -88,6 +95,7 @@
        COPY FEECBAUM.
        COPY FEECPRON.
        COPY FEECFLOW.
+       COPY FEECMINC.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -144,13 +152,22 @@
        01  WS-F-E2                      PIC ---,---,--9.99.
        01  WS-F-E3                      PIC ---,---,--9.99.
        01  WS-F-E4                      PIC ---,---,--9.99.
+       01  WS-M-CNT                     PIC 9(7) VALUE 0.
+       01  WS-M-MIN                     PIC 9(7) VALUE 0.
+       01  WS-M-CAP                     PIC 9(7) VALUE 0.
+       01  WS-M-DIFF                    PIC 9(7) VALUE 0.
+       01  WS-M-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-M-E1                      PIC ---,---,--9.99.
+       01  WS-M-E2                      PIC ---,---,--9.99.
+       01  WS-M-E3                      PIC ---,---,--9.99.
+       01  WS-M-E4                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                      FLW-FILE
+                      FLW-FILE MNC-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -168,11 +185,12 @@
            PERFORM 3700-BILL-AUM
            PERFORM 3800-REFUNDS
            PERFORM 3900-FLOWS
+           PERFORM 3950-MINCAP
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                 FLW-FILE
+                 FLW-FILE MNC-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -533,6 +551,68 @@
                   '  ADJUSTMENT TOTAL ' WS-F-E3
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> MINIMUM / CAP CHECK OF THE BUSINESS DATE (FEEB2600)
+       3950-MINCAP.
+           MOVE 'MINIMUM / CAP CHECK (FEEB2600)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'PERIOD HOUSEHOLD  ACCOUNT    T'
+                  ' ACCTS     GROSS FEE'
+                  '  MINIMUM ADJ'
+                  '    CAP ADJ'
+                  '      NET FEE  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ MNC-FILE INTO FEE-MINCAP-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND MNC-IN(1:2) NOT = 'HD'
+                  AND MNC-IN(1:2) NOT = 'TL'
+                  AND MC-BUS-DATE = RX-BUS-DATE
+                   MOVE MNC-IN TO FEE-MINCAP-REC
+                   ADD 1 TO WS-M-CNT
+                   ADD MC-NET-FEE TO WS-M-TOTAL
+                   EVALUATE MC-RESULT
+                       WHEN 'MINQ'
+                           ADD 1 TO WS-M-MIN
+                       WHEN 'CAPQ'
+                           ADD 1 TO WS-M-CAP
+                       WHEN 'BOTH'
+                           ADD 1 TO WS-M-MIN
+                           ADD 1 TO WS-M-CAP
+                       WHEN 'DIFF'
+                           ADD 1 TO WS-M-DIFF
+                       WHEN OTHER
+                           CONTINUE
+                   END-EVALUATE
+                   MOVE MC-GROSS-FEE TO WS-M-E1
+                   MOVE MC-MIN-ADJ TO WS-M-E2
+                   MOVE MC-CAP-ADJ TO WS-M-E3
+                   MOVE MC-NET-FEE TO WS-M-E4
+                   STRING MC-PERIOD ' ' MC-HOUSEHOLD-ID ' '
+                          MC-ACCOUNT-NO ' ' MC-BILL-TYPE ' '
+                          MC-ACCT-CNT ' ' WS-M-E1 ' '
+                          WS-M-E2 ' ' WS-M-E3 ' '
+                          WS-M-E4 '  ' MC-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-M-CNT = 0
+               MOVE '   NONE - NO BILLING DETAIL TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-M-TOTAL TO WS-M-E4
+           STRING 'BILLING UNITS ' WS-M-CNT
+                  '  MINIMUM APPLIED ' WS-M-MIN
+                  '  CAP APPLIED ' WS-M-CAP
+                  '  DIFFERENCES ' WS-M-DIFF
+                  '  NET FEES ' WS-M-E4
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -586,6 +666,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-F-TOTAL TO RP-E-AMT
            STRING 'SIGNIFICANT FLOW ADJUSTMENTS ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-M-DIFF TO RP-E-CNT
+           STRING 'MIN / CAP CHECK DIFFERENCES  ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
