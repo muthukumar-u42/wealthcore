@@ -25,7 +25,10 @@
       *   8 MINIMUM / CAP CHECK (MINCUR, FEEB2600) OF THE BUSINESS     *
       *     DATE: BILLING UNITS, MINIMUM AND CAP OVERRIDES, DIFFERENCES*
       *     FROM THE RECOMPUTED FEE-BR-013 AMOUNTS;                    *
-      *   9 EVERY FEE REJECT OF THE DAY; 10 DECISION SUMMARY.          *
+      *   9 INVOICES ISSUED TODAY (INVCUR, FEEB2700) FOR RPT: BILLS,   *
+      *     TERMINATION REFUNDS AND FLOW ADJUSTMENTS WITH CLIENT,      *
+      *     PERIOD, AMOUNT AND STATUS;                                 *
+      *  10 EVERY FEE REJECT OF THE DAY; 11 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -52,6 +55,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT MNC-FILE     ASSIGN TO MINCIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT IVX-FILE     ASSIGN TO INVCIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -73,6 +78,8 @@
        01  FLW-IN                       PIC X(150).
        FD  MNC-FILE RECORDING MODE F.
        01  MNC-IN                       PIC X(150).
+       FD  IVX-FILE RECORDING MODE F.
+       01  IVX-IN                       PIC X(200).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -96,6 +103,7 @@
        COPY FEECPRON.
        COPY FEECFLOW.
        COPY FEECMINC.
+       COPY FEECINVR.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -161,13 +169,18 @@
        01  WS-M-E2                      PIC ---,---,--9.99.
        01  WS-M-E3                      PIC ---,---,--9.99.
        01  WS-M-E4                      PIC ---,---,--9.99.
+       01  WS-I-CNT                     PIC 9(7) VALUE 0.
+       01  WS-I-BILL                    PIC 9(7) VALUE 0.
+       01  WS-I-RFND                    PIC 9(7) VALUE 0.
+       01  WS-I-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-I-E1                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                      FLW-FILE MNC-FILE
+                      FLW-FILE MNC-FILE IVX-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -186,11 +199,12 @@
            PERFORM 3800-REFUNDS
            PERFORM 3900-FLOWS
            PERFORM 3950-MINCAP
+           PERFORM 3970-INVOICES
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                 FLW-FILE MNC-FILE
+                 FLW-FILE MNC-FILE IVX-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -613,6 +627,54 @@
                   '  NET FEES ' WS-M-E4
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> INVOICES ISSUED TODAY FOR RPT (FEEB2700)
+       3970-INVOICES.
+           MOVE 'INVOICES ISSUED TODAY (FEEB2700)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'CLIENT     ACCOUNT    HOUSEHOLD  '
+                  'INVOICE ID       PERIOD T'
+                  ' KIND  ST        AMOUNT'
+                  '  PERIOD START  END'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ IVX-FILE INTO FEE-INVOICE-EXTRACT
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND IVX-IN(1:2) NOT = 'HD'
+                  AND IVX-IN(1:2) NOT = 'TL'
+                  AND IV-BUS-DATE = RX-BUS-DATE
+                   MOVE IVX-IN TO FEE-INVOICE-EXTRACT
+                   ADD 1 TO WS-I-CNT
+                   ADD IV-AMOUNT TO WS-I-TOTAL
+                   IF IV-KIND = 'BILL'
+                       ADD 1 TO WS-I-BILL
+                   ELSE
+                       ADD 1 TO WS-I-RFND
+                   END-IF
+                   MOVE IV-AMOUNT TO WS-I-E1
+                   STRING IV-CLIENT-ID ' ' IV-ACCOUNT-NO ' '
+                          IV-HOUSEHOLD-ID ' ' IV-INVOICE-ID ' '
+                          IV-PERIOD ' ' IV-BILL-TYPE ' '
+                          IV-KIND ' ' IV-STATUS ' ' WS-I-E1 '  '
+                          IV-PERIOD-START ' ' IV-PERIOD-END
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-I-CNT = 0
+               MOVE '   NONE - NO INVOICE ISSUED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-I-TOTAL TO WS-I-E1
+           STRING 'INVOICES ' WS-I-CNT '  BILLS ' WS-I-BILL
+                  '  REFUNDS / ADJUSTMENTS ' WS-I-RFND
+                  '  NET AMOUNT ' WS-I-E1
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -670,6 +732,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-M-DIFF TO RP-E-CNT
            STRING 'MIN / CAP CHECK DIFFERENCES  ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-I-TOTAL TO RP-E-AMT
+           STRING 'INVOICES ISSUED TODAY        ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
