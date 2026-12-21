@@ -92,6 +92,7 @@ gdg:
   - {base: WCL.CLI.JCLICLOS.CLOSLTR,   limit: 10, lrecl: 200}
   - {base: WCL.CLI.JCLIACXT.ACCTOUT,   limit: 10, lrecl: 300}
   - {base: WCL.CLI.JCLICIPE.CIPEXT,    limit: 10, lrecl: 300}
+  - {base: WCL.CLI.JCLICATX.CATCUST,   limit: 10, lrecl: 400}
   - {base: WCL.REF.JREFSECL.SECDSRT,   limit: 5,  lrecl: 800}
   - {base: WCL.REF.JREFPRCL.PRICEVAL,  limit: 10, lrecl: 200}
   - {base: WCL.REF.JREFPRCL.PRICESRT,  limit: 5,  lrecl: 200}
@@ -438,6 +439,10 @@ gdg:
   - {base: WCL.CLI.JCLIZCIP.CIPEXT.WKY,           limit: 8 , lrecl: 300}
   - {base: WCL.CLI.JCLIZCIP.CIPEXT.MTH,           limit: 13, lrecl: 300}
   - {base: WCL.CLI.JCLIZCIP.CIPEXT.YRL,           limit: 7 , lrecl: 300}
+  - {base: WCL.CLI.JCLIZCAT.CATCUST.DLY,          limit: 10, lrecl: 400}
+  - {base: WCL.CLI.JCLIZCAT.CATCUST.WKY,          limit: 8 , lrecl: 400}
+  - {base: WCL.CLI.JCLIZCAT.CATCUST.MTH,          limit: 13, lrecl: 400}
+  - {base: WCL.CLI.JCLIZCAT.CATCUST.YRL,          limit: 7 , lrecl: 400}
   - {base: WCL.REF.JREFZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.REF.JREFZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.REF.JREFZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}

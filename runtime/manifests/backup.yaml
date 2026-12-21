@@ -66,6 +66,7 @@ reports:
   - {app: CLI, abc: CLS, gdg: WCL.CLI.JCLICLOS.CLOSRPT, dd: CLOSRPT, after: CLICLOS}
   - {app: CLI, abc: ACX, gdg: WCL.CLI.JCLIACXT.ACCTOUT, dd: ACCTOUT, after: CLIACXT, lrecl: 300, recfm: FB}
   - {app: CLI, abc: CIP, gdg: WCL.CLI.JCLICIPE.CIPEXT, dd: CIPEXT, after: CLICIPE, lrecl: 300, recfm: FB}
+  - {app: CLI, abc: CAT, gdg: WCL.CLI.JCLICATX.CATCUST, dd: CATCUST, after: CLICATX, lrecl: 400, recfm: FB}
   - {app: REF, abc: RTN, gdg: WCL.REF.JREFRTRN.TRNRPT, dd: TRNRPT, after: REFRTRN}
   - {app: REF, abc: RDC, gdg: WCL.REF.JREFRDEC.DECRPT, dd: DECRPT, after: REFRDEC}
   - {app: REF, abc: PXT, gdg: WCL.REF.JREFPRXT.PRICEXT, dd: PRICEXT, after: REFPRXT, lrecl: 120, recfm: FB}
