@@ -69,6 +69,8 @@ jobs:
   - {id: CSHSWEP,  job: JCSHSWEP, time: "20:20:00", requires: [GLXSTL2]}
   - {id: CSHMRGN,  job: JCSHMRGN, time: "20:22:00", requires: [CSHSWEP]}
   - {id: CSHACCR,  job: JCSHACCR, time: "20:25:00", requires: [CSHMRGN]}
+  # trade-date cash projection (CSHB2100, SRS JCSHPROJ): pending trade cash and scheduled ACH deposits
+  - {id: CSHPROJ,  job: JCSHPROJ, time: "20:26:00", requires: [CSHACCR, CSHACH]}
   # ---- CUS weekly customer reserve (SEC 15c3-3) as of Friday close, after the CSH ledger
   - {id: CUSRSRV,  job: JCUSRSRV, time: "20:28:00", when: friday, requires: [CSHACCR]}
   - {id: CSHFDIC,  job: JCSHFDIC, time: "20:27:00", requires: [CSHSWEP]}
@@ -116,7 +118,7 @@ jobs:
   # cash balance roll (CSHB2300) into the cash history ESDS, after the cash extract
   - {id: CSHROLL,  job: JCSHROLL, time: "22:09:30", requires: [CSHXTRC]}
   - {id: CSHRTRN,  job: JCSHRTRN, time: "22:10:00", requires: [CSHACCR, RECLIFE, CSHWDLM, CSHOFAC]}
-  - {id: CSHRDEC,  job: JCSHRDEC, time: "22:12:00", requires: [CSHACCR, RECLIFE, CSHWDLM, CSHOFAC, CSHROLL]}
+  - {id: CSHRDEC,  job: JCSHRDEC, time: "22:12:00", requires: [CSHACCR, RECLIFE, CSHWDLM, CSHOFAC, CSHROLL, CSHPROJ]}
   - {id: ORDRTRN,  job: JORDRTRN, time: "22:14:00", requires: [RECLIFE]}
   - {id: ORDRDEC,  job: JORDRDEC, time: "22:16:00", requires: [RECLIFE]}
   - {id: TRDRTRN,  job: JTRDRTRN, time: "22:18:00", requires: [RECLIFE]}

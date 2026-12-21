@@ -19,8 +19,10 @@
       *     HITS STILL OPEN FOR COMPLIANCE, CLEARED BENEFICIARIES;     *
       *   6 BALANCE ROLL (CASHHIST, CSHB2300): ACCOUNTS ROLLED, NEW,    *
       *     OK AND BREAK (REC-BR-010), BREAKS AND NEW ACCOUNTS LISTED; *
-      *   7 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
-      *   8 DECISION SUMMARY.                                          *
+      *   7 TD CASH PROJECTION (PROJCUR, CSHB2100): SHORT ACCOUNTS AND*
+      *     ACCOUNTS WITH PENDING TRADE CASH OR SCHEDULED ACH, TOTALS; *
+      *   8 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
+      *   9 DECISION SUMMARY.                                          *
       * WIRES ARE DECIDED ONLINE (CSHSP003/005 IN DB2) - NOT IN BATCH. *
       * IN : JRNLOG, ACHLEDG (KSDS), DECIN (SORTED CSH REJECTS)        *
       * OUT: RPTOUT -> WCL.CSH.JCSHRDEC.DECRPT(+1) (133, ASA)          *
@@ -47,6 +49,8 @@
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT ROL-FILE     ASSIGN TO CASHHIST
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT PRJ-FILE     ASSIGN TO PROJIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
@@ -76,6 +80,8 @@
        01  DECIN-REC                    PIC X(400).
        FD  ROL-FILE RECORDING MODE F.
        01  ROL-IN                       PIC X(200).
+       FD  PRJ-FILE RECORDING MODE F.
+       01  PRJ-IN                       PIC X(200).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -116,6 +122,15 @@
        01  WS-R-DIF                     PIC ---,---,---,--9.99.
        01  WS-R-CLOSE                   PIC ---,---,---,--9.99.
        01  WS-R-LINE                    PIC X(132).
+       01  WS-P-CNT                     PIC 9(7) VALUE 0.
+       01  WS-P-SHORT                   PIC 9(7) VALUE 0.
+       01  WS-P-PEND                    PIC 9(7) VALUE 0.
+       01  WS-P-OK                      PIC 9(7) VALUE 0.
+       01  WS-P-SETT                    PIC ---,---,---,--9.99.
+       01  WS-P-BUY                     PIC ---,---,---,--9.99.
+       01  WS-P-SELL                    PIC ---,---,---,--9.99.
+       01  WS-P-PROJ                    PIC ---,---,---,--9.99.
+       01  WS-P-TPROJ                   PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-DECISION                  PIC X(24).
        01  WS-CNT.
            05  WS-J-AUTO                PIC 9(7) VALUE 0.
@@ -133,13 +148,14 @@
        COPY CSHCWDLM.
        COPY CSHCOFAC.
        COPY CSHCHIST.
+       COPY CSHCPROJ.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'CSHR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                      ROL-FILE
+                      ROL-FILE PRJ-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-JL NOT = '00' OR WS-FS-AL NOT = '00'
@@ -158,11 +174,12 @@
            PERFORM 2700-WITHDRAWALS
            PERFORM 2900-OFAC
            PERFORM 2950-ROLL
+           PERFORM 2970-PROJECTION
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                 ROL-FILE
+                 ROL-FILE PRJ-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -329,6 +346,11 @@
            MOVE WS-O-CLR TO RP-E-CNT
            STRING 'BENEFICIARIES CLEAR          ' RP-E-CNT
                   '  NEW HITS ' WS-O-HIT '  OPEN HITS ' WS-O-RVW
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-SHORT TO RP-E-CNT
+           STRING 'TD PROJECTION SHORT ACCOUNTS ' RP-E-CNT
+                  '  WITH PENDING ' WS-P-PEND
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE WS-R-CNT TO RP-E-CNT
@@ -516,6 +538,58 @@
            MOVE WS-R-OK TO RP-E-CNT
            STRING 'ACCOUNTS ROLLED ' WS-R-CNT '  OK ' RP-E-CNT
                   '  NEW ' WS-R-NEW '  BREAK ' WS-R-BRK
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> RULE CSH-BR-001 TD CASH PROJECTION BY CSHB2100: SETTLED NET +
+      *> PENDING SELLS - PENDING BUYS; AVAILABLE EXCLUDES SALE PROCEEDS
+       2970-PROJECTION.
+           MOVE 'TD CASH PROJECTION (CSHB2100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    CLIENT     TY    SETTLED NET'
+                  '    PEND BUYS   PEND SELLS'
+                  '   PROJECTED TD STATUS NEXT STL'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PRJ-FILE INTO CSH-PROJ-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND PJ-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-P-CNT
+                   ADD PJ-PROJ-TD TO WS-P-TPROJ
+                   EVALUATE PJ-STATUS
+                       WHEN 'SHORT' ADD 1 TO WS-P-SHORT
+                       WHEN 'PEND ' ADD 1 TO WS-P-PEND
+                       WHEN OTHER   ADD 1 TO WS-P-OK
+                   END-EVALUATE
+                   IF PJ-STATUS NOT = 'OK   '
+                       MOVE PJ-SETTLED-NET TO WS-P-SETT
+                       MOVE PJ-PEND-BUY    TO WS-P-BUY
+                       MOVE PJ-PEND-SELL   TO WS-P-SELL
+                       MOVE PJ-PROJ-TD     TO WS-P-PROJ
+                       STRING PJ-ACCOUNT-NO ' ' PJ-CLIENT-ID ' '
+                              PJ-ACCT-TYPE ' ' WS-P-SETT ' '
+                              WS-P-BUY ' ' WS-P-SELL ' '
+                              WS-P-PROJ ' ' PJ-STATUS ' '
+                              PJ-NEXT-SETTLE
+                              DELIMITED BY SIZE INTO RP-TEXT
+                       PERFORM 8020-RPT-DETAIL
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-P-CNT = 0
+               MOVE '   NONE - NO PROJECTION FOR TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-P-TPROJ TO RP-E-AMT
+           STRING 'ACCOUNTS PROJECTED ' WS-P-CNT
+                  '  SHORT ' WS-P-SHORT
+                  '  WITH PENDING ' WS-P-PEND
+                  '  OK ' WS-P-OK
+                  '  PROJECTED TD TOTAL ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

@@ -73,6 +73,7 @@ sequential:
   - {name: WCL.REF.BUSDT,     lrecl: 80,  app: REF}
   - {name: WCL.TRD.AUDHIST,   lrecl: 150, app: TRD}
   - {name: WCL.REF.PRCEXCP,   lrecl: 150, app: REF}
+  - {name: WCL.CSH.PROJCUR,   lrecl: 200, app: CSH}
 gdg:
   # inbound landed files
   - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
@@ -146,6 +147,8 @@ gdg:
   - {base: WCL.CSH.JCSHOFAC.OFACRES,   limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHXTRC.CASHOUT,   limit: 10, lrecl: 300}
   - {base: WCL.CSH.JCSHROLL.ROLLIST,   limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHPROJ.PROJ,      limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHPROJ.PENDTRD,   limit: 10, lrecl: 120}
   - {base: WCL.CSH.JCPAPAYD.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.PRT.JPRTDRFT.DRIFT,     limit: 10, lrecl: 300}
   - {base: WCL.CSH.IN.ACH,             limit: 10, lrecl: 200}
