@@ -21,8 +21,10 @@
       *     OK AND BREAK (REC-BR-010), BREAKS AND NEW ACCOUNTS LISTED; *
       *   7 TD CASH PROJECTION (PROJCUR, CSHB2100): SHORT ACCOUNTS AND*
       *     ACCOUNTS WITH PENDING TRADE CASH OR SCHEDULED ACH, TOTALS; *
-      *   8 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
-      *   9 DECISION SUMMARY.                                          *
+      *   8 LARGE CASH MOVEMENTS (LRGCUR, CSHR7200): LARGE MOVEMENTS  *
+      *     AND ACCOUNTS FLAGGED FOR AGGREGATE REVIEW;                *
+      *   9 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
+      *  10 DECISION SUMMARY.                                          *
       * WIRES ARE DECIDED ONLINE (CSHSP003/005 IN DB2) - NOT IN BATCH. *
       * IN : JRNLOG, ACHLEDG (KSDS), DECIN (SORTED CSH REJECTS)        *
       * OUT: RPTOUT -> WCL.CSH.JCSHRDEC.DECRPT(+1) (133, ASA)          *
@@ -51,6 +53,8 @@
            SELECT ROL-FILE     ASSIGN TO CASHHIST
                ORGANIZATION IS SEQUENTIAL.
            SELECT PRJ-FILE     ASSIGN TO PROJIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT LRG-FILE     ASSIGN TO LRGIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
@@ -82,6 +86,8 @@
        01  ROL-IN                       PIC X(200).
        FD  PRJ-FILE RECORDING MODE F.
        01  PRJ-IN                       PIC X(200).
+       FD  LRG-FILE RECORDING MODE F.
+       01  LRG-IN                       PIC X(150).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -131,6 +137,12 @@
        01  WS-P-SELL                    PIC ---,---,---,--9.99.
        01  WS-P-PROJ                    PIC ---,---,---,--9.99.
        01  WS-P-TPROJ                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-L-CNT                     PIC 9(7) VALUE 0.
+       01  WS-L-MOVE                    PIC 9(7) VALUE 0.
+       01  WS-L-AGG                     PIC 9(7) VALUE 0.
+       01  WS-L-AMT                     PIC ---,---,---,--9.99.
+       01  WS-L-CR                      PIC ---,---,---,--9.99.
+       01  WS-L-DR                      PIC ---,---,---,--9.99.
        01  WS-DECISION                  PIC X(24).
        01  WS-CNT.
            05  WS-J-AUTO                PIC 9(7) VALUE 0.
@@ -149,13 +161,14 @@
        COPY CSHCOFAC.
        COPY CSHCHIST.
        COPY CSHCPROJ.
+       COPY CSHCLRGM.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'CSHR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                      ROL-FILE PRJ-FILE
+                      ROL-FILE PRJ-FILE LRG-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-JL NOT = '00' OR WS-FS-AL NOT = '00'
@@ -175,11 +188,12 @@
            PERFORM 2900-OFAC
            PERFORM 2950-ROLL
            PERFORM 2970-PROJECTION
+           PERFORM 2980-LARGE
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                 ROL-FILE PRJ-FILE
+                 ROL-FILE PRJ-FILE LRG-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -351,6 +365,11 @@
            MOVE WS-P-SHORT TO RP-E-CNT
            STRING 'TD PROJECTION SHORT ACCOUNTS ' RP-E-CNT
                   '  WITH PENDING ' WS-P-PEND
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-L-MOVE TO RP-E-CNT
+           STRING 'LARGE CASH MOVEMENTS         ' RP-E-CNT
+                  '  AGG REVIEW ' WS-L-AGG
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE WS-R-CNT TO RP-E-CNT
@@ -590,6 +609,58 @@
                   '  WITH PENDING ' WS-P-PEND
                   '  OK ' WS-P-OK
                   '  PROJECTED TD TOTAL ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> LARGE CASH MOVEMENTS REPORTED BY CSHR7200 (THRESHOLD IN THE
+      *> ITEM); AGG = CREDITS OR DEBITS OF THE DAY REACH THE THRESHOLD
+      *> WITHOUT ONE LARGE MOVEMENT (REVIEW)
+       2980-LARGE.
+           MOVE 'LARGE CASH MOVEMENTS (CSHR7200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    KIND MOVE ID          TYPE D'
+                  '           AMOUNT  DAY CREDITS    DAY DEBITS'
+                  ' APP SOURCE REFERENCE      ST'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ LRG-FILE INTO CSH-LARGE-MOVE-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND LM-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-L-CNT
+                   IF LM-KIND = 'AGG'
+                       ADD 1 TO WS-L-AGG
+                   ELSE
+                       ADD 1 TO WS-L-MOVE
+                   END-IF
+                   MOVE LM-AMOUNT      TO WS-L-AMT
+                   MOVE LM-DAY-CREDITS TO WS-L-CR
+                   MOVE LM-DAY-DEBITS  TO WS-L-DR
+                   STRING LM-ACCOUNT-NO ' ' LM-KIND ' '
+                          LM-MOVE-ID ' ' LM-TYPE ' ' LM-DIRECTION ' '
+                          WS-L-AMT ' ' WS-L-CR ' ' WS-L-DR ' '
+                          LM-SOURCE-APP ' '
+                          LM-SOURCE-REF ' ' LM-STATUS
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   IF LM-KIND = 'AGG'
+                       MOVE RP-TEXT TO WS-R-LINE
+                       MOVE SPACES TO RP-TEXT
+                       STRING FUNCTION TRIM(WS-R-LINE) ' REVIEW'
+                              DELIMITED BY SIZE INTO RP-TEXT
+                   END-IF
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-L-CNT = 0
+               MOVE '   NONE - NO LARGE CASH MOVEMENTS TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-L-MOVE TO RP-E-CNT
+           STRING 'LARGE MOVEMENTS ' RP-E-CNT
+                  '  ACCOUNTS FLAGGED AGG ' WS-L-AGG
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
