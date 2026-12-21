@@ -211,6 +211,7 @@
                    WHEN 'SINT' ADD MV-AMOUNT TO WS-D-NET
                    WHEN 'MINT' ADD MV-AMOUNT TO WS-D-NET
                    WHEN 'CDIV' ADD MV-AMOUNT TO WS-D-NET
+                   WHEN 'AFEE' ADD MV-AMOUNT TO WS-D-NET
                    WHEN 'SWPI' CONTINUE
                    WHEN 'SWPR' CONTINUE
                    WHEN 'SWPX' CONTINUE

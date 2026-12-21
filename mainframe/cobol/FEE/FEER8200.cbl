@@ -28,7 +28,10 @@
       *   9 INVOICES ISSUED TODAY (INVCUR, FEEB2700) FOR RPT: BILLS,   *
       *     TERMINATION REFUNDS AND FLOW ADJUSTMENTS WITH CLIENT,      *
       *     PERIOD, AMOUNT AND STATUS;                                 *
-      *  10 EVERY FEE REJECT OF THE DAY; 11 DECISION SUMMARY.          *
+      *  10 FEE COLLECTION (COLLCUR, FEEB3100) OF THE BUSINESS DATE:   *
+      *     INVOICES DEBITED FROM CASH / SWEEP, LIQUIDATION PROPOSALS, *
+      *     30-DAY ADVISOR ALERTS, 60-DAY WRITE-OFF REVIEWS, REFUNDS;  *
+      *  11 EVERY FEE REJECT OF THE DAY; 12 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -57,6 +60,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT IVX-FILE     ASSIGN TO INVCIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT COL-FILE     ASSIGN TO COLLIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -80,6 +85,8 @@
        01  MNC-IN                       PIC X(150).
        FD  IVX-FILE RECORDING MODE F.
        01  IVX-IN                       PIC X(200).
+       FD  COL-FILE RECORDING MODE F.
+       01  COL-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -104,6 +111,7 @@
        COPY FEECFLOW.
        COPY FEECMINC.
        COPY FEECINVR.
+       COPY FEECCOLL.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -174,13 +182,25 @@
        01  WS-I-RFND                    PIC 9(7) VALUE 0.
        01  WS-I-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-I-E1                      PIC ---,---,--9.99.
+       01  WS-L-CNT                     PIC 9(7) VALUE 0.
+       01  WS-L-PAID                    PIC 9(7) VALUE 0.
+       01  WS-L-LIQD                    PIC 9(7) VALUE 0.
+       01  WS-L-ALRT                    PIC 9(7) VALUE 0.
+       01  WS-L-WOFF                    PIC 9(7) VALUE 0.
+       01  WS-L-RFND                    PIC 9(7) VALUE 0.
+       01  WS-L-PAIDAMT                 PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-L-OPENAMT                 PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-L-E1                      PIC ---,---,--9.99.
+       01  WS-L-E2                      PIC ---,---,--9.99.
+       01  WS-L-E3                      PIC ---,---,--9.99.
+       01  WS-L-E4                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                      FLW-FILE MNC-FILE IVX-FILE
+                      FLW-FILE MNC-FILE IVX-FILE COL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -200,11 +220,12 @@
            PERFORM 3900-FLOWS
            PERFORM 3950-MINCAP
            PERFORM 3970-INVOICES
+           PERFORM 3980-COLLECT
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                 FLW-FILE MNC-FILE IVX-FILE
+                 FLW-FILE MNC-FILE IVX-FILE COL-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -675,6 +696,74 @@
                   '  NET AMOUNT ' WS-I-E1
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> FEE COLLECTION OF THE BUSINESS DATE (FEEB3100)
+       3980-COLLECT.
+           MOVE 'FEE COLLECTION (FEEB3100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    PERIOD T INVOICE ID      '
+                  ' ISSUED    AGE'
+                  '       AMOUNT'
+                  '    FROM CASH'
+                  '   FROM SWEEP'
+                  '    SHORTFALL  RES'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ COL-FILE INTO FEE-COLLECT-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND COL-IN(1:2) NOT = 'HD'
+                  AND COL-IN(1:2) NOT = 'TL'
+                  AND CL-BUS-DATE = RX-BUS-DATE
+                   MOVE COL-IN TO FEE-COLLECT-REC
+                   ADD 1 TO WS-L-CNT
+                   EVALUATE CL-RESULT
+                       WHEN 'PAID'
+                           ADD 1 TO WS-L-PAID
+                           ADD CL-AMOUNT TO WS-L-PAIDAMT
+                       WHEN 'LIQD'
+                           ADD 1 TO WS-L-LIQD
+                           ADD CL-AMOUNT TO WS-L-OPENAMT
+                       WHEN 'ALRT'
+                           ADD 1 TO WS-L-ALRT
+                           ADD CL-AMOUNT TO WS-L-OPENAMT
+                       WHEN 'WOFF'
+                           ADD 1 TO WS-L-WOFF
+                           ADD CL-AMOUNT TO WS-L-OPENAMT
+                       WHEN OTHER
+                           ADD 1 TO WS-L-RFND
+                   END-EVALUATE
+                   MOVE CL-AMOUNT TO WS-L-E1
+                   MOVE CL-FROM-CASH TO WS-L-E2
+                   MOVE CL-FROM-SWEEP TO WS-L-E3
+                   MOVE CL-SHORTFALL TO WS-L-E4
+                   STRING CL-ACCOUNT-NO ' ' CL-PERIOD ' '
+                          CL-BILL-TYPE ' ' CL-INVOICE-ID ' '
+                          CL-ISSUE-DATE ' ' CL-AGE-DAYS ' '
+                          WS-L-E1 ' ' WS-L-E2 ' ' WS-L-E3 ' '
+                          WS-L-E4 '  ' CL-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-L-CNT = 0
+               MOVE '   NONE - NO INVOICE DUE FOR COLLECTION TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-L-PAIDAMT TO WS-L-E1
+           MOVE WS-L-OPENAMT TO WS-L-E2
+           STRING 'INVOICES DUE ' WS-L-CNT '  COLLECTED ' WS-L-PAID
+                  ' ' WS-L-E1
+                  '  LIQUIDATION ' WS-L-LIQD
+                  '  ALERTS ' WS-L-ALRT
+                  '  WRITE-OFF REVIEW ' WS-L-WOFF
+                  '  UNCOLLECTED ' WS-L-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -736,6 +825,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-I-TOTAL TO RP-E-AMT
            STRING 'INVOICES ISSUED TODAY        ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-L-PAIDAMT TO RP-E-AMT
+           STRING 'FEES COLLECTED TODAY         ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT

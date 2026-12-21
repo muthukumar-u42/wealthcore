@@ -176,6 +176,7 @@
                WHEN 'SINT' MOVE 'Y' TO WS-EXTERNAL
                WHEN 'MINT' MOVE 'Y' TO WS-EXTERNAL
                WHEN 'CDIV' MOVE 'Y' TO WS-EXTERNAL
+               WHEN 'AFEE' CONTINUE
                WHEN 'SWPI' CONTINUE
                WHEN 'SWPR' CONTINUE
                WHEN 'SWPX' CONTINUE

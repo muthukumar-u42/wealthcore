@@ -299,6 +299,7 @@
                WHEN 'SINT' CONTINUE
                WHEN 'MINT' CONTINUE
                WHEN 'CDIV' CONTINUE
+               WHEN 'AFEE' CONTINUE
                WHEN OTHER
                    MOVE 'FEE-BR-032' TO ER-RULE-ID
                    MOVE 4 TO ER-SEVERITY
