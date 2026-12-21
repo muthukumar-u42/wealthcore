@@ -56,6 +56,7 @@ backups:
   - {app: FEE, abc: SCH, cluster: WCL.FEE.SCHED.KSDS,    dd: SCHED,    hash: FS-MIN}
   - {app: FEE, abc: WVR, cluster: WCL.FEE.WAIVER.KSDS,   dd: WAIVER,   hash: FW-DISCOUNT-AMT}
   - {app: FEE, abc: INV, cluster: WCL.FEE.INVOICE.KSDS,  dd: INVOICE,  hash: FI-AMOUNT}
+  - {app: FEE, abc: FLA, cluster: WCL.FEE.FLOWADJ.KSDS,  dd: FLOWADJ,  hash: FL-ADJUST}
   - {app: ADV, abc: PRD, cluster: WCL.ADV.PROD.KSDS,     dd: PROD,     hash: PD-PAYOUT}
   - {app: ADV, abc: ADM, cluster: WCL.ADV.ADVMAST.KSDS,  dd: ADVMAST,  hash: AM-T12-PROD}
   - {app: ADV, abc: PAY, cluster: WCL.ADV.PAYOUT.KSDS,   dd: PAYOUT,   hash: PO-NET}
@@ -81,6 +82,7 @@ reports:
   - {app: FEE, abc: VSC, gdg: WCL.FEE.JFEEVSCH.VSCRPT, dd: VSCRPT, after: FEEVSCH}
   - {app: FEE, abc: AUM, gdg: WCL.FEE.JFEEAUMC.BILLAUM, dd: BILLAUM, after: FEEAUMC, lrecl: 150, recfm: FB}
   - {app: FEE, abc: PRN, gdg: WCL.FEE.JFEEPROR.PRORATE, dd: PRORATE, after: FEEPROR, lrecl: 150, recfm: FB}
+  - {app: FEE, abc: FLW, gdg: WCL.FEE.JFEEFLOW.FLOWADJ, dd: FLOWADJ, after: FEEFLOW, lrecl: 150, recfm: FB}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}

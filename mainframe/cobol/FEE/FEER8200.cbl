@@ -19,7 +19,10 @@
       *   6 TERMINATION REFUNDS (PRONCUR, FEEB2400) OF THE BUSINESS    *
       *     DATE: CLOSED ADVISORY ACCOUNTS, DAYS LEFT, QUARTER FEE,    *
       *     REFUND AND RESULT;                                         *
-      *   7 EVERY FEE REJECT OF THE DAY; 8 DECISION SUMMARY.           *
+      *   7 SIGNIFICANT FLOW ADJUSTMENTS (FLOWCUR, FEEB2500) OF THE    *
+      *     BUSINESS DATE: FLOW GROUPS, NET FLOW, AUM BEFORE / AFTER,  *
+      *     ADJUSTMENT AND RESULT (FEE-BR-032);                        *
+      *   8 EVERY FEE REJECT OF THE DAY; 9 DECISION SUMMARY.           *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -42,6 +45,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PRN-FILE     ASSIGN TO PRONIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT FLW-FILE     ASSIGN TO FLOWIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -59,6 +64,8 @@
        01  DTL-REC                      PIC X(200).
        FD  PRN-FILE RECORDING MODE F.
        01  PRN-IN                       PIC X(150).
+       FD  FLW-FILE RECORDING MODE F.
+       01  FLW-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -80,6 +87,7 @@
        COPY FEECVSCH.
        COPY FEECBAUM.
        COPY FEECPRON.
+       COPY FEECFLOW.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -127,12 +135,22 @@
        01  WS-P-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-P-E1                      PIC ---,---,--9.99.
        01  WS-P-E2                      PIC ---,---,--9.99.
+       01  WS-F-CNT                     PIC 9(7) VALUE 0.
+       01  WS-F-ADJ                     PIC 9(7) VALUE 0.
+       01  WS-F-DUP                     PIC 9(7) VALUE 0.
+       01  WS-F-REJ                     PIC 9(7) VALUE 0.
+       01  WS-F-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-E1                      PIC ---,---,--9.99.
+       01  WS-F-E2                      PIC ---,---,--9.99.
+       01  WS-F-E3                      PIC ---,---,--9.99.
+       01  WS-F-E4                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
+                      FLW-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -149,10 +167,12 @@
            PERFORM 3500-SCHEDULES
            PERFORM 3700-BILL-AUM
            PERFORM 3800-REFUNDS
+           PERFORM 3900-FLOWS
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
+                 FLW-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -457,6 +477,62 @@
                   '  REFUND TOTAL ' WS-P-E2
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> SIGNIFICANT FLOW ADJUSTMENTS OF THE BUSINESS DATE (FEEB2500)
+       3900-FLOWS.
+           MOVE 'SIGNIFICANT FLOW ADJUSTMENTS (FEEB2500)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    HOUSEHOLD  FLOW START'
+                  '  FLOW END   FLOWS'
+                  '     NET FLOW    AUM BEFORE'
+                  '     AUM AFTER   ADJUSTMENT  RES'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ FLW-FILE INTO FEE-FLOW-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND FLW-IN(1:2) NOT = 'HD'
+                  AND FLW-IN(1:2) NOT = 'TL'
+                  AND FL-BUS-DATE = RX-BUS-DATE
+                   MOVE FLW-IN TO FEE-FLOW-REC
+                   ADD 1 TO WS-F-CNT
+                   EVALUATE FL-RESULT
+                       WHEN 'ADJ'
+                           ADD 1 TO WS-F-ADJ
+                           ADD FL-ADJUST TO WS-F-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-F-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-F-REJ
+                   END-EVALUATE
+                   MOVE FL-NET-FLOW TO WS-F-E1
+                   MOVE FL-AUM-BEFORE TO WS-F-E2
+                   MOVE FL-AUM-AFTER TO WS-F-E3
+                   MOVE FL-ADJUST TO WS-F-E4
+                   STRING FL-ACCOUNT-NO ' ' FL-HOUSEHOLD-ID ' '
+                          FL-FLOW-START '  ' FL-FLOW-END '   '
+                          FL-FLOW-CNT ' ' WS-F-E1 ' '
+                          WS-F-E2 ' ' WS-F-E3 ' ' WS-F-E4 '  '
+                          FL-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-F-CNT = 0
+               MOVE '   NONE - NO SIGNIFICANT FLOW TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-F-TOTAL TO WS-F-E3
+           STRING 'SIGNIFICANT GROUPS ' WS-F-CNT
+                  '  ADJUSTMENTS ' WS-F-ADJ
+                  '  ALREADY STORED ' WS-F-DUP
+                  '  REJECTED ' WS-F-REJ
+                  '  ADJUSTMENT TOTAL ' WS-F-E3
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -506,6 +582,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-P-TOTAL TO RP-E-AMT
            STRING 'TERMINATION REFUNDS          ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-F-TOTAL TO RP-E-AMT
+           STRING 'SIGNIFICANT FLOW ADJUSTMENTS ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
