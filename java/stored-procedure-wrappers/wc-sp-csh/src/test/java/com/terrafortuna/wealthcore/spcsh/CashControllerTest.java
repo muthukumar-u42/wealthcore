@@ -15,12 +15,14 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.CaCashPosting;
+import com.terrafortuna.wealthcore.spclient.CashActivityPage;
 import com.terrafortuna.wealthcore.spclient.CashBalance;
 import com.terrafortuna.wealthcore.spclient.CashSpClient;
 import com.terrafortuna.wealthcore.spclient.WireApproval;
 import com.terrafortuna.wealthcore.spclient.WireRequest;
 import com.terrafortuna.wealthcore.spclient.WithdrawalCheck;
 import java.math.BigDecimal;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -123,6 +125,30 @@ class CashControllerTest {
                         .content("{\"eventId\":\"CA0001\",\"amount\":300.00}"))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.ruleId").value("CPA-BR-051"));
+    }
+
+    @Test
+    void activityReturnsTotalsAndRows() throws Exception {
+        when(sp.activity(anyString(), eq("AC00009002"), isNull(), eq("20260317"), isNull(), isNull(), eq(2)))
+                .thenReturn(new CashActivityPage(3, bd("278.00"), bd("300.00"), bd("-22.00"),
+                        List.of(new CashActivityPage.Row("M26031800000002", "20260318", "JNLC", bd("50.00"), "CSH",
+                                "JNL J1", "PO")),
+                        true, "20260318M26031800000002", new SpResultCode("0000", "1 OF 3 MOVEMENTS")));
+        mvc.perform(get("/api/cash/AC00009002/activity").param("from", "20260317").param("pageSize", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.total").value(3))
+                .andExpect(jsonPath("$.net").value(-22.00))
+                .andExpect(jsonPath("$.rows[0].type").value("JNLC"))
+                .andExpect(jsonPath("$.more").value(true));
+    }
+
+    @Test
+    void activityBadDateIs400() throws Exception {
+        when(sp.activity(anyString(), eq("AC00009002"), any(), eq("20260230"), any(), any(), eq(0))).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1400",
+                        "CSH-BR-003 DATE 20260230 IS NOT A CALENDAR DATE")));
+        mvc.perform(get("/api/cash/AC00009002/activity").param("from", "20260230"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test

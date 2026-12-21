@@ -182,6 +182,27 @@ CSHSP005:
     - {name: p_status,        type: "char(8)",   mode: out}
     - {name: p_result_code,   type: "char(4)",   mode: out}
     - {name: p_result_msg,    type: "char(200)", mode: out}
+CSHSP006:
+  schema: wcl_csh
+  module: CSHSP006
+  params:
+    - {name: p_request_id,   type: "char(36)",   mode: in}
+    - {name: p_account_no,   type: "char(10)",   mode: in}
+    - {name: p_type_filter,  type: "char(8)",    mode: in}
+    - {name: p_from_date,    type: "char(8)",    mode: in}
+    - {name: p_to_date,      type: "char(8)",    mode: in}
+    - {name: p_after_key,    type: "char(28)",   mode: in}
+    - {name: p_page_size,    type: "num(3,0)",   mode: in}
+    - {name: p_total,        type: "num(9,0)",   mode: out}
+    - {name: p_credits,      type: "num(13,2)",  mode: out}
+    - {name: p_debits,       type: "num(13,2)",  mode: out}
+    - {name: p_net,          type: "num(13,2)",  mode: out}
+    - {name: p_count,        type: "num(3,0)",   mode: out}
+    - {name: p_more,         type: "char(1)",    mode: out}
+    - {name: p_next_key,     type: "char(28)",   mode: out}
+    - {name: p_rows,         type: "char(2000)", mode: out}
+    - {name: p_result_code,  type: "char(4)",    mode: out}
+    - {name: p_result_msg,   type: "char(200)",  mode: out}
 REFSP011:
   schema: wcl_ref
   module: REFSP011

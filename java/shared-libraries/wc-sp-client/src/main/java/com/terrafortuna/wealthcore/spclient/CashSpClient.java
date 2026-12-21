@@ -12,7 +12,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 /**
  * Wrapper for the CSH stored procedures: CSHSP001 balance inquiry, CSHSP002 available to withdraw, CSHSP003 wire
  * request (maker) and CSHSP005 wire approval (checker) for CSH-BR-031/032 (GS-31), CSHSP004 corporate-action cash
- * posting (CPA-BR-050/051)
+ * posting (CPA-BR-050/051) and CSHSP006 cash activity.
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class CashSpClient {
@@ -184,6 +184,49 @@ public class CashSpClient {
                     avail == null ? BigDecimal.ZERO : avail,
                     new SpResultCode(trim(cs.getString(10)), trim(cs.getString(11))));
         });
+    }
+
+    /**
+     * CSHSP006 cash activity. Dates YYYYMMDD or null; {@code afterKey} null for the first page; {@code pageSize}
+     * 0 = 20, max 20. Throws BusinessRule on 1400 (bad filter) and 1404 (unknown account).
+     */
+    public CashActivityPage activity(String requestId, String accountNo, String typeFilter, String fromDate,
+            String toDate, String afterKey, int pageSize) {
+        CashActivityPage p = OrderSpClient.withRetry(() -> activityOnce(requestId, accountNo, typeFilter, fromDate,
+                toDate, afterKey, pageSize), CashActivityPage::result);
+        WcException.raiseIfFailed(p.result());
+        return p;
+    }
+
+    public CashActivityPage activityOnce(String requestId, String accountNo, String typeFilter, String fromDate,
+            String toDate, String afterKey, int pageSize) {
+        String sql = "CALL " + schema + ".cshsp006(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, accountNo);
+            cs.setString(3, typeFilter == null ? "" : typeFilter);
+            cs.setString(4, fromDate == null ? "" : fromDate);
+            cs.setString(5, toDate == null ? "" : toDate);
+            cs.setString(6, afterKey == null ? "" : afterKey);
+            cs.setBigDecimal(7, BigDecimal.valueOf(pageSize));
+            for (int i = 8; i <= 17; i++) {
+                int t = (i >= 8 && i <= 12) ? Types.NUMERIC : Types.CHAR;
+                cs.setNull(i, t);
+                cs.registerOutParameter(i, t);
+            }
+            cs.execute();
+            BigDecimal n = cs.getBigDecimal(12);
+            int count = n == null ? 0 : n.intValue();
+            BigDecimal total = cs.getBigDecimal(8);
+            return new CashActivityPage(total == null ? 0 : total.intValue(), nz(cs.getBigDecimal(9)),
+                    nz(cs.getBigDecimal(10)), nz(cs.getBigDecimal(11)),
+                    CashActivityPage.parse(cs.getString(15), count), "Y".equals(trim(cs.getString(13))),
+                    trim(cs.getString(14)), new SpResultCode(trim(cs.getString(16)), trim(cs.getString(17))));
+        });
+    }
+
+    private static BigDecimal nz(BigDecimal v) {
+        return v == null ? BigDecimal.ZERO : v;
     }
 
     private static String trim(String s) {

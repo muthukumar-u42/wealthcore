@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_csh.cshsp001/002/003/004/005 -> wc-spbridge -> GnuCOBOL. Runs only when
+ * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_csh.cshsp001/002/003/004/005/006 -> wc-spbridge -> GnuCOBOL. Runs only when
  * WC_PG_URL is set (database/postgres/setup.sh done, CSHSP001/002 compiled with runtime/wcbuild.py).
  */
 class CashSpContractIT {
@@ -119,6 +119,44 @@ class CashSpContractIT {
                     + "AND bus_date = DATE '2026-03-25'");
             jdbc.update("DELETE FROM wcl_cpa.cpa_entitlement WHERE event_id = 'CAIT0001'");
             jdbc.update("DELETE FROM wcl_cpa.cpa_event WHERE event_id = 'CAIT0001'");
+        }
+    }
+
+    @Test
+    void cashActivityPagesNewestFirstWithFilterTotals() {
+        String ins = "INSERT INTO wcl_csh.csh_movement (move_id, account_no, type, amount, value_date, source_app, "
+                + "source_ref, status) VALUES (?, 'AC00009002', ?, ?, CAST(? AS DATE), ?, ?, ?)";
+        jdbc.update(ins, "MIT0000000001", "ACHD", new BigDecimal("1000.00"), "2026-03-16", "CSH", "ACH R1", "PO");
+        jdbc.update(ins, "MIT0000000002", "TBUY", new BigDecimal("-250.50"), "2026-03-16", "STL", "STL S1", "PO");
+        jdbc.update(ins, "MIT0000000003", "CDIV", new BigDecimal("228.00"), "2026-03-17", "CPA", "CA0001", "PO");
+        jdbc.update(ins, "MIT0000000004", "ACHW", new BigDecimal("-300.00"), "2026-03-17", "CSH", "ACH R2", "PO");
+        jdbc.update(ins, "MIT0000000005", "CHKD", new BigDecimal("-100.00"), "2026-03-18", "CSH", "CHK C1", "RV");
+        jdbc.update(ins, "MIT0000000006", "JNLC", new BigDecimal("50.00"), "2026-03-18", "CSH", "JNL J1", "PO");
+        try {
+            var p1 = sp.activity(rid(), "AC00009002", null, null, null, null, 2);
+            assertThat(p1.total()).isEqualTo(5);
+            assertThat(p1.credits()).isEqualByComparingTo("1278.00");
+            assertThat(p1.debits()).isEqualByComparingTo("550.50");
+            assertThat(p1.net()).isEqualByComparingTo("727.50");
+            assertThat(p1.rows()).extracting(r -> r.moveId()).containsExactly("MIT0000000006", "MIT0000000004");
+            assertThat(p1.rows().get(1).amount()).isEqualByComparingTo("-300.00");
+            assertThat(p1.more()).isTrue();
+            assertThat(p1.nextKey()).isEqualTo("20260317MIT0000000004");
+            var p2 = sp.activity(rid(), "AC00009002", null, null, null, p1.nextKey(), 2);
+            assertThat(p2.rows()).extracting(r -> r.moveId()).containsExactly("MIT0000000003", "MIT0000000002");
+            var p3 = sp.activity(rid(), "AC00009002", null, null, null, p2.nextKey(), 2);
+            assertThat(p3.rows()).extracting(r -> r.moveId()).containsExactly("MIT0000000001");
+            assertThat(p3.more()).isFalse();
+            var day = sp.activity(rid(), "AC00009002", null, "20260317", "20260317", null, 0);
+            assertThat(day.total()).isEqualTo(2);
+            assertThat(day.net()).isEqualByComparingTo("-72.00");
+            var achd = sp.activity(rid(), "AC00009002", "achd", null, null, null, 0);
+            assertThat(achd.total()).isEqualTo(1);
+            assertThat(achd.rows().get(0).sourceRef()).isEqualTo("ACH R1");
+            assertRejected(() -> sp.activity(rid(), "AC00009002", null, "20260230", null, null, 0), "1400");
+            assertRejected(() -> sp.activity(rid(), "NOPE000000", null, null, null, null, 0), "1404");
+        } finally {
+            jdbc.update("DELETE FROM wcl_csh.csh_movement WHERE move_id LIKE 'MIT%'");
         }
     }
 

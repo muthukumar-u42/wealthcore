@@ -4,6 +4,7 @@ package com.terrafortuna.wealthcore.spcsh;
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.CaCashPosting;
+import com.terrafortuna.wealthcore.spclient.CashActivityPage;
 import com.terrafortuna.wealthcore.spclient.CashBalance;
 import com.terrafortuna.wealthcore.spclient.CashSpClient;
 import com.terrafortuna.wealthcore.spclient.WireApproval;
@@ -40,6 +41,8 @@ import org.springframework.web.bind.annotation.RestController;
  *       movement id and balances after the corporate-action cash credit (CPA-BR-050); 409 when the amount differs
  *       from the entitlement or the event is already posted (1409), 422 when the entitlement is HELD-SHORT (1451,
  *       CPA-BR-051).</li>
+ *   <li>GET /api/cash/{accountNo}/activity[?type=&from=YYYYMMDD&to=YYYYMMDD&after=&pageSize=] -> CSHSP006: 200 with
+ *       the filter totals (movements, credits, debits, net) and one page of movements, newest first (CS04 API).</li>
  * 404 for an unknown account or wire (1404), 400 for a bad amount (1400), 503 for technical failures.
  */
 @RestController
@@ -139,6 +142,26 @@ public class CashController {
         body.put("availableAfter", p.availableAfter());
         body.put("message", p.result().message());
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
+    @GetMapping("/{accountNo}/activity")
+    public ResponseEntity<Map<String, Object>> activity(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String accountNo, @RequestParam(required = false) String type,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(required = false) String after, @RequestParam(defaultValue = "0") int pageSize) {
+        CashActivityPage p = sp.activity(Correlation.orNew(requestId), accountNo, type, from, to, after, pageSize);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", accountNo);
+        body.put("total", p.total());
+        body.put("credits", p.credits());
+        body.put("debits", p.debits());
+        body.put("net", p.net());
+        body.put("rows", p.rows());
+        body.put("more", p.more());
+        body.put("nextKey", p.nextKey());
+        body.put("message", p.result().message());
+        return ResponseEntity.ok(body);
     }
 
     @ExceptionHandler(WcException.BusinessRule.class)
