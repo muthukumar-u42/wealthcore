@@ -80,6 +80,7 @@ reports:
   - {app: CSH, abc: FRE, gdg: WCL.CSH.JCSHFREE.FREECRED, dd: FREECRED, after: CSHFREE, lrecl: 200, recfm: FB}
   - {app: FEE, abc: VSC, gdg: WCL.FEE.JFEEVSCH.VSCRPT, dd: VSCRPT, after: FEEVSCH}
   - {app: FEE, abc: AUM, gdg: WCL.FEE.JFEEAUMC.BILLAUM, dd: BILLAUM, after: FEEAUMC, lrecl: 150, recfm: FB}
+  - {app: FEE, abc: PRN, gdg: WCL.FEE.JFEEPROR.PRORATE, dd: PRORATE, after: FEEPROR, lrecl: 150, recfm: FB}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}

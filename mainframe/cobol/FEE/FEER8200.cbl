@@ -16,7 +16,10 @@
       *   5 BILLING AUM CAPTURE (AUMCUR, FEEB2100) OF THE BUSINESS     *
       *     DATE: QUARTER-END BILLABLE AUM AND NEW-ACCOUNT FUNDING AUM *
       *     PER ADVISORY ACCOUNT;                                      *
-      *   6 EVERY FEE REJECT OF THE DAY; 7 DECISION SUMMARY.           *
+      *   6 TERMINATION REFUNDS (PRONCUR, FEEB2400) OF THE BUSINESS    *
+      *     DATE: CLOSED ADVISORY ACCOUNTS, DAYS LEFT, QUARTER FEE,    *
+      *     REFUND AND RESULT;                                         *
+      *   7 EVERY FEE REJECT OF THE DAY; 8 DECISION SUMMARY.           *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -37,6 +40,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT AUM-FILE     ASSIGN TO AUMIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT PRN-FILE     ASSIGN TO PRONIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -52,6 +57,8 @@
            05  FILLER                   PIC X(132).
        FD  DTL-FILE RECORDING MODE F.
        01  DTL-REC                      PIC X(200).
+       FD  PRN-FILE RECORDING MODE F.
+       01  PRN-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -72,6 +79,7 @@
        COPY FEECBDTL.
        COPY FEECVSCH.
        COPY FEECBAUM.
+       COPY FEECPRON.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -112,12 +120,19 @@
        01  WS-A-E1                      PIC ---,---,---,--9.99.
        01  WS-A-E2                      PIC ---,---,---,--9.99.
        01  WS-A-E3                      PIC ---,---,---,--9.99.
+       01  WS-P-CNT                     PIC 9(7) VALUE 0.
+       01  WS-P-REF                     PIC 9(7) VALUE 0.
+       01  WS-P-DUP                     PIC 9(7) VALUE 0.
+       01  WS-P-NOIV                    PIC 9(7) VALUE 0.
+       01  WS-P-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-P-E1                      PIC ---,---,--9.99.
+       01  WS-P-E2                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
-           OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE
+           OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -133,10 +148,12 @@
            PERFORM 3000-BILLING
            PERFORM 3500-SCHEDULES
            PERFORM 3700-BILL-AUM
+           PERFORM 3800-REFUNDS
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
-           CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE REJECT-FILE
+           CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
+                 REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -388,6 +405,58 @@
                   '  FUNDING AUM ' WS-A-E2
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> TERMINATION REFUNDS OF THE BUSINESS DATE (FEEB2400)
+       3800-REFUNDS.
+           MOVE 'TERMINATION REFUNDS (FEEB2400)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    HOUSEHOLD  PERIOD CLOSE DT'
+                  '  DAYS  LEFT     QUARTER FEE'
+                  '       REFUND  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PRN-FILE INTO FEE-PRORATE-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PRN-IN(1:2) NOT = 'HD'
+                  AND PRN-IN(1:2) NOT = 'TL'
+                  AND PN-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-P-CNT
+                   EVALUATE PN-RESULT
+                       WHEN 'REF'
+                       WHEN 'PAID'
+                           ADD 1 TO WS-P-REF
+                           ADD PN-REFUND TO WS-P-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-P-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-P-NOIV
+                   END-EVALUATE
+                   MOVE PN-FEE-Q TO WS-P-E1
+                   MOVE PN-REFUND TO WS-P-E2
+                   STRING PN-ACCOUNT-NO ' ' PN-HOUSEHOLD-ID ' '
+                          PN-PERIOD ' ' PN-CLOSE-DATE '  '
+                          PN-Q-DAYS '   ' PN-DAYS-LEFT ' '
+                          WS-P-E1 ' ' WS-P-E2 '  ' PN-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-P-CNT = 0
+               MOVE '   NONE - NO ADVISORY ACCOUNT CLOSED TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-P-TOTAL TO WS-P-E2
+           STRING 'CLOSURES ' WS-P-CNT '  REFUNDS ' WS-P-REF
+                  '  ALREADY ISSUED ' WS-P-DUP
+                  '  NOT REFUNDED ' WS-P-NOIV
+                  '  REFUND TOTAL ' WS-P-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -433,6 +502,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-A-T-AUM TO RP-E-AMT
            STRING 'BILLING AUM CAPTURED         ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-P-TOTAL TO RP-E-AMT
+           STRING 'TERMINATION REFUNDS          ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
