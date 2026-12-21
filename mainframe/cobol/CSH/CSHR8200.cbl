@@ -9,8 +9,16 @@
       *     OR REJECTED WITH THE RULE (CSH-BR-030..034);               *
       *   2 ACH DECISIONS (ACHLEDG): SUBMITTED TODAY (POSTED, SCHEDULED*
       *     WITH HOLD, REJECTED) AND RETURNS RECEIVED TODAY (R-CODES); *
-      *   3 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
-      *   4 DECISION SUMMARY.                                          *
+      *   3 CHECKS DECIDED TODAY (CHKLOG): ISSUED TO THE OWNER /      *
+      *     THIRD PARTY (MAKER-CHECKER) OR REJECTED WITH THE RULE     *
+      *     (CSHB5300, CSH-BR-030..034);                               *
+      *   4 WITHDRAWAL LIMIT REVIEW (WDLREV, CSHB5500): PER ACCOUNT    *
+      *     WITH A WITHDRAWAL TODAY - OK, EXCP (OVER LIMIT / BLOCKED)  *
+      *     OR REVW (MARGIN CAP NOT VERIFIED, RAPID MOVEMENT SV-05);   *
+      *   5 BENEFICIARY OFAC RE-SCREEN (OFACRES, CSHB5600): NEW HITS,  *
+      *     HITS STILL OPEN FOR COMPLIANCE, CLEARED BENEFICIARIES;     *
+      *   6 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
+      *   7 DECISION SUMMARY.                                          *
       * WIRES ARE DECIDED ONLINE (CSHSP003/005 IN DB2) - NOT IN BATCH. *
       * IN : JRNLOG, ACHLEDG (KSDS), DECIN (SORTED CSH REJECTS)        *
       * OUT: RPTOUT -> WCL.CSH.JCSHRDEC.DECRPT(+1) (133, ASA)          *
@@ -27,6 +35,13 @@
            SELECT ACH-FILE     ASSIGN TO ACHLEDG
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS ALF-KEY FILE STATUS IS WS-FS-AL.
+           SELECT CKLOG-FILE   ASSIGN TO CHKLOG
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS CKF-KEY FILE STATUS IS WS-FS-CK.
+           SELECT OFC-FILE     ASSIGN TO OFACRES
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT WDL-FILE     ASSIGN TO WDLREV
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -45,6 +60,14 @@
        01  ALF-REC.
            05  ALF-KEY                  PIC X(16).
            05  FILLER                   PIC X(134).
+       FD  CKLOG-FILE.
+       01  CKF-REC.
+           05  CKF-KEY                  PIC X(16).
+           05  FILLER                   PIC X(134).
+       FD  OFC-FILE RECORDING MODE F.
+       01  OFC-IN                       PIC X(200).
+       FD  WDL-FILE RECORDING MODE F.
+       01  WDL-IN                       PIC X(250).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -59,6 +82,23 @@
        COPY WCRPTRJW.
        01  WS-FS-JL                     PIC X(2).
        01  WS-FS-AL                     PIC X(2).
+       01  WS-FS-CK                     PIC X(2).
+       01  WS-C-CNT                     PIC 9(7) VALUE 0.
+       01  WS-C-OWN                     PIC 9(7) VALUE 0.
+       01  WS-C-MKCK                    PIC 9(7) VALUE 0.
+       01  WS-C-RJ                      PIC 9(7) VALUE 0.
+       01  WS-C-AMT                     PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-C-NO                      PIC 9(10).
+       01  WS-W-CNT                     PIC 9(7) VALUE 0.
+       01  WS-W-OK                      PIC 9(7) VALUE 0.
+       01  WS-W-EXCP                    PIC 9(7) VALUE 0.
+       01  WS-W-REVW                    PIC 9(7) VALUE 0.
+       01  WS-W-CAP                     PIC ----,---,---,--9.99.
+       01  WS-O-CNT                     PIC 9(7) VALUE 0.
+       01  WS-O-CLR                     PIC 9(7) VALUE 0.
+       01  WS-O-HIT                     PIC 9(7) VALUE 0.
+       01  WS-O-RVW                     PIC 9(7) VALUE 0.
+       01  WS-O-SCORE                   PIC 9.9999.
        01  WS-IN-EOF                    PIC X(1).
        01  WS-DECISION                  PIC X(24).
        01  WS-CNT.
@@ -73,17 +113,22 @@
            05  WS-A-RT-AMT              PIC S9(15)V99 COMP-3 VALUE 0.
        COPY CSHCJLOG.
        COPY CSHCACHL.
+       COPY CSHCCHKLOG.
+       COPY CSHCWDLM.
+       COPY CSHCOFAC.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'CSHR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
-           OPEN INPUT JLOG-FILE ACH-FILE
+           OPEN INPUT JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-JL NOT = '00' OR WS-FS-AL NOT = '00'
+              OR WS-FS-CK NOT = '00'
                MOVE 'U0101' TO RX-ABEND-CODE
-               MOVE 'OPEN FAILED ON JRNLOG/ACHLEDG' TO RX-ABEND-REASON
+               MOVE 'OPEN FAILED ON JRNLOG/ACHLEDG/CHKLOG'
+                 TO RX-ABEND-REASON
                PERFORM 9900-ABEND
            END-IF
            MOVE 'CSH' TO RP-APP
@@ -91,10 +136,14 @@
            PERFORM 8000-RPT-OPEN
            PERFORM 1000-JOURNALS
            PERFORM 2000-ACH
+           PERFORM 2500-CHECKS
+           PERFORM 2700-WITHDRAWALS
+           PERFORM 2900-OFAC
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
-           CLOSE JLOG-FILE ACH-FILE REJECT-FILE AUDHIST-FILE
+           CLOSE JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
+                 REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
       *> RULE CSH-BR-030..034 JOURNAL APPROVAL: SAME CLIENT AUTO,
@@ -240,9 +289,153 @@
            STRING 'CSH REJECTS / EXCEPTIONS RAISED  ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-C-AMT TO RP-E-AMT
+           MOVE WS-C-OWN TO RP-E-CNT
+           MOVE WS-C-MKCK TO RP-E-PAGE
+           STRING 'CHECKS ISSUED TO OWNER       ' RP-E-CNT
+                  ' THIRD PARTY (MAKER-CHECKER) ' RP-E-PAGE
+                  '  AMOUNT ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-C-RJ TO RP-E-CNT
+           STRING 'CHECKS REJECTED              ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-W-OK TO RP-E-CNT
+           STRING 'WITHDRAWAL REVIEW OK         ' RP-E-CNT
+                  '  EXCEPTIONS ' WS-W-EXCP '  REVIEW ' WS-W-REVW
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-O-CLR TO RP-E-CNT
+           STRING 'BENEFICIARIES CLEAR          ' RP-E-CNT
+                  '  NEW HITS ' WS-O-HIT '  OPEN HITS ' WS-O-RVW
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            COMPUTE WS-CTL-COUNT = WS-J-AUTO + WS-J-MKCK + WS-J-RJ
+                 + WS-O-CNT
+                 + WS-W-CNT
+                 + WS-C-CNT
                  + WS-A-PO + WS-A-SC + WS-A-RJ + WS-A-RT
                  + RJ-TODAY-CNT.
+      *> RULE CSH-BR-030..034 CHECK ISSUE: OWNER PAYEE, THIRD PARTY
+      *> LOA + MAKER-CHECKER + AML REVIEW, IRA DISTRIBUTION CODES
+       2500-CHECKS.
+           MOVE 'CHECK DECISIONS (CSHB5300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'REQUEST ID       ACCOUNT     CHECK NO  P       '
+                  ' AMOUNT'
+                  ' IRA DECISION                 RULE'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ CKLOG-FILE INTO CSH-CHECK-LOG
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND CK-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-C-CNT
+                   MOVE CK-CHECK-NO TO WS-C-NO
+                   EVALUATE TRUE
+                       WHEN CK-REJECTED
+                           ADD 1 TO WS-C-RJ
+                           MOVE 'REJECTED' TO WS-DECISION
+                       WHEN CK-APPROVAL = 'MKCK'
+                           ADD 1 TO WS-C-MKCK
+                           ADD CK-AMOUNT TO WS-C-AMT
+                           MOVE 'ISSUED THIRD PARTY MKCK' TO WS-DECISION
+                       WHEN OTHER
+                           ADD 1 TO WS-C-OWN
+                           ADD CK-AMOUNT TO WS-C-AMT
+                           MOVE 'ISSUED TO OWNER' TO WS-DECISION
+                   END-EVALUATE
+                   MOVE CK-AMOUNT TO RP-E-AMT
+                   STRING CK-REQUEST-ID ' ' CK-ACCOUNT-NO ' '
+                          WS-C-NO ' ' CK-PAYEE-TYPE ' ' RP-E-AMT ' '
+                          CK-IRA-CODE '  ' WS-DECISION ' ' CK-RULE-ID
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-C-CNT = 0
+               MOVE '   NONE - NO CHECKS DECIDED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+      *> RULE CSH-BR-030 WITHDRAWAL LIMIT REVIEW BY CSHB5500 (SECOND
+      *> LINE ON ACH WITHDRAWALS, CHECKS AND JOURNAL DEBITS)
+       2700-WITHDRAWALS.
+           MOVE 'WITHDRAWAL LIMIT REVIEW (CSHB5500)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    TY WITHDRAWALS            LIMIT'
+                  '  MARGIN CAP RESULT REASON   RULE'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ WDL-FILE INTO CSH-WDL-REVIEW
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND WL-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-W-CNT
+                   EVALUATE WL-RESULT
+                       WHEN 'EXCP' ADD 1 TO WS-W-EXCP
+                       WHEN 'REVW' ADD 1 TO WS-W-REVW
+                       WHEN OTHER  ADD 1 TO WS-W-OK
+                   END-EVALUATE
+                   MOVE WL-TOTAL-WD   TO RP-E-AMT
+                   MOVE WL-LIMIT      TO RP-E-AMT2
+                   MOVE WL-MARGIN-CAP TO WS-W-CAP
+                   STRING WL-ACCOUNT-NO ' ' WL-ACCT-TYPE ' ' RP-E-AMT
+                          ' ' RP-E-AMT2 ' ' WS-W-CAP ' '
+                          WL-RESULT '   ' WL-REASON ' ' WL-RULE-ID
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-W-CNT = 0
+               MOVE '   NONE - NO WITHDRAWALS REVIEWED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
+      *> RULE CLI-BR-021 BENEFICIARY WATCH-LIST RE-SCREEN BY CSHB5600
+       2900-OFAC.
+           MOVE 'BENEFICIARY OFAC RE-SCREEN (CSHB5600)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'BENEFICIARY          ACCOUNT    T BENEFICIARY NAME'
+                  '                        RESULT ENTRY      SCORE'
+                  ' MATCH ACTION'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ OFC-FILE INTO CSH-OFAC-RES
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND OF-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-O-CNT
+                   EVALUATE OF-RESULT
+                       WHEN 'HIT'  ADD 1 TO WS-O-HIT
+                       WHEN 'RVW'  ADD 1 TO WS-O-RVW
+                       WHEN OTHER  ADD 1 TO WS-O-CLR
+                   END-EVALUATE
+                   MOVE OF-SCORE TO WS-O-SCORE
+                   STRING OF-BENEF-ID ' ' OF-ACCOUNT-NO ' '
+                          OF-TIER ' ' OF-NAME ' ' OF-RESULT '   '
+                          OF-WATCH-ENTRY ' ' WS-O-SCORE ' '
+                          OF-MATCH-TYPE '  ' OF-ACCT-ACTION
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-O-CNT = 0
+               MOVE '   NONE - NO BENEFICIARIES SCREENED TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF.
        COPY WCRPTRJP.
        COPY WCRPTP.
        COPY WCPSTD.

@@ -16,6 +16,8 @@
       * PBK WCL.CSH.PGMBANK.KSDS    PB-CAP                             *
       * JRN WCL.CSH.JOURNAL.KSDS    JL-AMOUNT                          *
       * ACH WCL.CSH.ACH.KSDS        AL-AMOUNT                          *
+      * CHK WCL.CSH.CHECKS.KSDS     CK-AMOUNT                          *
+      * XTC WCL.CSH.XTRCTL.KSDS     XC-CLOSE-NET                       *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -52,6 +54,16 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SACH-KEY FILE STATUS IS WS-FS-S.
            SELECT BACH-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SCHK-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SCHK-KEY FILE STATUS IS WS-FS-S.
+           SELECT BCHK-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SXTC-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SXTC-KEY FILE STATUS IS WS-FS-S.
+           SELECT BXTC-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -98,6 +110,18 @@
            05  FILLER                   PIC X(134).
        FD  BACH-FILE RECORDING MODE F.
        01  BACH-REC                      PIC X(150).
+       FD  SCHK-FILE.
+       01  SCHK-REC.
+           05  SCHK-KEY                  PIC X(16).
+           05  FILLER                   PIC X(134).
+       FD  BCHK-FILE RECORDING MODE F.
+       01  BCHK-REC                      PIC X(150).
+       FD  SXTC-FILE.
+       01  SXTC-REC.
+           05  SXTC-KEY                  PIC X(10).
+           05  FILLER                   PIC X(90).
+       FD  BXTC-FILE RECORDING MODE F.
+       01  BXTC-REC                      PIC X(100).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -128,6 +152,8 @@
        COPY CSHCBANK.
        COPY CSHCJLOG.
        COPY CSHCACHL.
+       COPY CSHCCHKLOG.
+       COPY CSHCXCTL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -150,6 +176,10 @@
                    PERFORM 1JRN-COUNT
                WHEN 'ACH'
                    PERFORM 1ACH-COUNT
+               WHEN 'CHK'
+                   PERFORM 1CHK-COUNT
+               WHEN 'XTC'
+                   PERFORM 1XTC-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -352,6 +382,70 @@
                END-IF
            END-PERFORM
            CLOSE SACH-FILE BACH-FILE.
+      *----------------------------------------------------------------*
+       1CHK-COUNT.
+           MOVE 'WCL.CSH.CHECKS.KSDS' TO WS-CLUSTER
+           MOVE 'CK-AMOUNT' TO WS-HASH-NAME
+           OPEN INPUT SCHK-FILE BCHK-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SCHK-FILE NEXT RECORD INTO CSH-CHECK-LOG
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD CK-AMOUNT TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BCHK-FILE INTO CSH-CHECK-LOG
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD CK-AMOUNT TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SCHK-FILE BCHK-FILE.
+      *----------------------------------------------------------------*
+       1XTC-COUNT.
+           MOVE 'WCL.CSH.XTRCTL.KSDS' TO WS-CLUSTER
+           MOVE 'XC-CLOSE-NET' TO WS-HASH-NAME
+           OPEN INPUT SXTC-FILE BXTC-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SXTC-FILE NEXT RECORD INTO CSH-XTRCTL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD XC-CLOSE-NET TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BXTC-FILE INTO CSH-XTRCTL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD XC-CLOSE-NET TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SXTC-FILE BXTC-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

@@ -13,6 +13,7 @@
       * ACT WCL.CLI.ACCOUNT.KSDS    AC-HH-AUM                          *
       * MST WCL.CLI.CLIMAST.KSDS    CC-LIQUID-NET-WORTH                *
       * WLS WCL.CLI.WATCHLST.KSDS   (COUNT ONLY)                       *
+      * BEN WCL.CLI.BENEF.KSDS      BN-SHARE                           *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -34,6 +35,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SWLS-KEY FILE STATUS IS WS-FS-S.
            SELECT BWLS-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SBEN-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SBEN-KEY FILE STATUS IS WS-FS-S.
+           SELECT BBEN-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -62,6 +68,12 @@
            05  FILLER                   PIC X(140).
        FD  BWLS-FILE RECORDING MODE F.
        01  BWLS-REC                      PIC X(150).
+       FD  SBEN-FILE.
+       01  SBEN-REC.
+           05  SBEN-KEY                  PIC X(20).
+           05  FILLER                   PIC X(180).
+       FD  BBEN-FILE RECORDING MODE F.
+       01  BBEN-REC                      PIC X(200).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -89,6 +101,7 @@
        COPY CLICACCT.
        COPY CLICCLNT.
        COPY CLICWTCH.
+       COPY CLICBENF.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -105,6 +118,8 @@
                    PERFORM 1MST-COUNT
                WHEN 'WLS'
                    PERFORM 1WLS-COUNT
+               WHEN 'BEN'
+                   PERFORM 1BEN-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -209,6 +224,38 @@
                END-IF
            END-PERFORM
            CLOSE SWLS-FILE BWLS-FILE.
+      *----------------------------------------------------------------*
+       1BEN-COUNT.
+           MOVE 'WCL.CLI.BENEF.KSDS' TO WS-CLUSTER
+           MOVE 'BN-SHARE' TO WS-HASH-NAME
+           OPEN INPUT SBEN-FILE BBEN-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SBEN-FILE NEXT RECORD INTO CLI-BENEF-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD BN-SHARE TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BBEN-FILE INTO CLI-BENEF-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD BN-SHARE TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SBEN-FILE BBEN-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

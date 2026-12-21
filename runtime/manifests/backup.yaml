@@ -16,6 +16,7 @@ backups:
   - {app: CLI, abc: ACT, cluster: WCL.CLI.ACCOUNT.KSDS,  dd: ACCOUNT,  hash: AC-HH-AUM}
   - {app: CLI, abc: MST, cluster: WCL.CLI.CLIMAST.KSDS,  dd: CLIMAST,  hash: CC-LIQUID-NET-WORTH}
   - {app: CLI, abc: WLS, cluster: WCL.CLI.WATCHLST.KSDS, dd: WATCHLST, hash: ""}
+  - {app: CLI, abc: BEN, cluster: WCL.CLI.BENEF.KSDS,    dd: BENEF,    hash: BN-SHARE}
   - {app: TRD, abc: TRM, cluster: WCL.TRD.TRDMAST.KSDS,  dd: TRDMAST,  hash: TR-NET-AMOUNT}
   - {app: STL, abc: FAL, cluster: WCL.STL.FAILS.KSDS,    dd: FAILS,    hash: SF-QTY}
   - {app: STL, abc: CNS, cluster: WCL.STL.CNSPROJ.KSDS,  dd: CNSPROJ,  hash: CP-NET-QTY}
@@ -29,6 +30,8 @@ backups:
   - {app: CSH, abc: PBK, cluster: WCL.CSH.PGMBANK.KSDS,  dd: PGMBANK,  hash: PB-CAP}
   - {app: CSH, abc: JRN, cluster: WCL.CSH.JOURNAL.KSDS,  dd: JOURNAL,  hash: JL-AMOUNT}
   - {app: CSH, abc: ACH, cluster: WCL.CSH.ACH.KSDS,      dd: ACHLEDG,  hash: AL-AMOUNT}
+  - {app: CSH, abc: CHK, cluster: WCL.CSH.CHECKS.KSDS,   dd: CHKLOG,   hash: CK-AMOUNT}
+  - {app: CSH, abc: XTC, cluster: WCL.CSH.XTRCTL.KSDS,   dd: XTRCTL,   hash: XC-CLOSE-NET}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: CUS, abc: RSV, cluster: WCL.CUS.RESERVE.KSDS,  dd: CUSRSRV,  hash: RS-DEPOSIT-REQ}
   - {app: CUS, abc: MOV, cluster: WCL.CUS.LOCMOVE.KSDS,  dd: LOCMOVE,  hash: MV-QTY}

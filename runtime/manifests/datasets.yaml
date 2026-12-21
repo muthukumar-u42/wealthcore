@@ -13,6 +13,8 @@ clusters:
   - {name: WCL.CLI.ACCOUNT.KSDS,   copybook: CLICACCT, key: AC-ACCOUNT-NO,  app: CLI}
   - {name: WCL.CLI.CLIMAST.KSDS,   copybook: CLICCLNT, key: CC-CLIENT-ID,   app: CLI}
   - {name: WCL.CLI.WATCHLST.KSDS,  copybook: CLICWTCH, key: WL-ENTRY-ID,    app: CLI}
+  - {name: WCL.CLI.BENEF.KSDS,     copybook: CLICBENF, key: BN-BENEF-ID,    app: CLI}
+  - {name: WCL.CSH.XTRCTL.KSDS,    copybook: CSHCXCTL, key: XC-ACCOUNT-NO,  app: CSH}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
   - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
   - {name: WCL.FEE.INVOICE.KSDS,   copybook: FEECINVC, key: FI-KEY,         app: FEE}
@@ -26,6 +28,7 @@ clusters:
   - {name: WCL.CSH.PGMBANK.KSDS,   copybook: CSHCBANK, key: PB-KEY,         app: CSH}
   - {name: WCL.CSH.JOURNAL.KSDS,   copybook: CSHCJLOG, key: JL-REQUEST-ID,  app: CSH}
   - {name: WCL.CSH.ACH.KSDS,       copybook: CSHCACHL, key: AL-REQUEST-ID,  app: CSH}
+  - {name: WCL.CSH.CHECKS.KSDS,    copybook: CSHCCHKLOG, key: CK-REQUEST-ID, app: CSH}
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
   - {name: WCL.CUS.RESERVE.KSDS,   copybook: CUSCRSRV, key: RS-CALC-DATE,   app: CUS}
   - {name: WCL.CUS.LOCMOVE.KSDS,   copybook: CUSCMOVE, key: MV-KEY,         app: CUS}
@@ -132,6 +135,12 @@ gdg:
   - {base: WCL.CSH.JCSHMRGN.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.IN.JOURNAL,         limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHJRNL.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.IN.CHECKS,          limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHCHEK.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHCHEK.CHKREG,    limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHWDLM.WDLREV,    limit: 10, lrecl: 250}
+  - {base: WCL.CSH.JCSHOFAC.OFACRES,   limit: 10, lrecl: 200}
+  - {base: WCL.CSH.JCSHXTRC.CASHOUT,   limit: 10, lrecl: 300}
   - {base: WCL.CSH.JCPAPAYD.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.PRT.JPRTDRFT.DRIFT,     limit: 10, lrecl: 300}
   - {base: WCL.CSH.IN.ACH,             limit: 10, lrecl: 200}
@@ -247,6 +256,10 @@ gdg:
   - {base: WCL.CLI.JCLIZWLS.WATCHLST.WKY,         limit: 8 , lrecl: 150}
   - {base: WCL.CLI.JCLIZWLS.WATCHLST.MTH,         limit: 13, lrecl: 150}
   - {base: WCL.CLI.JCLIZWLS.WATCHLST.YRL,         limit: 7 , lrecl: 150}
+  - {base: WCL.CLI.JCLIZBEN.BENEF.DLY,            limit: 10, lrecl: 200}
+  - {base: WCL.CLI.JCLIZBEN.BENEF.WKY,            limit: 8 , lrecl: 200}
+  - {base: WCL.CLI.JCLIZBEN.BENEF.MTH,            limit: 13, lrecl: 200}
+  - {base: WCL.CLI.JCLIZBEN.BENEF.YRL,            limit: 7 , lrecl: 200}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.DLY,          limit: 10, lrecl: 3000}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.WKY,          limit: 8 , lrecl: 3000}
   - {base: WCL.TRD.JTRDZTRM.TRDMAST.MTH,          limit: 13, lrecl: 3000}
@@ -299,6 +312,14 @@ gdg:
   - {base: WCL.CSH.JCSHZACH.ACHLEDG.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.CSH.JCSHZACH.ACHLEDG.MTH,          limit: 13, lrecl: 150}
   - {base: WCL.CSH.JCSHZACH.ACHLEDG.YRL,          limit: 7 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZCHK.CHKLOG.DLY,           limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JCSHZCHK.CHKLOG.WKY,           limit: 8 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZCHK.CHKLOG.MTH,           limit: 13, lrecl: 150}
+  - {base: WCL.CSH.JCSHZCHK.CHKLOG.YRL,           limit: 7 , lrecl: 150}
+  - {base: WCL.CSH.JCSHZXTC.XTRCTL.DLY,           limit: 10, lrecl: 100}
+  - {base: WCL.CSH.JCSHZXTC.XTRCTL.WKY,           limit: 8 , lrecl: 100}
+  - {base: WCL.CSH.JCSHZXTC.XTRCTL.MTH,           limit: 13, lrecl: 100}
+  - {base: WCL.CSH.JCSHZXTC.XTRCTL.YRL,           limit: 7 , lrecl: 100}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.DLY,         limit: 10, lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}
