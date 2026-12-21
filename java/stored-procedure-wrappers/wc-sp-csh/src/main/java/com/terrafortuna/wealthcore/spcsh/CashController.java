@@ -3,6 +3,7 @@ package com.terrafortuna.wealthcore.spcsh;
 
 import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CaCashPosting;
 import com.terrafortuna.wealthcore.spclient.CashBalance;
 import com.terrafortuna.wealthcore.spclient.CashSpClient;
 import com.terrafortuna.wealthcore.spclient.WireApproval;
@@ -35,6 +36,10 @@ import org.springframework.web.bind.annotation.RestController;
  *       the checker is the maker or the first checker (1030), 409 when the wire is not awaiting approval (1409),
  *       422 when the call-back is not confirmed (1033) (GS-31).</li>
  * </ul>
+ *   <li>POST /api/cash/{accountNo}/ca-postings {eventId, amount, valueDate, moveType} -> CSHSP004: 201 with the
+ *       movement id and balances after the corporate-action cash credit (CPA-BR-050); 409 when the amount differs
+ *       from the entitlement or the event is already posted (1409), 422 when the entitlement is HELD-SHORT (1451,
+ *       CPA-BR-051).</li>
  * 404 for an unknown account or wire (1404), 400 for a bad amount (1400), 503 for technical failures.
  */
 @RestController
@@ -116,6 +121,24 @@ public class CashController {
         body.put("released", a.released());
         body.put("message", a.result().message());
         return ResponseEntity.ok(body);
+    }
+
+    public record CaPostingBody(String eventId, BigDecimal amount, String valueDate, String moveType) {
+    }
+
+    @PostMapping("/{accountNo}/ca-postings")
+    public ResponseEntity<Map<String, Object>> postCaCash(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String accountNo, @RequestBody CaPostingBody b) {
+        CaCashPosting p = sp.postCaCash(Correlation.orNew(requestId), accountNo, b.eventId(), b.amount(),
+                b.valueDate(), b.moveType());
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("accountNo", accountNo);
+        body.put("moveId", p.moveId());
+        body.put("cashAfter", p.cashAfter());
+        body.put("availableAfter", p.availableAfter());
+        body.put("message", p.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
     @ExceptionHandler(WcException.BusinessRule.class)

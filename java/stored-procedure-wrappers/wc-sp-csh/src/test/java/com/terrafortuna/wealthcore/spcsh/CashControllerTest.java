@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.terrafortuna.wealthcore.common.SpResultCode;
 import com.terrafortuna.wealthcore.common.WcException;
+import com.terrafortuna.wealthcore.spclient.CaCashPosting;
 import com.terrafortuna.wealthcore.spclient.CashBalance;
 import com.terrafortuna.wealthcore.spclient.CashSpClient;
 import com.terrafortuna.wealthcore.spclient.WireApproval;
@@ -99,6 +100,29 @@ class CashControllerTest {
                         .content("{\"checker\":\"MAKER01\",\"callbackDone\":true}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.ruleId").value("CSH-BR-031"));
+    }
+
+    @Test
+    void caCashPostingIs201WithMovementAndBalances() throws Exception {
+        when(sp.postCaCash(anyString(), eq("AC00009011"), eq("CA0001"), any(), isNull(), isNull()))
+                .thenReturn(new CaCashPosting("M260325S0000006", bd("228.00"), bd("5228.00"),
+                        new SpResultCode("0000", "CA CASH M260325S0000006 CDIV 228.00 POSTED TO AC00009011")));
+        mvc.perform(post("/api/cash/AC00009011/ca-postings").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventId\":\"CA0001\",\"amount\":228.00}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.moveId").value("M260325S0000006"))
+                .andExpect(jsonPath("$.availableAfter").value(5228.00));
+    }
+
+    @Test
+    void heldShortEntitlementIs422() throws Exception {
+        when(sp.postCaCash(anyString(), eq("AC00009012"), eq("CA0001"), any(), any(), any())).thenThrow(
+                new WcException.BusinessRule(new SpResultCode("1451",
+                        "CPA-BR-051 ENTITLEMENT HELD-SHORT FOR EVENT CA0001 - PAYMENT HELD")));
+        mvc.perform(post("/api/cash/AC00009012/ca-postings").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"eventId\":\"CA0001\",\"amount\":300.00}"))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.ruleId").value("CPA-BR-051"));
     }
 
     @Test

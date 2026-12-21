@@ -11,7 +11,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Wrapper for the CSH stored procedures: CSHSP001 balance inquiry, CSHSP002 available to withdraw, CSHSP003 wire
- * request (maker) and CSHSP005 wire approval (checker) for CSH-BR-031/032 (GS-31).
+ * request (maker) and CSHSP005 wire approval (checker) for CSH-BR-031/032 (GS-31), CSHSP004 corporate-action cash
+ * posting (CPA-BR-050/051)
  * Same retry contract as {@link OrderSpClient} (JV-SP-02: 8xxx retried with the same request id, at most 3 times).
  */
 public class CashSpClient {
@@ -140,6 +141,48 @@ public class CashSpClient {
             cs.execute();
             return new WireApproval(wireId, trim(cs.getString(5)),
                     new SpResultCode(trim(cs.getString(6)), trim(cs.getString(7))));
+        });
+    }
+
+    /**
+     * CSHSP004. valueDate YYYYMMDD or blank for the event pay date; moveType blank for CDIV (also CILC, RDMP, MRGC,
+     * SPNC). Throws BusinessRule on 1400, 1404, 1409 (amount differs from the entitlement or already posted) and
+     * 1451 (entitlement HELD-SHORT, CPA-BR-051).
+     */
+    public CaCashPosting postCaCash(String requestId, String accountNo, String eventId, BigDecimal amount,
+            String valueDate, String moveType) {
+        CaCashPosting p = OrderSpClient.withRetry(() -> postCaCashOnce(requestId, accountNo, eventId, amount,
+                valueDate, moveType), CaCashPosting::result);
+        WcException.raiseIfFailed(p.result());
+        return p;
+    }
+
+    public CaCashPosting postCaCashOnce(String requestId, String accountNo, String eventId, BigDecimal amount,
+            String valueDate, String moveType) {
+        String sql = "CALL " + schema + ".cshsp004(?,?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, accountNo);
+            cs.setString(3, eventId == null ? "" : eventId);
+            cs.setBigDecimal(4, amount == null ? BigDecimal.ZERO : amount);
+            cs.setString(5, valueDate == null ? "" : valueDate);
+            cs.setString(6, moveType == null ? "" : moveType);
+            cs.setNull(7, Types.CHAR);
+            cs.registerOutParameter(7, Types.CHAR);
+            for (int i = 8; i <= 9; i++) {
+                cs.setNull(i, Types.NUMERIC);
+                cs.registerOutParameter(i, Types.NUMERIC);
+            }
+            for (int i = 10; i <= 11; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            BigDecimal cash = cs.getBigDecimal(8);
+            BigDecimal avail = cs.getBigDecimal(9);
+            return new CaCashPosting(trim(cs.getString(7)), cash == null ? BigDecimal.ZERO : cash,
+                    avail == null ? BigDecimal.ZERO : avail,
+                    new SpResultCode(trim(cs.getString(10)), trim(cs.getString(11))));
         });
     }
 

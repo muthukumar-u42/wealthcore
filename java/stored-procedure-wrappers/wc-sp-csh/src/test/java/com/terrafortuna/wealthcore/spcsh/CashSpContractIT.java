@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 
 /**
- * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_csh.cshsp001/002/003/005 -> wc-spbridge -> GnuCOBOL. Runs only when
+ * Contract test (JV-SP-03): PostgreSQL 16 CALL wcl_csh.cshsp001/002/003/004/005 -> wc-spbridge -> GnuCOBOL. Runs only when
  * WC_PG_URL is set (database/postgres/setup.sh done, CSHSP001/002 compiled with runtime/wcbuild.py).
  */
 class CashSpContractIT {
@@ -89,6 +89,37 @@ class CashSpContractIT {
     static void assertRejected(Runnable call, String code) {
         assertThatThrownBy(call::run).isInstanceOfSatisfying(WcException.BusinessRule.class,
                 e -> assertThat(e.result().code()).isEqualTo(code));
+    }
+
+    @Test
+    void caCashPostingCreditsCashOncePerEvent() {
+        jdbc.update("INSERT INTO wcl_cpa.cpa_event (event_id, type, security_id, pay_date, status) VALUES "
+                + "('CAIT0001', 'DIV', 'GT-001', DATE '2026-03-25', 'ENTL') ON CONFLICT DO NOTHING");
+        jdbc.update("INSERT INTO wcl_cpa.cpa_entitlement (event_id, account_no, gross_cash, withholding, net_cash, "
+                + "status) VALUES ('CAIT0001', 'AC00009011', 300, 72, 228, 'CALC'), ('CAIT0001', 'AC00009012', 300, "
+                + "0, 300, 'HELD-SHORT') ON CONFLICT DO NOTHING");
+        String rq = rid();
+        try {
+            var p = sp.postCaCash(rq, "AC00009011", "CAIT0001", new BigDecimal("228.00"), null, null);
+            assertThat(p.moveId()).startsWith("M260325S");
+            assertThat(p.cashAfter()).isEqualByComparingTo("228.00");
+            assertThat(p.availableAfter()).isEqualByComparingTo("5228.00");
+            var again = sp.postCaCash(rq, "AC00009011", "CAIT0001", new BigDecimal("228.00"), null, null);
+            assertThat(again.moveId()).isEqualTo(p.moveId());
+            assertRejected(() -> sp.postCaCash(rid(), "AC00009011", "CAIT0001", new BigDecimal("228.00"), null,
+                    null), "1409");
+            assertRejected(() -> sp.postCaCash(rid(), "AC00009012", "CAIT0001", new BigDecimal("300.00"), null,
+                    null), "1451");
+            assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM wcl_csh.csh_movement WHERE source_ref = 'CAIT0001'",
+                    Integer.class)).isEqualTo(1);
+        } finally {
+            jdbc.update("DELETE FROM wcl_csh.csh_movement WHERE source_ref = 'CAIT0001'");
+            jdbc.update("DELETE FROM wcl_csh.csh_sp_request_log WHERE request_id = ?", rq);
+            jdbc.update("DELETE FROM wcl_csh.csh_balance WHERE account_no = 'AC00009011' "
+                    + "AND bus_date = DATE '2026-03-25'");
+            jdbc.update("DELETE FROM wcl_cpa.cpa_entitlement WHERE event_id = 'CAIT0001'");
+            jdbc.update("DELETE FROM wcl_cpa.cpa_event WHERE event_id = 'CAIT0001'");
+        }
     }
 
     @Test
