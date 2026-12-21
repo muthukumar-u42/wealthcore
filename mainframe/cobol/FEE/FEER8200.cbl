@@ -11,7 +11,9 @@
       *   3 ADVISORY BILLING OVERRIDES IN TODAY'S RUN (BILLDTL, ALL    *
       *     GENERATIONS, RUN ID DATED TODAY): MINIMUM FEE APPLIED,     *
       *     CAP APPLIED (FEE-BR-013), NEW ACCOUNT PRORATED (FEE-BR-030)*
-      *   4 EVERY FEE REJECT OF THE DAY; 5 DECISION SUMMARY.           *
+      *   4 SCHEDULE VALIDATION (VSCHCUR, FEEB1200): STATUS OF EVERY   *
+      *     SCHEDULE OF THE BUSINESS DATE AND ITS FIRST FINDING;       *
+      *   5 EVERY FEE REJECT OF THE DAY; 6 DECISION SUMMARY.           *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -28,6 +30,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT VSCH-FILE    ASSIGN TO VSCHIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -43,6 +47,8 @@
            05  FILLER                   PIC X(132).
        FD  DTL-FILE RECORDING MODE F.
        01  DTL-REC                      PIC X(200).
+       FD  VSCH-FILE RECORDING MODE F.
+       01  VSCH-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -57,6 +63,7 @@
        COPY WCRPTRJW.
        COPY FEECWAIV.
        COPY FEECBDTL.
+       COPY FEECVSCH.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -83,12 +90,17 @@
            05  WS-B-NEW                 PIC 9(7) VALUE 0.
            05  WS-T-MIN                 PIC S9(13)V99 COMP-3 VALUE 0.
            05  WS-T-CAP                 PIC S9(13)V99 COMP-3 VALUE 0.
+           05  WS-V-CNT                 PIC 9(7) VALUE 0.
+           05  WS-V-OK                  PIC 9(7) VALUE 0.
+           05  WS-V-WARN                PIC 9(7) VALUE 0.
+           05  WS-V-ERR                 PIC 9(7) VALUE 0.
+           05  WS-V-MISS                PIC 9(7) VALUE 0.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
-           OPEN INPUT WAIV-FILE DTL-FILE
+           OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -102,10 +114,11 @@
            PERFORM 1000-WAIVERS
            PERFORM 2000-PENDING
            PERFORM 3000-BILLING
+           PERFORM 3500-SCHEDULES
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
-           CLOSE WAIV-FILE DTL-FILE REJECT-FILE AUDHIST-FILE
+           CLOSE WAIV-FILE DTL-FILE VSCH-FILE REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
       *> RULE FEE-BR-002 / CTR-BR-020 DISCOUNT APPROVAL OUTCOME
@@ -259,6 +272,47 @@
                       DELIMITED BY SIZE INTO RP-TEXT
                PERFORM 8020-RPT-DETAIL
            END-IF.
+      *> SCHEDULE VALIDATION RESULTS OF THE BUSINESS DATE (FEEB1200)
+       3500-SCHEDULES.
+           MOVE 'SCHEDULE VALIDATION (FEEB1200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'SCHEDULE METHOD STATUS ERR WRN'
+                  '  EFF FROM  EFF TO  FIRST FINDING'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ VSCH-FILE INTO FEE-SCHED-VALID-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND VS-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-V-CNT
+                   EVALUATE VS-STATUS
+                       WHEN 'OK'   ADD 1 TO WS-V-OK
+                       WHEN 'WARN' ADD 1 TO WS-V-WARN
+                       WHEN 'ERR'  ADD 1 TO WS-V-ERR
+                       WHEN 'MISS' ADD 1 TO WS-V-MISS
+                   END-EVALUATE
+                   STRING VS-SCHED-ID ' ' VS-METHOD '   ' VS-STATUS
+                          '   ' VS-ERR-CNT ' ' VS-WARN-CNT '  '
+                          VS-EFF-FROM '  ' VS-EFF-TO '  '
+                          VS-FIRST-MSG(1:50)
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-V-CNT = 0
+               MOVE '   NONE - NO SCHEDULE VALIDATION FOR TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           STRING 'SCHEDULES ' WS-V-CNT '  VALID ' WS-V-OK
+                  '  WARNINGS ' WS-V-WARN '  ERRORS ' WS-V-ERR
+                  '  REQUIRED MISSING ' WS-V-MISS
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -295,6 +349,11 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-B-NEW TO RP-E-CNT
            STRING '  NEW ACCOUNTS PRORATED      ' RP-E-CNT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-V-ERR TO RP-E-CNT
+           STRING 'SCHEDULES WITH ERRORS        ' RP-E-CNT
+                  '  REQUIRED MISSING ' WS-V-MISS
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
