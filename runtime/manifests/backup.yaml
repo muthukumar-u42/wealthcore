@@ -88,6 +88,7 @@ reports:
   - {app: FEE, abc: IVX, gdg: WCL.FEE.JFEEINVC.INVOICES, dd: INVOICES, after: FEEINVC, lrecl: 200, recfm: FB}
   - {app: FEE, abc: COL, gdg: WCL.FEE.JFEECOLL.COLLECT,   dd: COLLECT,  after: FEECOLL, lrecl: 150, recfm: FB}
   - {app: FEE, abc: PYR, gdg: WCL.FEE.JFEEPAYR.PAYRES,    dd: PAYRES,   after: FEEPARY, lrecl: 150, recfm: FB}
+  - {app: FEE, abc: RFD, gdg: WCL.FEE.JFEEFREF.REFUND,    dd: REFUND,   after: FEEFREF, lrecl: 150, recfm: FB}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}

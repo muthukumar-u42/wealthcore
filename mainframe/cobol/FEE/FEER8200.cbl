@@ -34,7 +34,10 @@
       *  11 PAYING ACCOUNT (PAYRCUR, FEEB3200) OF THE BUSINESS DATE:   *
       *     UNCOLLECTED FEES DEBITED FROM THE DESIGNATED PAYING        *
       *     ACCOUNT, BLOCKED IRA FEES, REJECTED DESIGNATIONS;          *
-      *  12 EVERY FEE REJECT OF THE DAY; 13 DECISION SUMMARY.          *
+      *  12 FEE REFUNDS (RFNDCUR, FEEB3300) OF THE BUSINESS DATE:      *
+      *     REFUND / CREDIT INVOICES CREDITED TO THE ACCOUNT, HELD     *
+      *     REFUNDS (QUARTER BILL NOT PAID, NO BALANCE);               *
+      *  13 EVERY FEE REJECT OF THE DAY; 14 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -67,6 +70,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PYR-FILE     ASSIGN TO PAYRIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT RFD-FILE     ASSIGN TO RFNDIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -94,6 +99,8 @@
        01  COL-IN                       PIC X(150).
        FD  PYR-FILE RECORDING MODE F.
        01  PYR-IN                       PIC X(150).
+       FD  RFD-FILE RECORDING MODE F.
+       01  RFD-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -120,6 +127,7 @@
        COPY FEECINVR.
        COPY FEECCOLL.
        COPY FEECPAYR.
+       COPY FEECRFND.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -212,6 +220,13 @@
        01  WS-Y-E2                      PIC ---,---,--9.99.
        01  WS-Y-E3                      PIC ---,---,--9.99.
        01  WS-Y-E4                      PIC ---,---,--9.99.
+       01  WS-R-CNT                     PIC 9(7) VALUE 0.
+       01  WS-R-RFND                    PIC 9(7) VALUE 0.
+       01  WS-R-HOLD                    PIC 9(7) VALUE 0.
+       01  WS-R-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-R-E1                      PIC ---,---,--9.99.
+       01  WS-R-E2                      PIC ---,---,--9.99.
+       01  WS-R-E3                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -219,6 +234,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
+                      RFD-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -240,11 +256,13 @@
            PERFORM 3970-INVOICES
            PERFORM 3980-COLLECT
            PERFORM 3990-PAYACCT
+           PERFORM 3995-REFUNDS
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
+                 RFD-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -848,6 +866,59 @@
                   '  STILL OPEN ' WS-Y-LEFT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> FEE REFUNDS OF THE BUSINESS DATE (FEEB3300)
+       3995-REFUNDS.
+           MOVE 'FEE REFUNDS (FEEB3300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    PERIOD T INVOICE ID      '
+                  ' ISSUED    STATUS'
+                  '       AMOUNT'
+                  '       REFUND'
+                  '  SWEEP AFTER'
+                  '  BILL  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ RFD-FILE INTO FEE-REFUND-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND RFD-IN(1:2) NOT = 'HD'
+                  AND RFD-IN(1:2) NOT = 'TL'
+                  AND RF-BUS-DATE = RX-BUS-DATE
+                   MOVE RFD-IN TO FEE-REFUND-REC
+                   ADD 1 TO WS-R-CNT
+                   IF RF-RESULT = 'RFND'
+                       ADD 1 TO WS-R-RFND
+                       ADD RF-REFUND TO WS-R-TOTAL
+                   ELSE
+                       ADD 1 TO WS-R-HOLD
+                   END-IF
+                   MOVE RF-AMOUNT TO WS-R-E1
+                   MOVE RF-REFUND TO WS-R-E2
+                   MOVE RF-SWEEP-AFTER TO WS-R-E3
+                   STRING RF-ACCOUNT-NO ' ' RF-PERIOD ' '
+                          RF-BILL-TYPE ' ' RF-INVOICE-ID ' '
+                          RF-ISSUE-DATE ' ' RF-ACCT-STATUS ' '
+                          WS-R-E1 ' ' WS-R-E2 ' ' WS-R-E3 '   '
+                          RF-ORIG-STATUS '  ' RF-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-R-CNT = 0
+               MOVE '   NONE - NO REFUND DUE TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-R-TOTAL TO WS-R-E1
+           STRING 'REFUNDS DUE ' WS-R-CNT
+                  '  CREDITED ' WS-R-RFND
+                  ' ' WS-R-E1
+                  '  HELD ' WS-R-HOLD
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -917,6 +988,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-Y-PPAYAMT TO RP-E-AMT
            STRING 'FEES PAID BY PAYING ACCOUNT  ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-R-TOTAL TO RP-E-AMT
+           STRING 'FEES REFUNDED TODAY          ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
