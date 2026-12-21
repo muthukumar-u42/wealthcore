@@ -17,8 +17,10 @@
       *     OR REVW (MARGIN CAP NOT VERIFIED, RAPID MOVEMENT SV-05);   *
       *   5 BENEFICIARY OFAC RE-SCREEN (OFACRES, CSHB5600): NEW HITS,  *
       *     HITS STILL OPEN FOR COMPLIANCE, CLEARED BENEFICIARIES;     *
-      *   6 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
-      *   7 DECISION SUMMARY.                                          *
+      *   6 BALANCE ROLL (CASHHIST, CSHB2300): ACCOUNTS ROLLED, NEW,    *
+      *     OK AND BREAK (REC-BR-010), BREAKS AND NEW ACCOUNTS LISTED; *
+      *   7 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
+      *   8 DECISION SUMMARY.                                          *
       * WIRES ARE DECIDED ONLINE (CSHSP003/005 IN DB2) - NOT IN BATCH. *
       * IN : JRNLOG, ACHLEDG (KSDS), DECIN (SORTED CSH REJECTS)        *
       * OUT: RPTOUT -> WCL.CSH.JCSHRDEC.DECRPT(+1) (133, ASA)          *
@@ -43,6 +45,8 @@
            SELECT WDL-FILE     ASSIGN TO WDLREV
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT ROL-FILE     ASSIGN TO CASHHIST
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
@@ -70,6 +74,8 @@
        01  WDL-IN                       PIC X(250).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
+       FD  ROL-FILE RECORDING MODE F.
+       01  ROL-IN                       PIC X(200).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -100,6 +106,16 @@
        01  WS-O-RVW                     PIC 9(7) VALUE 0.
        01  WS-O-SCORE                   PIC 9.9999.
        01  WS-IN-EOF                    PIC X(1).
+       01  WS-R-CNT                     PIC 9(7) VALUE 0.
+       01  WS-R-NEW                     PIC 9(7) VALUE 0.
+       01  WS-R-OK                      PIC 9(7) VALUE 0.
+       01  WS-R-BRK                     PIC 9(7) VALUE 0.
+       01  WS-R-DIFF                    PIC S9(13)V99 COMP-3 VALUE 0.
+       01  WS-R-OPEN                    PIC ---,---,---,--9.99.
+       01  WS-R-DAY                     PIC ---,---,---,--9.99.
+       01  WS-R-DIF                     PIC ---,---,---,--9.99.
+       01  WS-R-CLOSE                   PIC ---,---,---,--9.99.
+       01  WS-R-LINE                    PIC X(132).
        01  WS-DECISION                  PIC X(24).
        01  WS-CNT.
            05  WS-J-AUTO                PIC 9(7) VALUE 0.
@@ -116,12 +132,14 @@
        COPY CSHCCHKLOG.
        COPY CSHCWDLM.
        COPY CSHCOFAC.
+       COPY CSHCHIST.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'CSHR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
+                      ROL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-JL NOT = '00' OR WS-FS-AL NOT = '00'
@@ -139,10 +157,12 @@
            PERFORM 2500-CHECKS
            PERFORM 2700-WITHDRAWALS
            PERFORM 2900-OFAC
+           PERFORM 2950-ROLL
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
+                 ROL-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -311,6 +331,11 @@
                   '  NEW HITS ' WS-O-HIT '  OPEN HITS ' WS-O-RVW
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-R-CNT TO RP-E-CNT
+           STRING 'BALANCE ROLL ACCOUNTS        ' RP-E-CNT
+                  '  NEW ' WS-R-NEW '  BREAK ' WS-R-BRK
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            COMPUTE WS-CTL-COUNT = WS-J-AUTO + WS-J-MKCK + WS-J-RJ
                  + WS-O-CNT
                  + WS-W-CNT
@@ -436,6 +461,63 @@
                  TO RP-TEXT
                PERFORM 8020-RPT-DETAIL
            END-IF.
+      *> RULE REC-BR-010 BALANCE ROLL BY CSHB2300: OPENING CASH NET
+      *> (PREVIOUS ROLL CLOSING) + DAY NET = CLOSING CASH NET
+       2950-ROLL.
+           MOVE 'BALANCE ROLL (CSHB2300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    CLIENT     TY        OPENING'
+                  '         DAY NET        CLOSING'
+                  '  MOVES RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ ROL-FILE INTO CSH-CASH-HIST-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND CH-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-R-CNT
+                   EVALUATE CH-RECON
+                       WHEN 'BREAK' ADD 1 TO WS-R-BRK
+                       WHEN 'NEW  ' ADD 1 TO WS-R-NEW
+                       WHEN OTHER   ADD 1 TO WS-R-OK
+                   END-EVALUATE
+                   IF CH-RECON NOT = 'OK   '
+                       COMPUTE WS-R-DIFF =
+                           CH-CASH-NET - CH-OPEN-NET - CH-DAY-NET
+                       MOVE CH-OPEN-NET TO WS-R-OPEN
+                       MOVE CH-DAY-NET  TO WS-R-DAY
+                       MOVE WS-R-DIFF   TO WS-R-DIF
+                       MOVE CH-CASH-NET TO WS-R-CLOSE
+                       STRING CH-ACCOUNT-NO ' ' CH-CLIENT-ID ' '
+                              CH-ACCT-TYPE ' ' WS-R-OPEN ' '
+                              WS-R-DAY ' ' WS-R-CLOSE ' '
+                              CH-DAY-CNT(3:3) ' ' CH-RECON
+                              DELIMITED BY SIZE INTO RP-TEXT
+                       IF CH-RECON = 'BREAK'
+                           MOVE WS-R-DIFF TO WS-R-DIF
+                           MOVE RP-TEXT TO WS-R-LINE
+                           MOVE SPACES TO RP-TEXT
+                           STRING FUNCTION TRIM(WS-R-LINE)
+                                  ' DIFFERENCE ' WS-R-DIF ' REC-BR-010'
+                                  DELIMITED BY SIZE INTO RP-TEXT
+                       END-IF
+                       PERFORM 8020-RPT-DETAIL
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-R-CNT = 0
+               MOVE '   NONE - NO ACCOUNTS ROLLED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-R-OK TO RP-E-CNT
+           STRING 'ACCOUNTS ROLLED ' WS-R-CNT '  OK ' RP-E-CNT
+                  '  NEW ' WS-R-NEW '  BREAK ' WS-R-BRK
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
        COPY WCRPTP.
        COPY WCPSTD.

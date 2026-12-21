@@ -18,6 +18,7 @@
       * ACH WCL.CSH.ACH.KSDS        AL-AMOUNT                          *
       * CHK WCL.CSH.CHECKS.KSDS     CK-AMOUNT                          *
       * XTC WCL.CSH.XTRCTL.KSDS     XC-CLOSE-NET                       *
+      * RLC WCL.CSH.ROLLCTL.KSDS    RL-CLOSE-NET                       *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -64,6 +65,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SXTC-KEY FILE STATUS IS WS-FS-S.
            SELECT BXTC-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SRLC-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SRLC-KEY FILE STATUS IS WS-FS-S.
+           SELECT BRLC-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -122,6 +128,12 @@
            05  FILLER                   PIC X(90).
        FD  BXTC-FILE RECORDING MODE F.
        01  BXTC-REC                      PIC X(100).
+       FD  SRLC-FILE.
+       01  SRLC-REC.
+           05  SRLC-KEY                  PIC X(10).
+           05  FILLER                   PIC X(90).
+       FD  BRLC-FILE RECORDING MODE F.
+       01  BRLC-REC                      PIC X(100).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -154,6 +166,7 @@
        COPY CSHCACHL.
        COPY CSHCCHKLOG.
        COPY CSHCXCTL.
+       COPY CSHCROLL.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -180,6 +193,8 @@
                    PERFORM 1CHK-COUNT
                WHEN 'XTC'
                    PERFORM 1XTC-COUNT
+               WHEN 'RLC'
+                   PERFORM 1RLC-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -446,6 +461,38 @@
                END-IF
            END-PERFORM
            CLOSE SXTC-FILE BXTC-FILE.
+      *----------------------------------------------------------------*
+       1RLC-COUNT.
+           MOVE 'WCL.CSH.ROLLCTL.KSDS' TO WS-CLUSTER
+           MOVE 'RL-CLOSE-NET' TO WS-HASH-NAME
+           OPEN INPUT SRLC-FILE BRLC-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SRLC-FILE NEXT RECORD INTO CSH-ROLLCTL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD RL-CLOSE-NET TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BRLC-FILE INTO CSH-ROLLCTL-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD RL-CLOSE-NET TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SRLC-FILE BRLC-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

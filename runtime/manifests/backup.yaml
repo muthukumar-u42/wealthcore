@@ -32,6 +32,7 @@ backups:
   - {app: CSH, abc: ACH, cluster: WCL.CSH.ACH.KSDS,      dd: ACHLEDG,  hash: AL-AMOUNT}
   - {app: CSH, abc: CHK, cluster: WCL.CSH.CHECKS.KSDS,   dd: CHKLOG,   hash: CK-AMOUNT}
   - {app: CSH, abc: XTC, cluster: WCL.CSH.XTRCTL.KSDS,   dd: XTRCTL,   hash: XC-CLOSE-NET}
+  - {app: CSH, abc: RLC, cluster: WCL.CSH.ROLLCTL.KSDS,   dd: ROLLCTL,  hash: RL-CLOSE-NET}
   - {app: CUS, abc: LOC, cluster: WCL.CUS.LOCATION.KSDS, dd: LOCATION, hash: CL-QTY}
   - {app: CUS, abc: RSV, cluster: WCL.CUS.RESERVE.KSDS,  dd: CUSRSRV,  hash: RS-DEPOSIT-REQ}
   - {app: CUS, abc: MOV, cluster: WCL.CUS.LOCMOVE.KSDS,  dd: LOCMOVE,  hash: MV-QTY}

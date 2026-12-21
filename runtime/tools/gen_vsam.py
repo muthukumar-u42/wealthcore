@@ -30,6 +30,15 @@ def main():
                 f"         DATA (NAME({c['name']}.DATA)) -",
                 f"         INDEX (NAME({c['name']}.INDEX))", ""]
         dele += [f"  DELETE {c['name']} CLUSTER PURGE"]
+    for e in man.get("esds", []):
+        cb = Copybook.load(ROOT / f"mainframe/copybooks/{e['copybook']}.cpy")
+        out += [f"  DEFINE CLUSTER (NAME({e['name']}) -",
+                "         NONINDEXED -",
+                f"         RECORDSIZE({cb.lrecl} {cb.lrecl}) -",
+                "         SHAREOPTIONS(2 3) -",
+                "         CYLINDERS(5 5)) -",
+                f"         DATA (NAME({e['name']}.DATA))", ""]
+        dele += [f"  DELETE {e['name']} CLUSTER PURGE"]
     for g in man["gdg"]:
         out += [f"  DEFINE GDG (NAME({g['base']}) LIMIT({g['limit']}) SCRATCH NOEMPTY)"]
         dele += [f"  DELETE {g['base']} GDG FORCE"]
@@ -38,7 +47,8 @@ def main():
     dele += ["  SET MAXCC = 0"]
     (ROOT / "mainframe/vsam/WCLDEFN.idcams").write_text("\n".join(out) + "\n")
     (ROOT / "mainframe/vsam/WCLDELT.idcams").write_text("\n".join(dele) + "\n")
-    print(f"{len(man['clusters'])} clusters, {len(man['gdg'])} GDG bases")
+    print(f"{len(man['clusters']) + len(man.get('esds', []))} clusters, "
+          f"{len(man['gdg'])} GDG bases")
 
 
 if __name__ == "__main__":

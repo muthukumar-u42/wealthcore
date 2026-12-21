@@ -15,6 +15,7 @@ clusters:
   - {name: WCL.CLI.WATCHLST.KSDS,  copybook: CLICWTCH, key: WL-ENTRY-ID,    app: CLI}
   - {name: WCL.CLI.BENEF.KSDS,     copybook: CLICBENF, key: BN-BENEF-ID,    app: CLI}
   - {name: WCL.CSH.XTRCTL.KSDS,    copybook: CSHCXCTL, key: XC-ACCOUNT-NO,  app: CSH}
+  - {name: WCL.CSH.ROLLCTL.KSDS,   copybook: CSHCROLL, key: RL-ACCOUNT-NO,  app: CSH}
   - {name: WCL.FEE.SCHED.KSDS,     copybook: FEECSCHD, key: FS-SCHED-ID,    app: FEE}
   - {name: WCL.FEE.WAIVER.KSDS,    copybook: FEECWAIV, key: FW-ORDER-ID,    app: FEE}
   - {name: WCL.FEE.INVOICE.KSDS,   copybook: FEECINVC, key: FI-KEY,         app: FEE}
@@ -65,6 +66,9 @@ clusters:
   - {name: WCL.WC.RUNCTL.KSDS,     copybook: WCRUNCTL, key: RC-RUN-ID,      app: WC}
   - {name: WCL.WC.BKCTL.KSDS,      copybook: WCBKCTL,  key: BC-KEY,         app: WC}
   - {name: WCL.WC.SEQCTL.KSDS,     copybook: WCSEQCTL, key: SQ-KEY,         app: WC}
+# esds: entry-sequenced clusters (appended by batch, e.g. the cash balance history)
+esds:
+  - {name: WCL.CSH.CASHHIST.ESDS,  copybook: CSHCHIST, app: CSH}
 sequential:
   - {name: WCL.REF.BUSDT,     lrecl: 80,  app: REF}
   - {name: WCL.TRD.AUDHIST,   lrecl: 150, app: TRD}
@@ -141,6 +145,7 @@ gdg:
   - {base: WCL.CSH.JCSHWDLM.WDLREV,    limit: 10, lrecl: 250}
   - {base: WCL.CSH.JCSHOFAC.OFACRES,   limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCSHXTRC.CASHOUT,   limit: 10, lrecl: 300}
+  - {base: WCL.CSH.JCSHROLL.ROLLIST,   limit: 10, lrecl: 200}
   - {base: WCL.CSH.JCPAPAYD.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.PRT.JPRTDRFT.DRIFT,     limit: 10, lrecl: 300}
   - {base: WCL.CSH.IN.ACH,             limit: 10, lrecl: 200}
@@ -320,6 +325,10 @@ gdg:
   - {base: WCL.CSH.JCSHZXTC.XTRCTL.WKY,           limit: 8 , lrecl: 100}
   - {base: WCL.CSH.JCSHZXTC.XTRCTL.MTH,           limit: 13, lrecl: 100}
   - {base: WCL.CSH.JCSHZXTC.XTRCTL.YRL,           limit: 7 , lrecl: 100}
+  - {base: WCL.CSH.JCSHZRLC.ROLLCTL.DLY,          limit: 10, lrecl: 100}
+  - {base: WCL.CSH.JCSHZRLC.ROLLCTL.WKY,          limit: 8 , lrecl: 100}
+  - {base: WCL.CSH.JCSHZRLC.ROLLCTL.MTH,          limit: 13, lrecl: 100}
+  - {base: WCL.CSH.JCSHZRLC.ROLLCTL.YRL,          limit: 7 , lrecl: 100}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.DLY,         limit: 10, lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.WKY,         limit: 8 , lrecl: 120}
   - {base: WCL.CUS.JCUSZLOC.LOCATION.MTH,         limit: 13, lrecl: 120}
