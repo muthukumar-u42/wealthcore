@@ -77,6 +77,7 @@ reports:
   - {app: CSH, abc: RTN, gdg: WCL.CSH.JCSHRTRN.TRNRPT, dd: TRNRPT, after: CSHRTRN}
   - {app: CSH, abc: RDC, gdg: WCL.CSH.JCSHRDEC.DECRPT, dd: DECRPT, after: CSHRDEC}
   - {app: CSH, abc: LRG, gdg: WCL.CSH.JCSHLRGM.LRGRPT, dd: LRGRPT, after: CSHLRGM}
+  - {app: CSH, abc: FRE, gdg: WCL.CSH.JCSHFREE.FREECRED, dd: FREECRED, after: CSHFREE, lrecl: 200, recfm: FB}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}

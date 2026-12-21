@@ -23,8 +23,11 @@
       *     ACCOUNTS WITH PENDING TRADE CASH OR SCHEDULED ACH, TOTALS; *
       *   8 LARGE CASH MOVEMENTS (LRGCUR, CSHR7200): LARGE MOVEMENTS  *
       *     AND ACCOUNTS FLAGGED FOR AGGREGATE REVIEW;                *
-      *   9 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
-      *  10 DECISION SUMMARY.                                          *
+      *   9 15c3-3 FREE-CREDIT FILE (FREECUR, CSHB7300): CUSTOMER      *
+      *     ACCOUNTS WITH A CREDIT TOTAL, FREE CREDITS, SHORT         *
+      *     PROCEEDS, IN-TRANSIT CREDITS, HOUSE ACCOUNTS EXCLUDED;     *
+      *  10 EVERY CSH REJECT / EXCEPTION OF THE DAY (ALL CSH JOBS);    *
+      *  11 DECISION SUMMARY.                                          *
       * WIRES ARE DECIDED ONLINE (CSHSP003/005 IN DB2) - NOT IN BATCH. *
       * IN : JRNLOG, ACHLEDG (KSDS), DECIN (SORTED CSH REJECTS)        *
       * OUT: RPTOUT -> WCL.CSH.JCSHRDEC.DECRPT(+1) (133, ASA)          *
@@ -55,6 +58,8 @@
            SELECT PRJ-FILE     ASSIGN TO PROJIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT LRG-FILE     ASSIGN TO LRGIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT FRE-FILE     ASSIGN TO FREEIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
@@ -88,6 +93,8 @@
        01  PRJ-IN                       PIC X(200).
        FD  LRG-FILE RECORDING MODE F.
        01  LRG-IN                       PIC X(150).
+       FD  FRE-FILE RECORDING MODE F.
+       01  FRE-IN                       PIC X(200).
        FD  RPT-FILE RECORDING MODE F.
        01  RPT-REC                      PIC X(133).
        FD  REJECT-FILE RECORDING MODE F.
@@ -143,6 +150,20 @@
        01  WS-L-AMT                     PIC ---,---,---,--9.99.
        01  WS-L-CR                      PIC ---,---,---,--9.99.
        01  WS-L-DR                      PIC ---,---,---,--9.99.
+       01  WS-F-CNT                     PIC 9(7) VALUE 0.
+       01  WS-F-CUST                    PIC 9(7) VALUE 0.
+       01  WS-F-HOUSE                   PIC 9(7) VALUE 0.
+       01  WS-F-WITH                    PIC 9(7) VALUE 0.
+       01  WS-F-DATE                    PIC 9(8) VALUE 0.
+       01  WS-F-FREE                    PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-SHORT                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-TRANS                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-SWEEP                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-F-E1                      PIC ---,---,---,--9.99.
+       01  WS-F-E2                      PIC ---,---,---,--9.99.
+       01  WS-F-E3                      PIC ---,---,---,--9.99.
+       01  WS-F-E4                      PIC ---,---,---,--9.99.
        01  WS-DECISION                  PIC X(24).
        01  WS-CNT.
            05  WS-J-AUTO                PIC 9(7) VALUE 0.
@@ -162,13 +183,14 @@
        COPY CSHCHIST.
        COPY CSHCPROJ.
        COPY CSHCLRGM.
+       COPY CSHCFREE.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'CSHR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                      ROL-FILE PRJ-FILE LRG-FILE
+                      ROL-FILE PRJ-FILE LRG-FILE FRE-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-JL NOT = '00' OR WS-FS-AL NOT = '00'
@@ -189,11 +211,12 @@
            PERFORM 2950-ROLL
            PERFORM 2970-PROJECTION
            PERFORM 2980-LARGE
+           PERFORM 2990-FREE-CREDIT
            PERFORM 8500-REJ-SECTION
            PERFORM 3000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE JLOG-FILE ACH-FILE CKLOG-FILE WDL-FILE OFC-FILE
-                 ROL-FILE PRJ-FILE LRG-FILE
+                 ROL-FILE PRJ-FILE LRG-FILE FRE-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -370,6 +393,10 @@
            MOVE WS-L-MOVE TO RP-E-CNT
            STRING 'LARGE CASH MOVEMENTS         ' RP-E-CNT
                   '  AGG REVIEW ' WS-L-AGG
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-F-TOTAL TO RP-E-AMT
+           STRING '15C3-3 CUSTOMER CREDIT TOTAL ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE WS-R-CNT TO RP-E-CNT
@@ -661,6 +688,79 @@
            MOVE WS-L-MOVE TO RP-E-CNT
            STRING 'LARGE MOVEMENTS ' RP-E-CNT
                   '  ACCOUNTS FLAGGED AGG ' WS-L-AGG
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> RULE CUS-BR-020 / CUS-BR-022 15c3-3 FREE-CREDIT FILE BY
+      *> CSHB7300: FREE CREDITS + SHORT PROCEEDS + IN-TRANSIT CREDITS
+       2990-FREE-CREDIT.
+           MOVE '15C3-3 FREE-CREDIT FILE (CSHB7300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    CLIENT     TY CLS       FREE CREDIT'
+                  '   SHORT CREDIT      IN-TRANSIT'
+                  '   CREDIT TOTAL'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ FRE-FILE INTO CSH-FREE-CREDIT-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y' AND FC-REC-TYPE = 'HD'
+                   MOVE FC-BUS-DATE TO WS-F-DATE
+               END-IF
+               IF WS-IN-EOF NOT = 'Y' AND FC-REC-TYPE = 'FC'
+                  AND FC-BUS-DATE = RX-BUS-DATE
+                   ADD 1 TO WS-READ-CNT
+                   ADD 1 TO WS-F-CNT
+                   IF FC-CLASS = 'HOUS'
+                       ADD 1 TO WS-F-HOUSE
+                   ELSE
+                       ADD 1 TO WS-F-CUST
+                       ADD FC-FREE-CREDIT  TO WS-F-FREE
+                       ADD FC-SHORT-CREDIT TO WS-F-SHORT
+                       ADD FC-INTRANSIT    TO WS-F-TRANS
+                       ADD FC-CREDIT-TOTAL TO WS-F-TOTAL
+                       ADD FC-SWEEP-EXCL   TO WS-F-SWEEP
+                   END-IF
+                   IF FC-CREDIT-TOTAL > 0
+                       ADD 1 TO WS-F-WITH
+                       MOVE FC-FREE-CREDIT  TO WS-F-E1
+                       MOVE FC-SHORT-CREDIT TO WS-F-E2
+                       MOVE FC-INTRANSIT    TO WS-F-E3
+                       MOVE FC-CREDIT-TOTAL TO WS-F-E4
+                       STRING FC-ACCOUNT-NO ' ' FC-CLIENT-ID ' '
+                              FC-ACCT-TYPE ' ' FC-CLASS ' '
+                              WS-F-E1 ' ' WS-F-E2 ' ' WS-F-E3 ' '
+                              WS-F-E4
+                              DELIMITED BY SIZE INTO RP-TEXT
+                       PERFORM 8020-RPT-DETAIL
+                   END-IF
+               END-IF
+           END-PERFORM
+           IF WS-F-CNT = 0
+               MOVE '   NONE - NO FREE-CREDIT FILE FOR TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-F-FREE  TO WS-F-E1
+           MOVE WS-F-SHORT TO WS-F-E2
+           MOVE WS-F-TRANS TO WS-F-E3
+           MOVE WS-F-TOTAL TO WS-F-E4
+           STRING 'CUSTOMER ACCOUNTS ' WS-F-CUST
+                  '  WITH CREDITS ' WS-F-WITH
+                  '  HOUSE EXCLUDED ' WS-F-HOUSE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           STRING 'FREE CREDITS ' WS-F-E1
+                  '  SHORT ' WS-F-E2
+                  '  IN-TRANSIT ' WS-F-E3
+                  '  CREDIT TOTAL ' WS-F-E4
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-F-SWEEP TO WS-F-E1
+           STRING 'SWEEP AT PROGRAM BANKS EXCLUDED (CUS-BR-022) '
+                  WS-F-E1
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
