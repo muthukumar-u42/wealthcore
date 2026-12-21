@@ -31,7 +31,10 @@
       *  10 FEE COLLECTION (COLLCUR, FEEB3100) OF THE BUSINESS DATE:   *
       *     INVOICES DEBITED FROM CASH / SWEEP, LIQUIDATION PROPOSALS, *
       *     30-DAY ADVISOR ALERTS, 60-DAY WRITE-OFF REVIEWS, REFUNDS;  *
-      *  11 EVERY FEE REJECT OF THE DAY; 12 DECISION SUMMARY.          *
+      *  11 PAYING ACCOUNT (PAYRCUR, FEEB3200) OF THE BUSINESS DATE:   *
+      *     UNCOLLECTED FEES DEBITED FROM THE DESIGNATED PAYING        *
+      *     ACCOUNT, BLOCKED IRA FEES, REJECTED DESIGNATIONS;          *
+      *  12 EVERY FEE REJECT OF THE DAY; 13 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -62,6 +65,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT COL-FILE     ASSIGN TO COLLIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT PYR-FILE     ASSIGN TO PAYRIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -87,6 +92,8 @@
        01  IVX-IN                       PIC X(200).
        FD  COL-FILE RECORDING MODE F.
        01  COL-IN                       PIC X(150).
+       FD  PYR-FILE RECORDING MODE F.
+       01  PYR-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -112,6 +119,7 @@
        COPY FEECMINC.
        COPY FEECINVR.
        COPY FEECCOLL.
+       COPY FEECPAYR.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -194,13 +202,23 @@
        01  WS-L-E2                      PIC ---,---,--9.99.
        01  WS-L-E3                      PIC ---,---,--9.99.
        01  WS-L-E4                      PIC ---,---,--9.99.
+       01  WS-Y-CNT                     PIC 9(7) VALUE 0.
+       01  WS-Y-PPAY                    PIC 9(7) VALUE 0.
+       01  WS-Y-BLKI                    PIC 9(7) VALUE 0.
+       01  WS-Y-REJ                     PIC 9(7) VALUE 0.
+       01  WS-Y-LEFT                    PIC 9(7) VALUE 0.
+       01  WS-Y-PPAYAMT                 PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-Y-E1                      PIC ---,---,--9.99.
+       01  WS-Y-E2                      PIC ---,---,--9.99.
+       01  WS-Y-E3                      PIC ---,---,--9.99.
+       01  WS-Y-E4                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
            MOVE 'FEER8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                      FLW-FILE MNC-FILE IVX-FILE COL-FILE
+                      FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -221,11 +239,12 @@
            PERFORM 3950-MINCAP
            PERFORM 3970-INVOICES
            PERFORM 3980-COLLECT
+           PERFORM 3990-PAYACCT
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
-                 FLW-FILE MNC-FILE IVX-FILE COL-FILE
+                 FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -764,6 +783,71 @@
                   '  UNCOLLECTED ' WS-L-E2
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> PAYING ACCOUNT OF THE BUSINESS DATE (FEEB3200)
+       3990-PAYACCT.
+           MOVE 'PAYING ACCOUNT (FEEB3200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    PERIOD T INVOICE ID      '
+                  ' PAYER      AGE'
+                  '       AMOUNT'
+                  '    FROM CASH'
+                  '   FROM SWEEP'
+                  '  PAYER AVAIL  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PYR-FILE INTO FEE-PAYRES-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PYR-IN(1:2) NOT = 'HD'
+                  AND PYR-IN(1:2) NOT = 'TL'
+                  AND PR-BUS-DATE = RX-BUS-DATE
+                   MOVE PYR-IN TO FEE-PAYRES-REC
+                   ADD 1 TO WS-Y-CNT
+                   EVALUATE PR-RESULT
+                       WHEN 'PPAY'
+                           ADD 1 TO WS-Y-PPAY
+                           ADD PR-AMOUNT TO WS-Y-PPAYAMT
+                       WHEN 'BLKI'
+                           ADD 1 TO WS-Y-BLKI
+                       WHEN 'NOCN'
+                       WHEN 'DIFFH'
+                       WHEN 'SELF'
+                       WHEN 'NOAC'
+                           ADD 1 TO WS-Y-REJ
+                       WHEN OTHER
+                           ADD 1 TO WS-Y-LEFT
+                   END-EVALUATE
+                   MOVE PR-AMOUNT TO WS-Y-E1
+                   MOVE PR-FROM-CASH TO WS-Y-E2
+                   MOVE PR-FROM-SWEEP TO WS-Y-E3
+                   MOVE PR-PAYER-AVAIL TO WS-Y-E4
+                   STRING PR-ACCOUNT-NO ' ' PR-PERIOD ' '
+                          PR-BILL-TYPE ' ' PR-INVOICE-ID ' '
+                          PR-PAYER-ACCT ' ' PR-AGE-DAYS ' '
+                          WS-Y-E1 ' ' WS-Y-E2 ' ' WS-Y-E3 ' '
+                          WS-Y-E4 '  ' PR-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-Y-CNT = 0
+               MOVE '   NONE - NO UNCOLLECTED FEE FOR A PAYING ACCOUNT'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-Y-PPAYAMT TO WS-Y-E1
+           STRING 'UNCOLLECTED FEES ' WS-Y-CNT
+                  '  PAID BY PAYER ' WS-Y-PPAY
+                  ' ' WS-Y-E1
+                  '  IRA BLOCKED ' WS-Y-BLKI
+                  '  DESIGNATION REJECTED ' WS-Y-REJ
+                  '  STILL OPEN ' WS-Y-LEFT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -829,6 +913,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-L-PAIDAMT TO RP-E-AMT
            STRING 'FEES COLLECTED TODAY         ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-Y-PPAYAMT TO RP-E-AMT
+           STRING 'FEES PAID BY PAYING ACCOUNT  ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
