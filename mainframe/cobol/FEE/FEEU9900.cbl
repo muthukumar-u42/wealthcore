@@ -15,6 +15,7 @@
       * INV WCL.FEE.INVOICE.KSDS    FI-AMOUNT                          *
       * FLA WCL.FEE.FLOWADJ.KSDS    FL-ADJUST                          *
       * PYA WCL.FEE.PAYACCT.KSDS    (COUNT ONLY)                       *
+      * ACF WCL.FEE.ACCTFEE.KSDS    AE-CHARGED                         *
       * RULES : BO-BK-01, BO-BK-02                                     *
       *================================================================*
        IDENTIFICATION DIVISION.
@@ -46,6 +47,11 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS SPYA-KEY FILE STATUS IS WS-FS-S.
            SELECT BPYA-FILE ASSIGN TO BKPGEN
+               ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
+           SELECT SACF-FILE ASSIGN TO SRCCLUS
+               ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
+               RECORD KEY IS SACF-KEY FILE STATUS IS WS-FS-S.
+           SELECT BACF-FILE ASSIGN TO BKPGEN
                ORGANIZATION IS SEQUENTIAL FILE STATUS IS WS-FS-B.
            SELECT CTL-FILE ASSIGN TO BKCTL
                ORGANIZATION IS INDEXED ACCESS MODE IS RANDOM
@@ -87,6 +93,12 @@
            05  FILLER                   PIC X(90).
        FD  BPYA-FILE RECORDING MODE F.
        01  BPYA-REC                      PIC X(100).
+       FD  SACF-FILE.
+       01  SACF-REC.
+           05  SACF-KEY                  PIC X(20).
+           05  FILLER                   PIC X(100).
+       FD  BACF-FILE RECORDING MODE F.
+       01  BACF-REC                      PIC X(120).
        FD  CTL-FILE.
        01  BCF-REC.
            05  BCF-KEY                  PIC X(52).
@@ -116,6 +128,7 @@
        COPY FEECINVC.
        COPY FEECFLOW.
        COPY FEECPAYA.
+       COPY FEECACEF.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -136,6 +149,8 @@
                    PERFORM 1FLA-COUNT
                WHEN 'PYA'
                    PERFORM 1PYA-COUNT
+               WHEN 'ACF'
+                   PERFORM 1ACF-COUNT
                WHEN OTHER
                    MOVE 'U0102' TO RX-ABEND-CODE
                    MOVE 'UNKNOWN BACKUP CLUSTER CODE (PARM)'
@@ -304,6 +319,38 @@
                END-IF
            END-PERFORM
            CLOSE SPYA-FILE BPYA-FILE.
+      *----------------------------------------------------------------*
+       1ACF-COUNT.
+           MOVE 'WCL.FEE.ACCTFEE.KSDS' TO WS-CLUSTER
+           MOVE 'AE-CHARGED' TO WS-HASH-NAME
+           OPEN INPUT SACF-FILE BACF-FILE
+           IF WS-FS-S NOT = '00' OR WS-FS-B NOT = '00'
+               MOVE 'U0101' TO RX-ABEND-CODE
+               MOVE 'OPEN FAILED ON SOURCE OR BACKUP'
+                 TO RX-ABEND-REASON
+               PERFORM 9900-ABEND
+           END-IF
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ SACF-FILE NEXT RECORD INTO FEE-ACCTFEE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-S-CNT
+                   ADD AE-CHARGED TO WS-S-HASH
+               END-IF
+           END-PERFORM
+           MOVE 'N' TO WS-EOF
+           PERFORM UNTIL WS-EOF = 'Y'
+               READ BACF-FILE INTO FEE-ACCTFEE-REC
+                   AT END MOVE 'Y' TO WS-EOF
+               END-READ
+               IF WS-EOF = 'N'
+                   ADD 1 TO WS-B-CNT
+                   ADD AE-CHARGED TO WS-B-HASH
+               END-IF
+           END-PERFORM
+           CLOSE SACF-FILE BACF-FILE.
       *> RULE BO-BK-02 PROMOTION ONLY AFTER COUNT + HASH VERIFICATION
        8000-RESULT.
            INITIALIZE WC-BKCTL-REC

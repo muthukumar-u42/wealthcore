@@ -37,7 +37,10 @@
       *  12 FEE REFUNDS (RFNDCUR, FEEB3300) OF THE BUSINESS DATE:      *
       *     REFUND / CREDIT INVOICES CREDITED TO THE ACCOUNT, HELD     *
       *     REFUNDS (QUARTER BILL NOT PAID, NO BALANCE);               *
-      *  13 EVERY FEE REJECT OF THE DAY; 14 DECISION SUMMARY.          *
+      *  13 IRA CUSTODIAL FEE (IRACCUR, FEEB4100) OF THE BUSINESS      *
+      *     DATE: IRAS CHARGED 50.00, WAIVED (HOUSEHOLD AUM >=         *
+      *     100,000), NOT ENOUGH CASH / SWEEP, ALREADY DECIDED;        *
+      *  14 EVERY FEE REJECT OF THE DAY; 15 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -72,6 +75,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT RFD-FILE     ASSIGN TO RFNDIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT IRC-FILE     ASSIGN TO IRACIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -101,6 +106,8 @@
        01  PYR-IN                       PIC X(150).
        FD  RFD-FILE RECORDING MODE F.
        01  RFD-IN                       PIC X(150).
+       FD  IRC-FILE RECORDING MODE F.
+       01  IRC-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -128,6 +135,7 @@
        COPY FEECCOLL.
        COPY FEECPAYR.
        COPY FEECRFND.
+       COPY FEECACFR.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -227,6 +235,17 @@
        01  WS-R-E1                      PIC ---,---,--9.99.
        01  WS-R-E2                      PIC ---,---,--9.99.
        01  WS-R-E3                      PIC ---,---,--9.99.
+       01  WS-C-CNT                     PIC 9(7) VALUE 0.
+       01  WS-C-CHRG                    PIC 9(7) VALUE 0.
+       01  WS-C-WAIV                    PIC 9(7) VALUE 0.
+       01  WS-C-INSF                    PIC 9(7) VALUE 0.
+       01  WS-C-DUP                     PIC 9(7) VALUE 0.
+       01  WS-C-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-C-E1                      PIC ---,---,--9.99.
+       01  WS-C-E2                      PIC ---,---,---,--9.99.
+       01  WS-C-E3                      PIC ---,---,--9.99.
+       01  WS-C-E4                      PIC ---,---,--9.99.
+       01  WS-C-E5                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -234,7 +253,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
-                      RFD-FILE
+                      RFD-FILE IRC-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -257,12 +276,13 @@
            PERFORM 3980-COLLECT
            PERFORM 3990-PAYACCT
            PERFORM 3995-REFUNDS
+           PERFORM 3997-IRACFEE
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
-                 RFD-FILE
+                 RFD-FILE IRC-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -919,6 +939,69 @@
                   '  HELD ' WS-R-HOLD
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> IRA CUSTODIAL FEE OF THE BUSINESS DATE (FEEB4100)
+       3997-IRACFEE.
+           MOVE 'IRA CUSTODIAL FEE (FEEB4100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    TYPE PERIOD HOUSEHOLD '
+                  '        HH AUM'
+                  '        FEE'
+                  '   FROM CASH'
+                  '  FROM SWEEP'
+                  '   AVAILABLE  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ IRC-FILE INTO FEE-ACCTRES-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND IRC-IN(1:2) NOT = 'HD'
+                  AND IRC-IN(1:2) NOT = 'TL'
+                  AND AR-BUS-DATE = RX-BUS-DATE
+                   MOVE IRC-IN TO FEE-ACCTRES-REC
+                   ADD 1 TO WS-C-CNT
+                   EVALUATE AR-RESULT
+                       WHEN 'CHRG'
+                           ADD 1 TO WS-C-CHRG
+                           ADD AR-FEE TO WS-C-TOTAL
+                       WHEN 'WAIV'
+                           ADD 1 TO WS-C-WAIV
+                       WHEN 'DUP'
+                           ADD 1 TO WS-C-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-C-INSF
+                   END-EVALUATE
+                   MOVE AR-HH-AUM TO WS-C-E2
+                   MOVE AR-FEE TO WS-C-E1
+                   MOVE AR-FROM-CASH TO WS-C-E3
+                   MOVE AR-FROM-CASH TO WS-C-E3
+                   MOVE AR-FROM-SWEEP TO WS-C-E4
+                   MOVE AR-AVAILABLE TO WS-C-E5
+                   STRING AR-ACCOUNT-NO ' ' AR-FEE-TYPE ' '
+                          AR-PERIOD ' ' AR-HOUSEHOLD-ID ' '
+                          WS-C-E2 ' ' WS-C-E1 ' ' WS-C-E3 ' '
+                          WS-C-E4 ' ' WS-C-E5 '  ' AR-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-C-CNT = 0
+               MOVE '   NONE - NO IRA CUSTODIAL FEE DECISION TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-C-TOTAL TO WS-C-E1
+           STRING 'IRA FEE DECISIONS ' WS-C-CNT
+                  '  CHARGED ' WS-C-CHRG
+                  ' ' WS-C-E1
+                  '  WAIVED ' WS-C-WAIV
+                  '  NOT ENOUGH ' WS-C-INSF
+                  '  ALREADY DECIDED ' WS-C-DUP
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -992,6 +1075,10 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-R-TOTAL TO RP-E-AMT
            STRING 'FEES REFUNDED TODAY          ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-C-TOTAL TO RP-E-AMT
+           STRING 'IRA CUSTODIAL FEES CHARGED   ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
