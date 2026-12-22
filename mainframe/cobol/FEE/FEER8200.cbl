@@ -40,7 +40,14 @@
       *  13 IRA CUSTODIAL FEE (IRACCUR, FEEB4100) OF THE BUSINESS      *
       *     DATE: IRAS CHARGED 50.00, WAIVED (HOUSEHOLD AUM >=         *
       *     100,000), NOT ENOUGH CASH / SWEEP, ALREADY DECIDED;        *
-      *  14 EVERY FEE REJECT OF THE DAY; 15 DECISION SUMMARY.          *
+      *  14 PAPER STATEMENT FEE (PAPRCUR, FEEB4300) OF THE BUSINESS    *
+      *     DATE: ACCOUNTS CHARGED 2.00 WITHOUT E-DELIVERY, E-DELIVERY *
+      *     (NO FEE), UNCOLLECTED FEES OF EARLIER MONTHS RETRIED,      *
+      *     CLOSED ACCOUNTS NOT CHARGED, ALREADY DECIDED;              *
+      *  15 INACTIVITY FEE CONTROL (INACCUR, FEEB4200) OF THE          *
+      *     BUSINESS DATE: ACCOUNTS ACTIVE, INACTIVE FOR 3 YEARS OR    *
+      *     NEW, AND ANY INACTIVITY FEE CHARGED (NOT ALLOWED);         *
+      *  16 EVERY FEE REJECT OF THE DAY; 17 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -77,6 +84,10 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT IRC-FILE     ASSIGN TO IRACIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT INC-FILE     ASSIGN TO INACIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT PRC-FILE     ASSIGN TO PAPRIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -108,6 +119,10 @@
        01  RFD-IN                       PIC X(150).
        FD  IRC-FILE RECORDING MODE F.
        01  IRC-IN                       PIC X(150).
+       FD  PRC-FILE RECORDING MODE F.
+       01  PRC-IN                       PIC X(150).
+       FD  INC-FILE RECORDING MODE F.
+       01  INC-IN                       PIC X(150).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -136,6 +151,7 @@
        COPY FEECPAYR.
        COPY FEECRFND.
        COPY FEECACFR.
+       COPY FEECINAC.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -246,6 +262,24 @@
        01  WS-C-E3                      PIC ---,---,--9.99.
        01  WS-C-E4                      PIC ---,---,--9.99.
        01  WS-C-E5                      PIC ---,---,--9.99.
+       01  WS-N-CNT                     PIC 9(7) VALUE 0.
+       01  WS-N-ACTV                    PIC 9(7) VALUE 0.
+       01  WS-N-INAC                    PIC 9(7) VALUE 0.
+       01  WS-N-NEWA                    PIC 9(7) VALUE 0.
+       01  WS-N-VIOL                    PIC 9(7) VALUE 0.
+       01  WS-N-VIOLAMT                 PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-N-E1                      PIC ZZ,ZZ9.
+       01  WS-N-E2                      PIC ---,---,--9.99.
+       01  WS-Q-CNT                     PIC 9(7) VALUE 0.
+       01  WS-Q-CHRG                    PIC 9(7) VALUE 0.
+       01  WS-Q-EDEL                    PIC 9(7) VALUE 0.
+       01  WS-Q-INSF                    PIC 9(7) VALUE 0.
+       01  WS-Q-CLOS                    PIC 9(7) VALUE 0.
+       01  WS-Q-DUP                     PIC 9(7) VALUE 0.
+       01  WS-Q-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-Q-E1                      PIC ---,---,--9.99.
+       01  WS-Q-E2                      PIC ---,---,--9.99.
+       01  WS-Q-E3                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -253,7 +287,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
-                      RFD-FILE IRC-FILE
+                      RFD-FILE IRC-FILE PRC-FILE INC-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -277,12 +311,14 @@
            PERFORM 3990-PAYACCT
            PERFORM 3995-REFUNDS
            PERFORM 3997-IRACFEE
+           PERFORM 3999-PAPRFEE
+           PERFORM 3998-INACT
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
-                 RFD-FILE IRC-FILE
+                 RFD-FILE IRC-FILE PRC-FILE INC-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -1002,6 +1038,125 @@
                   '  ALREADY DECIDED ' WS-C-DUP
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
+      *> PAPER STATEMENT FEE OF THE BUSINESS DATE (FEEB4300)
+       3999-PAPRFEE.
+           MOVE 'PAPER STATEMENT FEE (FEEB4300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    TYPE PERIOD HOUSEHOLD '
+                  '        FEE'
+                  '   FROM CASH'
+                  '  FROM SWEEP'
+                  '   AVAILABLE  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PRC-FILE INTO FEE-ACCTRES-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PRC-IN(1:2) NOT = 'HD'
+                  AND PRC-IN(1:2) NOT = 'TL'
+                  AND AR-BUS-DATE = RX-BUS-DATE
+                   MOVE PRC-IN TO FEE-ACCTRES-REC
+                   ADD 1 TO WS-Q-CNT
+                   EVALUATE AR-RESULT
+                       WHEN 'CHRG'
+                           ADD 1 TO WS-Q-CHRG
+                           ADD AR-FEE TO WS-Q-TOTAL
+                       WHEN 'EDEL'
+                           ADD 1 TO WS-Q-EDEL
+                       WHEN 'CLOS'
+                           ADD 1 TO WS-Q-CLOS
+                       WHEN 'DUP'
+                           ADD 1 TO WS-Q-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-Q-INSF
+                   END-EVALUATE
+                   MOVE AR-FEE TO WS-Q-E1
+                   MOVE AR-FROM-CASH TO WS-Q-E2
+                   MOVE AR-FROM-SWEEP TO WS-Q-E3
+                   MOVE AR-AVAILABLE TO WS-C-E5
+                   STRING AR-ACCOUNT-NO ' ' AR-FEE-TYPE ' '
+                          AR-PERIOD ' ' AR-HOUSEHOLD-ID ' '
+                          WS-Q-E1 ' ' WS-Q-E2 ' '
+                          WS-Q-E3 ' ' WS-C-E5 '  ' AR-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-Q-CNT = 0
+               MOVE '   NONE - NO PAPER STATEMENT FEE DECISION TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-Q-TOTAL TO WS-Q-E1
+           STRING 'PAPER FEE DECISIONS ' WS-Q-CNT
+                  '  CHARGED ' WS-Q-CHRG
+                  ' ' WS-Q-E1
+                  '  E-DELIVERY ' WS-Q-EDEL
+                  '  NOT ENOUGH ' WS-Q-INSF
+                  '  CLOSED ' WS-Q-CLOS
+                  '  ALREADY DECIDED ' WS-Q-DUP
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> INACTIVITY FEE CONTROL OF THE BUSINESS DATE (FEEB4200)
+       3998-INACT.
+           MOVE 'INACTIVITY FEE CONTROL (FEEB4200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    HOUSEHOLD  TYPE STATUS  '
+                  ' OPENED   LAST ACT'
+                  '  DAYS'
+                  '  ACTIVITY'
+                  '  FEE CHARGED  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ INC-FILE INTO FEE-INACT-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND INC-IN(1:2) NOT = 'HD'
+                  AND INC-IN(1:2) NOT = 'TL'
+                  AND IA-BUS-DATE = RX-BUS-DATE
+                   MOVE INC-IN TO FEE-INACT-REC
+                   ADD 1 TO WS-N-CNT
+                   EVALUATE IA-ACTIVITY
+                       WHEN 'INAC' ADD 1 TO WS-N-INAC
+                       WHEN 'NEWA' ADD 1 TO WS-N-NEWA
+                       WHEN OTHER  ADD 1 TO WS-N-ACTV
+                   END-EVALUATE
+                   IF IA-RESULT = 'VIOL'
+                       ADD 1 TO WS-N-VIOL
+                       ADD IA-FEE-CHARGED TO WS-N-VIOLAMT
+                   END-IF
+                   MOVE IA-INACTIVE-DAYS TO WS-N-E1
+                   MOVE IA-FEE-CHARGED TO WS-N-E2
+                   STRING IA-ACCOUNT-NO ' ' IA-HOUSEHOLD-ID '  '
+                          IA-ACCT-TYPE '  ' IA-ACCT-STATUS ' '
+                          IA-OPEN-DATE ' ' IA-LAST-ACTIVITY ' '
+                          WS-N-E1 '  ' IA-ACTIVITY '    '
+                          WS-N-E2 '  ' IA-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-N-CNT = 0
+               MOVE '   NONE - NO ACCOUNT CHECKED TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-N-VIOLAMT TO WS-N-E2
+           STRING 'ACCOUNTS CHECKED ' WS-N-CNT
+                  '  ACTIVE ' WS-N-ACTV
+                  '  INACTIVE 3 YEARS ' WS-N-INAC
+                  '  NEW ' WS-N-NEWA
+                  '  INACTIVITY FEES CHARGED ' WS-N-VIOL
+                  ' ' WS-N-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        4000-SUMMARY.
            MOVE 'DECISION SUMMARY' TO RP-SECTION
            MOVE SPACES TO RP-COLHDR1 RP-COLHDR2
@@ -1079,6 +1234,14 @@
            PERFORM 8020-RPT-DETAIL
            MOVE WS-C-TOTAL TO RP-E-AMT
            STRING 'IRA CUSTODIAL FEES CHARGED   ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-Q-TOTAL TO RP-E-AMT
+           STRING 'PAPER STATEMENT FEES CHARGED ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
+           MOVE WS-N-VIOL TO RP-E-CNT
+           STRING 'INACTIVITY FEES CHARGED      ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT

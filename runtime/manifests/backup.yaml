@@ -91,6 +91,8 @@ reports:
   - {app: FEE, abc: PYR, gdg: WCL.FEE.JFEEPAYR.PAYRES,    dd: PAYRES,   after: FEEPARY, lrecl: 150, recfm: FB}
   - {app: FEE, abc: RFD, gdg: WCL.FEE.JFEEFREF.REFUND,    dd: REFUND,   after: FEEFREF, lrecl: 150, recfm: FB}
   - {app: FEE, abc: IRC, gdg: WCL.FEE.JFEEIRAF.IRACFEE,   dd: IRACFEE,  after: FEEIRAF, lrecl: 150, recfm: FB}
+  - {app: FEE, abc: INC, gdg: WCL.FEE.JFEEINAC.INACTV,    dd: INACTV,   after: FEEINAC, lrecl: 150, recfm: FB}
+  - {app: FEE, abc: PPR, gdg: WCL.FEE.JFEEPAPR.PAPRFEE, dd: PAPRFEE,  after: FEEPAPR, lrecl: 150, recfm: FB}
   - {app: ORD, abc: RTN, gdg: WCL.ORD.JORDRTRN.TRNRPT, dd: TRNRPT, after: ORDRTRN}
   - {app: ORD, abc: RDC, gdg: WCL.ORD.JORDRDEC.DECRPT, dd: DECRPT, after: ORDRDEC}
   - {app: TRD, abc: DBM, gdg: WCL.TRD.JTRDDBMR.CTLRPT, dd: CTLRPT, after: TRDDBMR}

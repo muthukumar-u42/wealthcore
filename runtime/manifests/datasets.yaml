@@ -89,6 +89,8 @@ sequential:
   - {name: WCL.FEE.PAYRCUR,   lrecl: 150, app: FEE}
   - {name: WCL.FEE.RFNDCUR,   lrecl: 150, app: FEE}
   - {name: WCL.FEE.IRACCUR,   lrecl: 150, app: FEE}
+  - {name: WCL.FEE.INACCUR,   lrecl: 150, app: FEE}
+  - {name: WCL.FEE.PAPRCUR,   lrecl: 150, app: FEE}
 gdg:
   # inbound landed files
   - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
@@ -176,6 +178,7 @@ gdg:
   - {base: WCL.CSH.JFEEPAYR.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JFEEFREF.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JFEEIRAF.MOVES,     limit: 10, lrecl: 150}
+  - {base: WCL.CSH.JFEEPAPR.MOVES,     limit: 10, lrecl: 150}
   - {base: WCL.CSH.JCSHRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CSH.JCSHRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CSH.JCSHACCR.ACCROUT,   limit: 10, lrecl: 100}
@@ -208,6 +211,8 @@ gdg:
   - {base: WCL.FEE.JFEEPAYR.PAYRES,   limit: 10, lrecl: 150}
   - {base: WCL.FEE.JFEEFREF.REFUND,   limit: 10, lrecl: 150}
   - {base: WCL.FEE.JFEEIRAF.IRACFEE,  limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEINAC.INACTV,   limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEPAPR.PAPRFEE,  limit: 10, lrecl: 150}
   - {base: WCL.FEE.JFEERDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRDEC.DECRPT,    limit: 10, lrecl: 133}
@@ -588,6 +593,14 @@ gdg:
   - {base: WCL.FEE.JFEEZIRC.IRACFEE.WKY,          limit: 8 , lrecl: 150}
   - {base: WCL.FEE.JFEEZIRC.IRACFEE.MTH,          limit: 13, lrecl: 150}
   - {base: WCL.FEE.JFEEZIRC.IRACFEE.YRL,          limit: 7 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZINC.INACTV.DLY,           limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEZINC.INACTV.WKY,           limit: 8 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZINC.INACTV.MTH,           limit: 13, lrecl: 150}
+  - {base: WCL.FEE.JFEEZINC.INACTV.YRL,           limit: 7 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZPPR.PAPRFEE.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.FEE.JFEEZPPR.PAPRFEE.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.FEE.JFEEZPPR.PAPRFEE.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.FEE.JFEEZPPR.PAPRFEE.YRL,          limit: 7 , lrecl: 150}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}

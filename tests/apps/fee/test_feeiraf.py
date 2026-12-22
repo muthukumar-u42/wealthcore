@@ -59,7 +59,7 @@ def ledger(work):
     cb, rs = unload(work, "WCL.FEE.ACCTFEE.KSDS", "FEECACEF")
     return {(cb.get(r, "AE-ACCOUNT-NO").strip(), cb.get(r, "AE-FEE-TYPE").strip()):
             (cb.get(r, "AE-STATUS").strip(), D(str(cb.get(r, "AE-CHARGED"))), int(cb.get(r, "AE-BUS-DATE")))
-            for r in rs}
+            for r in rs if cb.get(r, "AE-FEE-TYPE").strip() == "IRAC"}
 
 
 def balances(work):
