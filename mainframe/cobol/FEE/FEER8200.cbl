@@ -47,7 +47,10 @@
       *  15 INACTIVITY FEE CONTROL (INACCUR, FEEB4200) OF THE          *
       *     BUSINESS DATE: ACCOUNTS ACTIVE, INACTIVE FOR 3 YEARS OR    *
       *     NEW, AND ANY INACTIVITY FEE CHARGED (NOT ALLOWED);         *
-      *  16 EVERY FEE REJECT OF THE DAY; 17 DECISION SUMMARY.          *
+      *  16 FEE-BASED PRODUCTION CREDIT TO ADV (PRODCUR, FEEB7100) OF  *
+      *     THE BUSINESS DATE: ONE LINE PER ADVISOR LEG OF A FEE       *
+      *     COLLECTED TODAY, SPLIT BY THE SPLIT AGREEMENT;             *
+      *  17 EVERY FEE REJECT OF THE DAY; 18 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -88,6 +91,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PRC-FILE     ASSIGN TO PAPRIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT PRD-FILE     ASSIGN TO PRODIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -123,6 +128,8 @@
        01  PRC-IN                       PIC X(150).
        FD  INC-FILE RECORDING MODE F.
        01  INC-IN                       PIC X(150).
+       FD  PRD-FILE RECORDING MODE F.
+       01  PRD-IN                       PIC X(200).
        FD  AUM-FILE RECORDING MODE F.
        01  AUM-IN                       PIC X(150).
        FD  VSCH-FILE RECORDING MODE F.
@@ -152,6 +159,7 @@
        COPY FEECRFND.
        COPY FEECACFR.
        COPY FEECINAC.
+       COPY FEECPROD.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -280,6 +288,13 @@
        01  WS-Q-E1                      PIC ---,---,--9.99.
        01  WS-Q-E2                      PIC ---,---,--9.99.
        01  WS-Q-E3                      PIC ---,---,--9.99.
+       01  WS-G-CNT                     PIC 9(7) VALUE 0.
+       01  WS-G-CRED                    PIC 9(7) VALUE 0.
+       01  WS-G-DFLT                    PIC 9(7) VALUE 0.
+       01  WS-G-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-G-E1                      PIC ---,---,--9.99.
+       01  WS-G-E2                      PIC ---,---,--9.99.
+       01  WS-G-E3                      PIC ZZ9.9999.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -288,6 +303,7 @@
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                       RFD-FILE IRC-FILE PRC-FILE INC-FILE
+                      PRD-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -313,12 +329,14 @@
            PERFORM 3997-IRACFEE
            PERFORM 3999-PAPRFEE
            PERFORM 3998-INACT
+           PERFORM 3996-FEEPROD
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                  RFD-FILE IRC-FILE PRC-FILE INC-FILE
+                 PRD-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -1244,6 +1262,10 @@
            STRING 'INACTIVITY FEES CHARGED      ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-G-TOTAL TO RP-E-AMT
+           STRING 'FEE-BASED PRODUCTION CREDIT  ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
            STRING 'FEE REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
@@ -1251,6 +1273,60 @@
            COMPUTE WS-CTL-COUNT = WS-W-APP + WS-W-REJ + WS-B-CNT
                                 + RJ-TODAY-CNT
            MOVE WS-T-DISC TO WS-CTL-AMOUNT.
+      *> FEE-BASED PRODUCTION CREDIT OF THE BUSINESS DATE (FEEB7100)
+       3996-FEEPROD.
+           MOVE 'FEE-BASED PRODUCTION TO ADV (FEEB7100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  ACCOUNT    REP      INVOICE         '
+                  ' PERIOD T SRC  L R'
+                  '  SPLIT PCT'
+                  '    COLLECTED'
+                  '       CREDIT  RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PRD-FILE INTO FEE-PROD-EXTRACT
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PRD-IN(1:2) NOT = 'HD'
+                  AND PRD-IN(1:2) NOT = 'TL'
+                  AND FP-BUS-DATE = RX-BUS-DATE
+                   MOVE PRD-IN TO FEE-PROD-EXTRACT
+                   ADD 1 TO WS-G-CNT
+                   ADD FP-CREDIT TO WS-G-TOTAL
+                   IF FP-RESULT = 'DFLT'
+                       ADD 1 TO WS-G-DFLT
+                   ELSE
+                       ADD 1 TO WS-G-CRED
+                   END-IF
+                   MOVE FP-SPLIT-PCT TO WS-G-E3
+                   MOVE FP-COLLECTED TO WS-G-E1
+                   MOVE FP-CREDIT TO WS-G-E2
+                   STRING FP-ADVISOR-ID ' ' FP-ACCOUNT-NO ' '
+                          FP-REP-CODE ' ' FP-INVOICE-ID ' '
+                          FP-PERIOD ' ' FP-BILL-TYPE ' '
+                          FP-SOURCE ' ' FP-LEG-NO ' '
+                          FP-ROLE ' ' WS-G-E3 ' '
+                          WS-G-E1 ' ' WS-G-E2 '  ' FP-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-G-CNT = 0
+               MOVE '   NONE - NO ADVISORY FEE COLLECTED TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-G-TOTAL TO WS-G-E2
+           STRING 'PRODUCTION LEGS ' WS-G-CNT
+                  '  BY SPLIT AGREEMENT ' WS-G-CRED
+                  '  PRIMARY ADVISOR DEFAULT ' WS-G-DFLT
+                  '  CREDIT ' WS-G-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
        COPY WCRPTP.
        COPY WCPSTD.
