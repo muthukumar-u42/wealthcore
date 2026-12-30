@@ -22,7 +22,10 @@
       *   6 TRAIL (12B-1) CREDIT LOAD (TRLLCUR, ADVB1300) OF THE       *
       *     BUSINESS DATE: ADVISOR LEGS OF TRAIL RECEIPTS LOADED INTO  *
       *     ADV.PROD (SOURCE TRAL), ALREADY LOADED, STALE, REJECTED;   *
-      *   7 EVERY ADV REJECT OF THE DAY; 8 DECISION SUMMARY.           *
+      *   7 PRODUCTION ADJUSTMENTS (ADJSCUR, ADVB1400) OF THE BUSINESS *
+      *     DATE: APPROVED ADJUSTMENTS LOADED INTO ADV.PROD (SOURCE    *
+      *     ADJS), ALREADY LOADED, PENDING, STALE, REJECTED;           *
+      *   8 EVERY ADV REJECT OF THE DAY; 9 DECISION SUMMARY.           *
       * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
       * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
       * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
@@ -47,6 +50,8 @@
            SELECT FEEL-FILE    ASSIGN TO FEELIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT TRLL-FILE    ASSIGN TO TRLLIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT ADJS-FILE    ASSIGN TO ADJSIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
@@ -79,6 +84,8 @@
        01  FEEL-IN                      PIC X(150).
        FD  TRLL-FILE RECORDING MODE F.
        01  TRLL-IN                      PIC X(180).
+       FD  ADJS-FILE RECORDING MODE F.
+       01  ADJS-IN                      PIC X(160).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -113,6 +120,14 @@
        01  WS-TL-E1                     PIC ---,---,--9.99.
        01  WS-TL-E2                     PIC ---,---,--9.99.
        01  WS-TL-E3                     PIC ZZ9.9999.
+       COPY ADVCAJRS.
+       01  WS-AJ-CNT                    PIC 9(7) VALUE 0.
+       01  WS-AJ-LOAD                   PIC 9(7) VALUE 0.
+       01  WS-AJ-DUP                    PIC 9(7) VALUE 0.
+       01  WS-AJ-PEND                   PIC 9(7) VALUE 0.
+       01  WS-AJ-OTHER                  PIC 9(7) VALUE 0.
+       01  WS-AJ-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-AJ-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -150,7 +165,7 @@
            MOVE 'ADVR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                      FEEL-FILE TRLL-FILE
+                      FEEL-FILE TRLL-FILE ADJS-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -170,11 +185,12 @@
            PERFORM 4000-NOTES
            PERFORM 4500-FEELOAD
            PERFORM 4600-TRAILLOAD
+           PERFORM 4700-ADJUST
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                 FEEL-FILE TRLL-FILE
+                 FEEL-FILE TRLL-FILE ADJS-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -435,6 +451,10 @@
            STRING 'TRAIL CREDIT LOADED          ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-AJ-TOTAL TO RP-E-AMT
+           STRING 'ADJUSTMENT CREDIT LOADED     ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            STRING 'ADV REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
@@ -556,6 +576,62 @@
                   '  ALREADY LOADED ' WS-TL-DUP
                   '  STALE ' WS-TL-STALE
                   '  REJECTED ' WS-TL-REJ
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> PRODUCTION ADJUSTMENTS OF THE BUSINESS DATE
+       4700-ADJUST.
+           MOVE 'PRODUCTION ADJUSTMENTS (ADVB1400)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PERIOD ADJUSTMENT       '
+                  '       AMOUNT  RSN  MAKER    '
+                  'CHECKER  S RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ ADJS-FILE INTO ADV-ADJUST-RES
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND ADJS-IN(1:2) NOT = 'HD'
+                  AND ADJS-IN(1:2) NOT = 'TL'
+                  AND AR-BUS-DATE = RX-BUS-DATE
+                   MOVE ADJS-IN TO ADV-ADJUST-RES
+                   ADD 1 TO WS-AJ-CNT
+                   EVALUATE AR-RESULT
+                       WHEN 'LOAD'
+                           ADD 1 TO WS-AJ-LOAD
+                           ADD AR-AMOUNT TO WS-AJ-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-AJ-DUP
+                       WHEN 'PEND'
+                           ADD 1 TO WS-AJ-PEND
+                       WHEN OTHER
+                           ADD 1 TO WS-AJ-OTHER
+                   END-EVALUATE
+                   MOVE AR-AMOUNT TO WS-AJ-E1
+                   STRING AR-ADVISOR-ID ' ' AR-PERIOD ' '
+                          AR-ADJUST-ID ' ' WS-AJ-E1 ' '
+                          AR-REASON ' '
+                          AR-MAKER ' ' AR-CHECKER ' '
+                          AR-STATUS ' ' AR-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-AJ-CNT = 0
+               MOVE '   NONE - NO PRODUCTION ADJUSTMENT TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-AJ-TOTAL TO WS-AJ-E1
+           STRING 'ADJUSTMENTS ' WS-AJ-CNT
+                  '  LOADED ' WS-AJ-LOAD
+                  ' ' WS-AJ-E1
+                  '  ALREADY LOADED ' WS-AJ-DUP
+                  '  PENDING ' WS-AJ-PEND
+                  '  STALE/REJECTED ' WS-AJ-OTHER
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
