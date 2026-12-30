@@ -25,7 +25,10 @@
       *   7 PRODUCTION ADJUSTMENTS (ADJSCUR, ADVB1400) OF THE BUSINESS *
       *     DATE: APPROVED ADJUSTMENTS LOADED INTO ADV.PROD (SOURCE    *
       *     ADJS), ALREADY LOADED, PENDING, STALE, REJECTED;           *
-      *   8 EVERY ADV REJECT OF THE DAY; 9 DECISION SUMMARY.           *
+      *   8 T12 ROLL (T12RCUR, ADVB1500) ON THE FIRST BUSINESS DAY OF  *
+      *     THE MONTH: T12 ROLLED, KEPT (CONVERSION HISTORY), ALREADY  *
+      *     ROLLED;                                                    *
+      *   9 EVERY ADV REJECT OF THE DAY; 10 DECISION SUMMARY.          *
       * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
       * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
       * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
@@ -52,6 +55,8 @@
            SELECT TRLL-FILE    ASSIGN TO TRLLIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT ADJS-FILE    ASSIGN TO ADJSIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT T12R-FILE    ASSIGN TO T12RIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
@@ -86,6 +91,8 @@
        01  TRLL-IN                      PIC X(180).
        FD  ADJS-FILE RECORDING MODE F.
        01  ADJS-IN                      PIC X(160).
+       FD  T12R-FILE RECORDING MODE F.
+       01  T12R-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -128,6 +135,15 @@
        01  WS-AJ-OTHER                  PIC 9(7) VALUE 0.
        01  WS-AJ-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-AJ-E1                     PIC ---,---,--9.99.
+       COPY ADVCT12R.
+       01  WS-T2-CNT                    PIC 9(7) VALUE 0.
+       01  WS-T2-ROLL                   PIC 9(7) VALUE 0.
+       01  WS-T2-KEEP                   PIC 9(7) VALUE 0.
+       01  WS-T2-DONE                   PIC 9(7) VALUE 0.
+       01  WS-T2-E1                     PIC ---,---,--9.99.
+       01  WS-T2-E2                     PIC ---,---,--9.99.
+       01  WS-T2-E3                     PIC ---,---,--9.99.
+       01  WS-T2-E4                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -165,7 +181,7 @@
            MOVE 'ADVR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                      FEEL-FILE TRLL-FILE ADJS-FILE
+                      FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -186,11 +202,12 @@
            PERFORM 4500-FEELOAD
            PERFORM 4600-TRAILLOAD
            PERFORM 4700-ADJUST
+           PERFORM 4800-T12ROLL
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                 FEEL-FILE TRLL-FILE ADJS-FILE
+                 FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -632,6 +649,60 @@
                   '  ALREADY LOADED ' WS-AJ-DUP
                   '  PENDING ' WS-AJ-PEND
                   '  STALE/REJECTED ' WS-AJ-OTHER
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> T12 ROLL OF THE BUSINESS DATE
+       4800-T12ROLL.
+           MOVE 'T12 ROLL (ADVB1500)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PAYOUT AS-OF  AS-OF  '
+                  '      OLD T12'
+                  '        ADDED'
+                  '      DROPPED'
+                  '      NEW T12  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ T12R-FILE INTO ADV-T12-ROLL-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND T12R-IN(1:2) NOT = 'HD'
+                  AND T12R-IN(1:2) NOT = 'TL'
+                  AND T2-BUS-DATE = RX-BUS-DATE
+                   MOVE T12R-IN TO ADV-T12-ROLL-REC
+                   ADD 1 TO WS-T2-CNT
+                   EVALUATE T2-RESULT
+                       WHEN 'ROLL'
+                           ADD 1 TO WS-T2-ROLL
+                       WHEN 'KEEP'
+                           ADD 1 TO WS-T2-KEEP
+                       WHEN OTHER
+                           ADD 1 TO WS-T2-DONE
+                   END-EVALUATE
+                   MOVE T2-OLD-T12 TO WS-T2-E1
+                   MOVE T2-ADDED TO WS-T2-E2
+                   MOVE T2-DROPPED TO WS-T2-E3
+                   MOVE T2-NEW-T12 TO WS-T2-E4
+                   STRING T2-ADVISOR-ID ' ' T2-PAY-PERIOD ' '
+                          T2-ASOF-BEFORE ' ' T2-ASOF-AFTER ' '
+                          WS-T2-E1 ' ' WS-T2-E2 ' '
+                          WS-T2-E3 ' ' WS-T2-E4 '  '
+                          T2-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-T2-CNT = 0
+               MOVE '   NONE - NO T12 ROLL TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           STRING 'T12 ADVISORS ' WS-T2-CNT
+                  '  ROLLED ' WS-T2-ROLL
+                  '  KEPT ' WS-T2-KEEP
+                  '  ALREADY ROLLED ' WS-T2-DONE
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
