@@ -1,0 +1,38 @@
+//PADVTRAL PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PADVTRAL - LAND     WCLAND OPTIONAL trails.yaml                    *
+//*                           -> WCL.ADV.IN.TRAIL(+1)                  *
+//*            AT010 ADVB1300 TRAIL (12B-1) CREDIT OF THE RECEIPTS    *
+//*                           OF THE BUSINESS DATE, SPLIT BY THE      *
+//*                           ACCOUNT'S SPLIT AGREEMENT (ADV-BR-012), *
+//*                           LOADED INTO WCL.ADV.PROD.KSDS (TRAL);   *
+//*                           FRAMED, ALSO WCL.ADV.TRLLCUR             *
+//*            AT020 SORT     HEADER, RESULT, ADVISOR, RECEIPT, LEG,   *
+//*                           TRAILER (ADVSTRAL)                       *
+//*                           -> JADVTRAL.TRAILLD(+1)                  *
+//*--------------------------------------------------------------------*
+//LAND     EXEC PGM=WCLAND,PARM='OPTIONAL'
+//YAMLIN   DD PATH='&INBOX/trails.yaml'
+//LANDOUT  DD DSN=&HLQ..ADV.IN.TRAIL(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=150)
+//SYSOUT   DD SYSOUT=*
+//AT010    EXEC PGM=ADVB1300,COND=(4,LT,LAND)
+//TRAILIN  DD DSN=&HLQ..ADV.IN.TRAIL(+1),DISP=SHR
+//CLIACCT  DD DSN=&HLQ..CLI.ACCOUNT.KSDS,DISP=SHR
+//ADVSPLT  DD DSN=&HLQ..ADV.SPLIT.KSDS,DISP=SHR
+//ADVPROD  DD DSN=&HLQ..ADV.PROD.KSDS,DISP=SHR
+//TLRAW    DD DSN=&&TLRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=180)
+//TRLLCUR  DD DSN=&HLQ..ADV.TRLLCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..ADV.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//AT020    EXEC PGM=SORT,COND=(4,LT,AT010)
+//SORTIN   DD DSN=&&TLRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..ADV.JADVTRAL.TRAILLD(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=180)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(ADVSTRAL),DISP=SHR
+//SYSOUT   DD SYSOUT=*

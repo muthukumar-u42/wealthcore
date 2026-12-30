@@ -19,7 +19,10 @@
       *   5 FEE-BASED PRODUCTION CREDIT LOAD (FEELCUR, ADVB1200) OF    *
       *     THE BUSINESS DATE: ADVISOR LEGS OF COLLECTED ADVISORY FEES *
       *     LOADED INTO ADV.PROD (SOURCE FEE), ALREADY LOADED, STALE;  *
-      *   6 EVERY ADV REJECT OF THE DAY; 7 DECISION SUMMARY.           *
+      *   6 TRAIL (12B-1) CREDIT LOAD (TRLLCUR, ADVB1300) OF THE       *
+      *     BUSINESS DATE: ADVISOR LEGS OF TRAIL RECEIPTS LOADED INTO  *
+      *     ADV.PROD (SOURCE TRAL), ALREADY LOADED, STALE, REJECTED;   *
+      *   7 EVERY ADV REJECT OF THE DAY; 8 DECISION SUMMARY.           *
       * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
       * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
       * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
@@ -42,6 +45,8 @@
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS NTF-KEY FILE STATUS IS WS-FS-NT.
            SELECT FEEL-FILE    ASSIGN TO FEELIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT TRLL-FILE    ASSIGN TO TRLLIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
@@ -72,6 +77,8 @@
            05  FILLER                   PIC X(140).
        FD  FEEL-FILE RECORDING MODE F.
        01  FEEL-IN                      PIC X(150).
+       FD  TRLL-FILE RECORDING MODE F.
+       01  TRLL-IN                      PIC X(180).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -96,6 +103,16 @@
        01  WS-FL-E1                     PIC ---,---,--9.99.
        01  WS-FL-E2                     PIC ---,---,--9.99.
        01  WS-FL-E3                     PIC ZZ9.9999.
+       COPY ADVCTRLD.
+       01  WS-TL-CNT                    PIC 9(7) VALUE 0.
+       01  WS-TL-LOAD                   PIC 9(7) VALUE 0.
+       01  WS-TL-DUP                    PIC 9(7) VALUE 0.
+       01  WS-TL-STALE                  PIC 9(7) VALUE 0.
+       01  WS-TL-REJ                    PIC 9(7) VALUE 0.
+       01  WS-TL-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-TL-E1                     PIC ---,---,--9.99.
+       01  WS-TL-E2                     PIC ---,---,--9.99.
+       01  WS-TL-E3                     PIC ZZ9.9999.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -133,7 +150,7 @@
            MOVE 'ADVR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                      FEEL-FILE
+                      FEEL-FILE TRLL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -152,11 +169,12 @@
            PERFORM 3000-PAYOUTS
            PERFORM 4000-NOTES
            PERFORM 4500-FEELOAD
+           PERFORM 4600-TRAILLOAD
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
-                 FEEL-FILE
+                 FEEL-FILE TRLL-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -413,6 +431,10 @@
            STRING 'FEE-BASED CREDIT LOADED      ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-TL-TOTAL TO RP-E-AMT
+           STRING 'TRAIL CREDIT LOADED          ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            STRING 'ADV REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
@@ -475,6 +497,65 @@
                   ' ' WS-FL-E2
                   '  ALREADY LOADED ' WS-FL-DUP
                   '  STALE ' WS-FL-STALE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> TRAIL (12B-1) CREDIT LOAD OF THE BUSINESS DATE
+       4600-TRAILLOAD.
+           MOVE 'TRAIL CREDIT LOAD (ADVB1300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PERIOD RECEIPT          L ACCOUNT    '
+                  'FUND         R  SPLIT PCT'
+                  '     RECEIVED'
+                  '       CREDIT  ALLOC RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ TRLL-FILE INTO ADV-TRAIL-LOAD-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND TRLL-IN(1:2) NOT = 'HD'
+                  AND TRLL-IN(1:2) NOT = 'TL'
+                  AND TL-BUS-DATE = RX-BUS-DATE
+                   MOVE TRLL-IN TO ADV-TRAIL-LOAD-REC
+                   ADD 1 TO WS-TL-CNT
+                   EVALUATE TL-RESULT
+                       WHEN 'LOAD'
+                           ADD 1 TO WS-TL-LOAD
+                           ADD TL-CREDIT TO WS-TL-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-TL-DUP
+                       WHEN 'STALE'
+                           ADD 1 TO WS-TL-STALE
+                       WHEN OTHER
+                           ADD 1 TO WS-TL-REJ
+                   END-EVALUATE
+                   MOVE TL-SPLIT-PCT TO WS-TL-E3
+                   MOVE TL-RECEIVED TO WS-TL-E1
+                   MOVE TL-CREDIT TO WS-TL-E2
+                   STRING TL-ADVISOR-ID ' ' TL-PERIOD ' '
+                          TL-RECEIPT-ID ' ' TL-LEG-NO ' '
+                          TL-ACCOUNT-NO ' ' TL-FUND-ID ' '
+                          TL-ROLE ' ' WS-TL-E3 ' '
+                          WS-TL-E1 ' ' WS-TL-E2 '  '
+                          TL-ALLOC ' ' TL-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-TL-CNT = 0
+               MOVE '   NONE - NO TRAIL RECEIPT TODAY' TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-TL-TOTAL TO WS-TL-E2
+           STRING 'TRAIL LEGS ' WS-TL-CNT
+                  '  LOADED ' WS-TL-LOAD
+                  ' ' WS-TL-E2
+                  '  ALREADY LOADED ' WS-TL-DUP
+                  '  STALE ' WS-TL-STALE
+                  '  REJECTED ' WS-TL-REJ
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
