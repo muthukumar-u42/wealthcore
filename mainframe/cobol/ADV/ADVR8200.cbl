@@ -28,7 +28,10 @@
       *   8 T12 ROLL (T12RCUR, ADVB1500) ON THE FIRST BUSINESS DAY OF  *
       *     THE MONTH: T12 ROLLED, KEPT (CONVERSION HISTORY), ALREADY  *
       *     ROLLED;                                                    *
-      *   9 EVERY ADV REJECT OF THE DAY; 10 DECISION SUMMARY.          *
+      *   9 FEE-REFUND CLAWBACK (FRCLCUR, ADVB4300) OF THE BUSINESS    *
+      *     DATE: CLAWBACK LEGS LOADED INTO ADV.PROD (SOURCE CLAW),    *
+      *     ALREADY LOADED, NO ORIGINAL CREDIT, STALE, REJECTED;       *
+      *  10 EVERY ADV REJECT OF THE DAY; 11 DECISION SUMMARY.          *
       * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
       * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
       * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
@@ -57,6 +60,8 @@
            SELECT ADJS-FILE    ASSIGN TO ADJSIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT T12R-FILE    ASSIGN TO T12RIN
+               ORGANIZATION IS SEQUENTIAL.
+           SELECT FRCL-FILE    ASSIGN TO FRCLIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
@@ -93,6 +98,8 @@
        01  ADJS-IN                      PIC X(160).
        FD  T12R-FILE RECORDING MODE F.
        01  T12R-IN                      PIC X(150).
+       FD  FRCL-FILE RECORDING MODE F.
+       01  FRCL-IN                      PIC X(180).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -144,6 +151,14 @@
        01  WS-T2-E2                     PIC ---,---,--9.99.
        01  WS-T2-E3                     PIC ---,---,--9.99.
        01  WS-T2-E4                     PIC ---,---,--9.99.
+       COPY ADVCFCLW.
+       01  WS-FC-CNT                    PIC 9(7) VALUE 0.
+       01  WS-FC-LOAD                   PIC 9(7) VALUE 0.
+       01  WS-FC-DUP                    PIC 9(7) VALUE 0.
+       01  WS-FC-OTHER                  PIC 9(7) VALUE 0.
+       01  WS-FC-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-FC-E1                     PIC ---,---,--9.99.
+       01  WS-FC-E2                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -182,6 +197,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
+                      FRCL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -203,11 +219,13 @@
            PERFORM 4600-TRAILLOAD
            PERFORM 4700-ADJUST
            PERFORM 4800-T12ROLL
+           PERFORM 4900-FEECLAW
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
+                 FRCL-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -703,6 +721,61 @@
                   '  ROLLED ' WS-T2-ROLL
                   '  KEPT ' WS-T2-KEEP
                   '  ALREADY ROLLED ' WS-T2-DONE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> FEE-REFUND CLAWBACKS OF THE BUSINESS DATE
+       4900-FEECLAW.
+           MOVE 'FEE-REFUND CLAWBACK (ADVB4300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  ACCOUNT    REFUND INVOICE   '
+                  'ORIG INVOICE     PERIOD  LEG'
+                  '       REFUND    CLAWBACK  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ FRCL-FILE INTO ADV-FEE-CLAW-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND FRCL-IN(1:2) NOT = 'HD'
+                  AND FRCL-IN(1:2) NOT = 'TL'
+                  AND FC-BUS-DATE = RX-BUS-DATE
+                   MOVE FRCL-IN TO ADV-FEE-CLAW-REC
+                   ADD 1 TO WS-FC-CNT
+                   EVALUATE FC-RESULT
+                       WHEN 'LOAD'
+                           ADD 1 TO WS-FC-LOAD
+                           ADD FC-CREDIT TO WS-FC-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-FC-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-FC-OTHER
+                   END-EVALUATE
+                   MOVE FC-REFUND TO WS-FC-E1
+                   MOVE FC-CREDIT TO WS-FC-E2
+                   STRING FC-ADVISOR-ID ' ' FC-ACCOUNT-NO ' '
+                          FC-REFUND-INV ' '
+                          FC-ORIG-INV ' ' FC-PERIOD '   '
+                          FC-LEG-NO ' '
+                          WS-FC-E1 ' ' WS-FC-E2 '  '
+                          FC-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-FC-CNT = 0
+               MOVE '   NONE - NO FEE-REFUND CLAWBACK TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-FC-TOTAL TO WS-FC-E1
+           STRING 'FEE REFUND CLAWBACKS ' WS-FC-CNT
+                  '  LOADED ' WS-FC-LOAD
+                  ' ' WS-FC-E1
+                  '  ALREADY LOADED ' WS-FC-DUP
+                  '  NORG/STALE/REJECTED ' WS-FC-OTHER
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

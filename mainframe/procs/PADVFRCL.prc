@@ -1,0 +1,30 @@
+//PADVFRCL PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PADVFRCL - FC010 ADVB4300 FEE REFUNDS CREDITED TODAY               *
+//*                           (WCL.FEE.RFNDCUR, FEEB3300) CLAWED BACK  *
+//*                           BY THE ORIGINAL FEE PRODUCTION LEGS      *
+//*                           INTO WCL.ADV.PROD.KSDS (SOURCE CLAW);    *
+//*                           FRAMED, ALSO WCL.ADV.FRCLCUR             *
+//*            FC020 SORT     HEADER, RESULT, ADVISOR, REFUND, LEG,    *
+//*                           TRAILER (ADVSFRCL)                       *
+//*                           -> JADVFRCL.FRCLAW(+1)                   *
+//*--------------------------------------------------------------------*
+//FC010    EXEC PGM=ADVB4300
+//RFNDCUR  DD DSN=&HLQ..FEE.RFNDCUR,DISP=SHR
+//INVOICE  DD DSN=&HLQ..FEE.INVOICE.KSDS,DISP=SHR
+//ADVPROD  DD DSN=&HLQ..ADV.PROD.KSDS,DISP=SHR
+//FCRAW    DD DSN=&&FCRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=180)
+//FRCLCUR  DD DSN=&HLQ..ADV.FRCLCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..ADV.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//FC020    EXEC PGM=SORT,COND=(4,LT,FC010)
+//SORTIN   DD DSN=&&FCRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..ADV.JADVFRCL.FRCLAW(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=180)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(ADVSFRCL),DISP=SHR
+//SYSOUT   DD SYSOUT=*
