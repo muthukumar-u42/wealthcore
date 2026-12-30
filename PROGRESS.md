@@ -35,6 +35,8 @@ Last updated: 2026-12-05 ~12:45 IST (CLIB4200 VSAM<->PG account sync). Remote: `
   - Same X-WC-Request-Id → the same order (idempotent).
   - Unknown account → 422 ORD-BR-010.
 
+- ADV fee-based production credit load ADVB1200 / JADVFEEB + PADVFEEB (AF010 ADVB1200 reads the current generation WCL.FEE.JFEEPROD.FEEPROD(0) written by FEEB7100 and loads each advisor leg of the business date into WCL.ADV.PROD.KSDS, key advisor + YYYYMM of the business date + invoice id (in PD-TRADE-ID) + leg, source 'FEE ', status L; -> &&FLRAW framed HD/TL and current copy WCL.ADV.FEELCUR allocated by JWCLINIT; AF020 SORT ADVSFEEB byte 150 0 header, 1 LOAD, 2 DUP, 3 STALE/REJ, 4 trailer, advisor, invoice, leg -> JADVFEEB.FEELOAD(+1) ADVCFLDC 150). ADV-BR-011. A production key already present is not written again (DUP, rerun safe). A leg of another business date is STALE (sev 2) and not loaded. Credit not positive is rejected sev 4 and not loaded (REJ). DAILY ADVFEEB 19:31 after ADVPRDL and FEEPROD; ADVACCR, ADVPAYC and ADVRDEC now require ADVFEEB; backup JADVZFEB/PADVZFEB (abc FEB). ADVR8200 decision report fee-based credit load section + summary line. test_advfeeb ALL PASS (2026-04-02 empty; 04-06 8 legs 6,744.66 LOAD, same split as FEEB7100, 8 FEE rows status L period 202604; rerun all DUP, still 8 rows; next day empty, rows remain). Platform charge ADV-BR-024 is a payout rule and is not applied at load.
+
 ## Next phase starts here
 Breadth phase. Commit + push after each app chunk (`git fetch && git merge origin/main && git push origin main`).
 Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) backup framework:

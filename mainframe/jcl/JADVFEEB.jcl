@@ -1,0 +1,11 @@
+//JADVFEEB JOB (WCL),'ADV FEE CREDIT LOAD',CLASS=A,MSGCLASS=X
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* JADVFEEB - FEE-BASED PRODUCTION CREDIT LOAD (ADVB1200, ADV-BR-011) *
+//*            OF THE ADVISOR LEGS FEEB7100 EXTRACTED TODAY            *
+//*            -> WCL.ADV.PROD.KSDS, WCL.ADV.JADVFEEB.FEELOAD(+1)      *
+//* SCHEDULE : DAILY 19:31 ET, AFTER THE COMMISSION PRODUCTION LOAD    *
+//*            (JADVPRDL) AND THE FEE PRODUCTION EXTRACT (JFEEPROD).   *
+//* RESTART  : FROM THE TOP (KEYS ALREADY LOADED ARE SKIPPED).         *
+//*--------------------------------------------------------------------*
+//FEEB     EXEC PADVFEEB

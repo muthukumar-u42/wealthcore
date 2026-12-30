@@ -16,7 +16,10 @@
       *   4 FORGIVABLE NOTE DECISIONS IN TODAY'S RUN (NOTE KSDS):      *
       *     INSTALMENT FORGIVEN, FULLY FORGIVEN, TERMINATED ->         *
       *     RECEIVABLE (ADV-BR-051);                                   *
-      *   5 EVERY ADV REJECT OF THE DAY; 6 DECISION SUMMARY.           *
+      *   5 FEE-BASED PRODUCTION CREDIT LOAD (FEELCUR, ADVB1200) OF    *
+      *     THE BUSINESS DATE: ADVISOR LEGS OF COLLECTED ADVISORY FEES *
+      *     LOADED INTO ADV.PROD (SOURCE FEE), ALREADY LOADED, STALE;  *
+      *   6 EVERY ADV REJECT OF THE DAY; 7 DECISION SUMMARY.           *
       * IN : ADVPROD, TRDMAST, ADVPAYO, ADVNOTE (KSDS), DECIN          *
       * OUT: RPTOUT -> WCL.ADV.JADVRDEC.DECRPT(+1) (133, ASA)          *
       * RULES : ADV-BR-031/040/041/044/051/053, ADV-EX-3, ADV-EX-7     *
@@ -38,6 +41,8 @@
            SELECT NOTE-FILE    ASSIGN TO ADVNOTE
                ORGANIZATION IS INDEXED ACCESS MODE IS SEQUENTIAL
                RECORD KEY IS NTF-KEY FILE STATUS IS WS-FS-NT.
+           SELECT FEEL-FILE    ASSIGN TO FEELIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -65,6 +70,8 @@
        01  NTF-REC.
            05  NTF-KEY                  PIC X(10).
            05  FILLER                   PIC X(140).
+       FD  FEEL-FILE RECORDING MODE F.
+       01  FEEL-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -80,6 +87,15 @@
        COPY ADVCPROD.
        COPY ADVCPAYO.
        COPY ADVCNOTE.
+       COPY ADVCFLDC.
+       01  WS-FL-CNT                    PIC 9(7) VALUE 0.
+       01  WS-FL-LOAD                   PIC 9(7) VALUE 0.
+       01  WS-FL-DUP                    PIC 9(7) VALUE 0.
+       01  WS-FL-STALE                  PIC 9(7) VALUE 0.
+       01  WS-FL-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-FL-E1                     PIC ---,---,--9.99.
+       01  WS-FL-E2                     PIC ---,---,--9.99.
+       01  WS-FL-E3                     PIC ZZ9.9999.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -117,6 +133,7 @@
            MOVE 'ADVR8200' TO WS-PGM-ID
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
+                      FEEL-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -134,10 +151,12 @@
            PERFORM 2000-NO-CREDIT
            PERFORM 3000-PAYOUTS
            PERFORM 4000-NOTES
+           PERFORM 4500-FEELOAD
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
+                 FEEL-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -390,12 +409,74 @@
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
+           MOVE WS-FL-TOTAL TO RP-E-AMT
+           STRING 'FEE-BASED CREDIT LOADED      ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            STRING 'ADV REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
            COMPUTE WS-CTL-COUNT = WS-C-SAME + WS-C-CROSS + WS-NOCR
                                 + WS-P-CNT + WS-SHOWN + RJ-TODAY-CNT
            MOVE WS-T-NETPAY TO WS-CTL-AMOUNT.
+      *> FEE-BASED PRODUCTION CREDIT LOAD OF THE BUSINESS DATE
+       4500-FEELOAD.
+           MOVE 'FEE-BASED PRODUCTION CREDIT LOAD (ADVB1200)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PERIOD INVOICE          L ACCOUNT    '
+                  'R  SPLIT PCT'
+                  '    COLLECTED'
+                  '       CREDIT  SRC   RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ FEEL-FILE INTO ADV-FEELOAD-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND FEEL-IN(1:2) NOT = 'HD'
+                  AND FEEL-IN(1:2) NOT = 'TL'
+                  AND FL-BUS-DATE = RX-BUS-DATE
+                   MOVE FEEL-IN TO ADV-FEELOAD-REC
+                   ADD 1 TO WS-FL-CNT
+                   EVALUATE FL-RESULT
+                       WHEN 'LOAD'
+                           ADD 1 TO WS-FL-LOAD
+                           ADD FL-CREDIT TO WS-FL-TOTAL
+                       WHEN 'DUP'
+                           ADD 1 TO WS-FL-DUP
+                       WHEN OTHER
+                           ADD 1 TO WS-FL-STALE
+                   END-EVALUATE
+                   MOVE FL-SPLIT-PCT TO WS-FL-E3
+                   MOVE FL-COLLECTED TO WS-FL-E1
+                   MOVE FL-CREDIT TO WS-FL-E2
+                   STRING FL-ADVISOR-ID ' ' FL-PERIOD ' '
+                          FL-INVOICE-ID ' ' FL-LEG-NO ' '
+                          FL-ACCOUNT-NO ' ' FL-ROLE ' '
+                          WS-FL-E3 ' ' WS-FL-E1 ' '
+                          WS-FL-E2 '  ' FL-FEE-SOURCE '  '
+                          FL-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-FL-CNT = 0
+               MOVE '   NONE - NO FEE-BASED PRODUCTION LEG TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-FL-TOTAL TO WS-FL-E2
+           STRING 'FEE LEGS ' WS-FL-CNT
+                  '  LOADED ' WS-FL-LOAD
+                  ' ' WS-FL-E2
+                  '  ALREADY LOADED ' WS-FL-DUP
+                  '  STALE ' WS-FL-STALE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
        COPY WCRPTP.
        COPY WCPSTD.

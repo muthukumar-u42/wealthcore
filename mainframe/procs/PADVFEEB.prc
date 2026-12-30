@@ -1,0 +1,28 @@
+//PADVFEEB PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PADVFEEB - AF010 ADVB1200 FEE-BASED PRODUCTION CREDIT LOAD OF    *
+//*                           THE LEGS FEEB7100 WROTE TODAY INTO    *
+//*                           WCL.ADV.PROD.KSDS (SOURCE FEE), FRAMED,  *
+//*                           ALSO WCL.ADV.FEELCUR                     *
+//*            AF020 SORT     HEADER, RESULT, ADVISOR, INVOICE,       *
+//*                           TRAILER (ADVSFEEB)                       *
+//*                           -> JADVFEEB.FEELOAD(+1)                  *
+//*--------------------------------------------------------------------*
+//AF010    EXEC PGM=ADVB1200
+//FEEPROD  DD DSN=&HLQ..FEE.JFEEPROD.FEEPROD(0),DISP=SHR
+//ADVPROD  DD DSN=&HLQ..ADV.PROD.KSDS,DISP=SHR
+//FLRAW    DD DSN=&&FLRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=150)
+//FEELCUR  DD DSN=&HLQ..ADV.FEELCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..ADV.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//AF020    EXEC PGM=SORT,COND=(4,LT,AF010)
+//SORTIN   DD DSN=&&FLRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..ADV.JADVFEEB.FEELOAD(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=150)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(ADVSFEEB),DISP=SHR
+//SYSOUT   DD SYSOUT=*
