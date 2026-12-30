@@ -63,6 +63,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT FRCL-FILE    ASSIGN TO FRCLIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT PAYF-FILE    ASSIGN TO PAYFIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -100,6 +102,8 @@
        01  T12R-IN                      PIC X(150).
        FD  FRCL-FILE RECORDING MODE F.
        01  FRCL-IN                      PIC X(180).
+       FD  PAYF-FILE RECORDING MODE F.
+       01  PAYF-IN                      PIC X(160).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -159,6 +163,12 @@
        01  WS-FC-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-FC-E1                     PIC ---,---,--9.99.
        01  WS-FC-E2                     PIC ---,---,--9.99.
+       COPY ADVCPAYF.
+       01  WS-PF-CNT                    PIC 9(7) VALUE 0.
+       01  WS-PF-NET                    PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-PF-TAX                    PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-PF-E1                     PIC ---,---,--9.99.
+       01  WS-PF-E2                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -197,7 +207,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                      FRCL-FILE
+                      FRCL-FILE PAYF-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -220,12 +230,13 @@
            PERFORM 4700-ADJUST
            PERFORM 4800-T12ROLL
            PERFORM 4900-FEECLAW
+           PERFORM 4950-PAYFILE
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                 FRCL-FILE
+                 FRCL-FILE PAYF-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -776,6 +787,50 @@
                   ' ' WS-FC-E1
                   '  ALREADY LOADED ' WS-FC-DUP
                   '  NORG/STALE/REJECTED ' WS-FC-OTHER
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> PAYROLL FILE OF THE BUSINESS DATE
+       4950-PAYFILE.
+           MOVE 'PAYOUT FILE TO PAYROLL (ADVB7100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  BRANCH PERIOD PAY DATE '
+                  '         NET    DEFERRED RECEIVABLE'
+                  '   NOTE FORG     TAXABLE'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ PAYF-FILE INTO ADV-PAYFILE-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND PAYF-IN(1:2) NOT = 'HD'
+                  AND PAYF-IN(1:2) NOT = 'TL'
+                  AND PF-BUS-DATE = RX-BUS-DATE
+                   MOVE PAYF-IN TO ADV-PAYFILE-REC
+                   ADD 1 TO WS-PF-CNT
+                   ADD PF-NET TO WS-PF-NET
+                   ADD PF-TAXABLE TO WS-PF-TAX
+                   MOVE PF-NET TO WS-PF-E1
+                   MOVE PF-TAXABLE TO WS-PF-E2
+                   STRING PF-ADVISOR-ID ' ' PF-BRANCH ' '
+                          PF-PERIOD ' ' PF-PAY-DATE ' '
+                          WS-PF-E1 ' ' WS-PF-E2
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-PF-CNT = 0
+               MOVE '   NONE - NO PAYROLL FILE DETAIL TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-PF-NET TO WS-PF-E1
+           MOVE WS-PF-TAX TO WS-PF-E2
+           STRING 'PAYROLL RECORDS ' WS-PF-CNT
+                  '  NET ' WS-PF-E1
+                  '  TAXABLE ' WS-PF-E2
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

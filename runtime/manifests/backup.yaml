@@ -98,6 +98,7 @@ reports:
   - {app: ADV, abc: ADJ, gdg: WCL.ADV.JADVADJS.ADJRES, dd: ADJRES,  after: ADVADJS, lrecl: 160, recfm: FB}
   - {app: ADV, abc: T12, gdg: WCL.ADV.JADVT12R.T12ROLL, dd: T12ROLL,  after: ADVT12R, lrecl: 150, recfm: FB}
   - {app: ADV, abc: FRC, gdg: WCL.ADV.JADVFRCL.FRCLAW, dd: FRCLAW,  after: ADVFRCL, lrecl: 180, recfm: FB}
+  - {app: ADV, abc: PYF, gdg: WCL.ADV.JADVPAYF.PAYFILE, dd: PAYFILE, after: ADVPAYF, lrecl: 160, recfm: FB}
   - {app: FEE, abc: PRD, gdg: WCL.FEE.JFEEPROD.FEEPROD, dd: FEEPROD,  after: FEEPROD, lrecl: 200, recfm: FB}
   - {app: FEE, abc: BLX, gdg: WCL.FEE.JFEEBILX.BILLEXTR, dd: BILLEXTR, after: FEEBILX, lrecl: 250, recfm: FB}
   - {app: FEE, abc: DFR, gdg: WCL.FEE.JFEEDEFR.DEFREV,   dd: DEFREV,   after: FEEDEFR, lrecl: 200, recfm: FB}
