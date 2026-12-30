@@ -1,0 +1,27 @@
+//PFEEDEFR PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PFEEDEFR - FD010 FEEB7300 DEFERRED ADVISORY FEE REVENUE OF THE    *
+//*                           BILLS IN ADVANCE AND TERMINATION      *
+//*                           REFUNDS IN THEIR SERVICE PERIOD          *
+//*                           (GLX-BR-021), FRAMED, ALSO               *
+//*                           WCL.FEE.DEFRCUR                          *
+//*            FD020 SORT     HEADER, KIND, ACCOUNT, TRAILER           *
+//*                           (FEESDEFR) -> JFEEDEFR.DEFREV(+1)        *
+//*--------------------------------------------------------------------*
+//FD010    EXEC PGM=FEEB7300
+//INVOICE  DD DSN=&HLQ..FEE.INVOICE.KSDS,DISP=SHR
+//DRRAW    DD DSN=&&DRRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=200)
+//DEFRCUR  DD DSN=&HLQ..FEE.DEFRCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..FEE.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//FD020    EXEC PGM=SORT,COND=(4,LT,FD010)
+//SORTIN   DD DSN=&&DRRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..FEE.JFEEDEFR.DEFREV(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=200)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(FEESDEFR),DISP=SHR
+//SYSOUT   DD SYSOUT=*

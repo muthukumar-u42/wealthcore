@@ -53,7 +53,11 @@
       *  17 BILLING EXTRACT TO RPT (BILXCUR, FEEB7200) OF THE BUSINESS *
       *     DATE: INVOICES ISSUED TODAY WITH BILLABLE AUM, GROSS FEE,  *
       *     MINIMUM / CAP ADJUSTMENTS AND NET FEE;                     *
-      *  18 EVERY FEE REJECT OF THE DAY; 19 DECISION SUMMARY.          *
+      *  18 DEFERRED REVENUE TO GLX (DEFRCUR, FEEB7300) OF THE BUSINESS*
+      *     DATE: BILLS IN ADVANCE AND TERMINATION REFUNDS IN THEIR    *
+      *     SERVICE PERIOD, RECOGNISED TO DATE / TODAY / MONTH TO DATE *
+      *     AND THE UNEARNED DEFERRED AMOUNT (GLX-BR-021);             *
+      *  19 EVERY FEE REJECT OF THE DAY; 20 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -98,6 +102,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT BLX-FILE     ASSIGN TO BILXIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT DFR-FILE     ASSIGN TO DEFRIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -133,6 +139,8 @@
        01  PRC-IN                       PIC X(150).
        FD  INC-FILE RECORDING MODE F.
        01  INC-IN                       PIC X(150).
+       FD  DFR-FILE RECORDING MODE F.
+       01  DFR-IN                       PIC X(200).
        FD  BLX-FILE RECORDING MODE F.
        01  BLX-IN                       PIC X(250).
        FD  PRD-FILE RECORDING MODE F.
@@ -168,6 +176,7 @@
        COPY FEECINAC.
        COPY FEECPROD.
        COPY FEECBLRX.
+       COPY FEECDEFR.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -313,6 +322,17 @@
        01  WS-X-E3                      PIC ---,---,--9.99.
        01  WS-X-E4                      PIC ---,---,--9.99.
        01  WS-X-E5                      PIC ---,---,---,--9.99.
+       01  WS-D-CNT                     PIC 9(7) VALUE 0.
+       01  WS-D-BILL                    PIC 9(7) VALUE 0.
+       01  WS-D-RFND                    PIC 9(7) VALUE 0.
+       01  WS-D-TODAY                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-D-MTD                     PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-D-DEFR                    PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-D-E1                      PIC ---,---,--9.99.
+       01  WS-D-E2                      PIC ---,---,--9.99.
+       01  WS-D-E3                      PIC ---,---,--9.99.
+       01  WS-D-E4                      PIC ---,---,--9.99.
+       01  WS-D-E5                      PIC ---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -321,7 +341,7 @@
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                       RFD-FILE IRC-FILE PRC-FILE INC-FILE
-                      PRD-FILE BLX-FILE
+                      PRD-FILE BLX-FILE DFR-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -349,13 +369,14 @@
            PERFORM 3998-INACT
            PERFORM 3996-FEEPROD
            PERFORM 3994-BILLEXTR
+           PERFORM 3993-DEFREV
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                  RFD-FILE IRC-FILE PRC-FILE INC-FILE
-                 PRD-FILE BLX-FILE
+                 PRD-FILE BLX-FILE DFR-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -1289,6 +1310,10 @@
            STRING 'BILLING EXTRACT TO RPT       ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-D-DEFR TO RP-E-AMT
+           STRING 'DEFERRED ADVISORY FEE REVENUE' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
            STRING 'FEE REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
@@ -1412,6 +1437,71 @@
                   '  REFUNDS ' WS-X-RFND
                   '  WITHOUT DETAIL ' WS-X-NODT
                   '  NET ' WS-X-E4
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> DEFERRED REVENUE TO GLX OF THE BUSINESS DATE (FEEB7300)
+       3993-DEFREV.
+           MOVE 'DEFERRED REVENUE TO GLX (FEEB7300)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    PERIOD T KIND ST'
+                  '        FEE'
+                  ' START    END      DAYS ELAP'
+                  '  RECOG TO DT'
+                  '  RECOG TODAY'
+                  '    RECOG MTD'
+                  '     DEFERRED'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ DFR-FILE INTO FEE-DEFREV-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND DFR-IN(1:2) NOT = 'HD'
+                  AND DFR-IN(1:2) NOT = 'TL'
+                  AND DR-BUS-DATE = RX-BUS-DATE
+                   MOVE DFR-IN TO FEE-DEFREV-REC
+                   ADD 1 TO WS-D-CNT
+                   ADD DR-RECOG-TODAY TO WS-D-TODAY
+                   ADD DR-RECOG-MTD TO WS-D-MTD
+                   ADD DR-DEFERRED TO WS-D-DEFR
+                   IF DR-KIND = 'RFND'
+                       ADD 1 TO WS-D-RFND
+                   ELSE
+                       ADD 1 TO WS-D-BILL
+                   END-IF
+                   MOVE DR-FEE TO WS-D-E1
+                   MOVE DR-RECOG-TO-DATE TO WS-D-E2
+                   MOVE DR-RECOG-TODAY TO WS-D-E3
+                   MOVE DR-RECOG-MTD TO WS-D-E4
+                   MOVE DR-DEFERRED TO WS-D-E5
+                   STRING DR-ACCOUNT-NO ' ' DR-PERIOD ' '
+                          DR-BILL-TYPE ' ' DR-KIND ' '
+                          DR-STATUS ' ' WS-D-E1 ' '
+                          DR-PERIOD-START ' ' DR-PERIOD-END '  '
+                          DR-PERIOD-DAYS '  ' DR-DAYS-ELAPSED ' '
+                          WS-D-E2 ' ' WS-D-E3 ' '
+                          WS-D-E4 ' ' WS-D-E5
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-D-CNT = 0
+               MOVE '   NONE - NO ADVISORY FEE IN DEFERRAL TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-D-TODAY TO WS-D-E3
+           MOVE WS-D-MTD TO WS-D-E4
+           MOVE WS-D-DEFR TO WS-D-E5
+           STRING 'DEFERRALS ' WS-D-CNT
+                  '  BILLS ' WS-D-BILL
+                  '  REFUNDS ' WS-D-RFND
+                  '  TODAY ' WS-D-E3
+                  '  MTD ' WS-D-E4
+                  '  DEFERRED ' WS-D-E5
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
