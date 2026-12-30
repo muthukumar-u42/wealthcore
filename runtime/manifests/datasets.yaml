@@ -92,6 +92,7 @@ sequential:
   - {name: WCL.FEE.INACCUR,   lrecl: 150, app: FEE}
   - {name: WCL.FEE.PAPRCUR,   lrecl: 150, app: FEE}
   - {name: WCL.FEE.PRODCUR,   lrecl: 200, app: FEE}
+  - {name: WCL.FEE.BILXCUR,   lrecl: 250, app: FEE}
 gdg:
   # inbound landed files
   - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
@@ -215,6 +216,7 @@ gdg:
   - {base: WCL.FEE.JFEEINAC.INACTV,   limit: 10, lrecl: 150}
   - {base: WCL.FEE.JFEEPAPR.PAPRFEE,  limit: 10, lrecl: 150}
   - {base: WCL.FEE.JFEEPROD.FEEPROD,  limit: 10, lrecl: 200}
+  - {base: WCL.FEE.JFEEBILX.BILLEXTR, limit: 10, lrecl: 250}
   - {base: WCL.FEE.JFEERDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.ADV.JADVRDEC.DECRPT,    limit: 10, lrecl: 133}
@@ -607,6 +609,10 @@ gdg:
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.MTH,          limit: 13, lrecl: 200}
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.YRL,          limit: 7 , lrecl: 200}
+  - {base: WCL.FEE.JFEEZBLX.BILLEXTR.DLY,         limit: 10, lrecl: 250}
+  - {base: WCL.FEE.JFEEZBLX.BILLEXTR.WKY,         limit: 8 , lrecl: 250}
+  - {base: WCL.FEE.JFEEZBLX.BILLEXTR.MTH,         limit: 13, lrecl: 250}
+  - {base: WCL.FEE.JFEEZBLX.BILLEXTR.YRL,         limit: 7 , lrecl: 250}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.DLY,           limit: 10, lrecl: 133}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.WKY,           limit: 8 , lrecl: 133}
   - {base: WCL.ORD.JORDZRTN.TRNRPT.MTH,           limit: 13, lrecl: 133}

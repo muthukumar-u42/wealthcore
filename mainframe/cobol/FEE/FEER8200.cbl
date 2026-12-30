@@ -50,7 +50,10 @@
       *  16 FEE-BASED PRODUCTION CREDIT TO ADV (PRODCUR, FEEB7100) OF  *
       *     THE BUSINESS DATE: ONE LINE PER ADVISOR LEG OF A FEE       *
       *     COLLECTED TODAY, SPLIT BY THE SPLIT AGREEMENT;             *
-      *  17 EVERY FEE REJECT OF THE DAY; 18 DECISION SUMMARY.          *
+      *  17 BILLING EXTRACT TO RPT (BILXCUR, FEEB7200) OF THE BUSINESS *
+      *     DATE: INVOICES ISSUED TODAY WITH BILLABLE AUM, GROSS FEE,  *
+      *     MINIMUM / CAP ADJUSTMENTS AND NET FEE;                     *
+      *  18 EVERY FEE REJECT OF THE DAY; 19 DECISION SUMMARY.          *
       * IN : FEEWAIV (KSDS), BILLDTL, DECIN (SORTED FEE REJECTS)       *
       * OUT: RPTOUT -> WCL.FEE.JFEERDEC.DECRPT(+1) (133, ASA)          *
       * RULES : FEE-BR-002, FEE-BR-013, FEE-BR-030, CTR-BR-020         *
@@ -93,6 +96,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PRD-FILE     ASSIGN TO PRODIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT BLX-FILE     ASSIGN TO BILXIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
                ORGANIZATION IS SEQUENTIAL.
            SELECT REJECT-FILE  ASSIGN TO REJECTS
@@ -128,6 +133,8 @@
        01  PRC-IN                       PIC X(150).
        FD  INC-FILE RECORDING MODE F.
        01  INC-IN                       PIC X(150).
+       FD  BLX-FILE RECORDING MODE F.
+       01  BLX-IN                       PIC X(250).
        FD  PRD-FILE RECORDING MODE F.
        01  PRD-IN                       PIC X(200).
        FD  AUM-FILE RECORDING MODE F.
@@ -160,6 +167,7 @@
        COPY FEECACFR.
        COPY FEECINAC.
        COPY FEECPROD.
+       COPY FEECBLRX.
        01  WS-FS-FW                     PIC X(2).
        01  WS-IN-EOF                    PIC X(1).
        01  WS-REF                       PIC X(20).
@@ -295,6 +303,16 @@
        01  WS-G-E1                      PIC ---,---,--9.99.
        01  WS-G-E2                      PIC ---,---,--9.99.
        01  WS-G-E3                      PIC ZZ9.9999.
+       01  WS-X-CNT                     PIC 9(7) VALUE 0.
+       01  WS-X-BILL                    PIC 9(7) VALUE 0.
+       01  WS-X-RFND                    PIC 9(7) VALUE 0.
+       01  WS-X-NODT                    PIC 9(7) VALUE 0.
+       01  WS-X-TOTAL                   PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-X-E1                      PIC ---,---,--9.99.
+       01  WS-X-E2                      PIC ---,---,--9.99.
+       01  WS-X-E3                      PIC ---,---,--9.99.
+       01  WS-X-E4                      PIC ---,---,--9.99.
+       01  WS-X-E5                      PIC ---,---,---,--9.99.
        COPY WCTRDREC.
        PROCEDURE DIVISION.
        0000-MAIN.
@@ -303,7 +321,7 @@
            OPEN INPUT WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                       FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                       RFD-FILE IRC-FILE PRC-FILE INC-FILE
-                      PRD-FILE
+                      PRD-FILE BLX-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-FW NOT = '00'
@@ -330,13 +348,14 @@
            PERFORM 3999-PAPRFEE
            PERFORM 3998-INACT
            PERFORM 3996-FEEPROD
+           PERFORM 3994-BILLEXTR
            PERFORM 8500-REJ-SECTION
            PERFORM 4000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE WAIV-FILE DTL-FILE VSCH-FILE AUM-FILE PRN-FILE
                  FLW-FILE MNC-FILE IVX-FILE COL-FILE PYR-FILE
                  RFD-FILE IRC-FILE PRC-FILE INC-FILE
-                 PRD-FILE
+                 PRD-FILE BLX-FILE
                  REJECT-FILE
                  AUDHIST-FILE
            PERFORM 9800-RUN-TERM
@@ -1266,6 +1285,10 @@
            STRING 'FEE-BASED PRODUCTION CREDIT  ' RP-E-AMT
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL
+           MOVE WS-X-TOTAL TO RP-E-AMT
+           STRING 'BILLING EXTRACT TO RPT       ' RP-E-AMT
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL
            MOVE RJ-TODAY-CNT TO RP-E-CNT
            STRING 'FEE REJECTS / EXCEPTIONS     ' RP-E-CNT
                   DELIMITED BY SIZE INTO RP-TEXT
@@ -1325,6 +1348,70 @@
                   '  BY SPLIT AGREEMENT ' WS-G-CRED
                   '  PRIMARY ADVISOR DEFAULT ' WS-G-DFLT
                   '  CREDIT ' WS-G-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> BILLING EXTRACT TO RPT OF THE BUSINESS DATE (FEEB7200)
+       3994-BILLEXTR.
+           MOVE 'BILLING EXTRACT TO RPT (FEEB7200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ACCOUNT    CLIENT     PERIOD T KIND'
+                  ' ST SCHEDULE'
+                  '     BILLABLE AUM'
+                  '    GROSS FEE'
+                  '      MIN ADJ'
+                  '      CAP ADJ'
+                  '     NET / AMT RES '
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ BLX-FILE INTO FEE-BILLING-EXTRACT
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND BLX-IN(1:2) NOT = 'HD'
+                  AND BLX-IN(1:2) NOT = 'TL'
+                  AND BX-BUS-DATE = RX-BUS-DATE
+                   MOVE BLX-IN TO FEE-BILLING-EXTRACT
+                   ADD 1 TO WS-X-CNT
+                   ADD BX-AMOUNT TO WS-X-TOTAL
+                   IF BX-KIND = 'BILL'
+                       ADD 1 TO WS-X-BILL
+                   END-IF
+                   IF BX-KIND = 'RFND'
+                       ADD 1 TO WS-X-RFND
+                   END-IF
+                   IF BX-RESULT = 'NODT'
+                       ADD 1 TO WS-X-NODT
+                   END-IF
+                   MOVE BX-BILLABLE-AUM TO WS-X-E5
+                   MOVE BX-GROSS-FEE TO WS-X-E1
+                   MOVE BX-MIN-ADJ TO WS-X-E2
+                   MOVE BX-CAP-ADJ TO WS-X-E3
+                   MOVE BX-AMOUNT TO WS-X-E4
+                   STRING BX-ACCOUNT-NO ' ' BX-CLIENT-ID ' '
+                          BX-PERIOD ' ' BX-BILL-TYPE ' '
+                          BX-KIND ' ' BX-STATUS ' '
+                          BX-SCHED-ID ' ' WS-X-E5 ' '
+                          WS-X-E1 ' ' WS-X-E2 ' '
+                          WS-X-E3 ' ' WS-X-E4 ' '
+                          BX-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-X-CNT = 0
+               MOVE '   NONE - NO INVOICE ISSUED TODAY'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-X-TOTAL TO WS-X-E4
+           STRING 'BILLING EXTRACT RECORDS ' WS-X-CNT
+                  '  BILLS ' WS-X-BILL
+                  '  REFUNDS ' WS-X-RFND
+                  '  WITHOUT DETAIL ' WS-X-NODT
+                  '  NET ' WS-X-E4
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
