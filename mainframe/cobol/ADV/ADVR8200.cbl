@@ -65,6 +65,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PAYF-FILE    ASSIGN TO PAYFIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT DEFC-FILE    ASSIGN TO DEFCIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -104,6 +106,8 @@
        01  FRCL-IN                      PIC X(180).
        FD  PAYF-FILE RECORDING MODE F.
        01  PAYF-IN                      PIC X(160).
+       FD  DEFC-FILE RECORDING MODE F.
+       01  DEFC-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -169,6 +173,13 @@
        01  WS-PF-TAX                    PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-PF-E1                     PIC ---,---,--9.99.
        01  WS-PF-E2                     PIC ---,---,--9.99.
+       COPY ADVCDEFR.
+       01  WS-DF-CNT                    PIC 9(7) VALUE 0.
+       01  WS-DF-UNVS                   PIC 9(7) VALUE 0.
+       01  WS-DF-VEST                   PIC 9(7) VALUE 0.
+       01  WS-DF-TERM                   PIC 9(7) VALUE 0.
+       01  WS-DF-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-DF-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
        01  WS-FS-TM                     PIC X(2).
        01  WS-FS-PO                     PIC X(2).
@@ -207,7 +218,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                      FRCL-FILE PAYF-FILE
+                      FRCL-FILE PAYF-FILE DEFC-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -231,12 +242,13 @@
            PERFORM 4800-T12ROLL
            PERFORM 4900-FEECLAW
            PERFORM 4950-PAYFILE
+           PERFORM 4970-DEFERRAL
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                 FRCL-FILE PAYF-FILE
+                 FRCL-FILE PAYF-FILE DEFC-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -831,6 +843,53 @@
            STRING 'PAYROLL RECORDS ' WS-PF-CNT
                   '  NET ' WS-PF-E1
                   '  TAXABLE ' WS-PF-E2
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> DEFERRED COMPENSATION AND VESTING
+       4970-DEFERRAL.
+           MOVE 'DEFERRAL AND VESTING (ADVB5100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  PLAN  DEFERRED BALANCE'
+                  '  VEST DATE  TERM DATE  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ DEFC-FILE INTO ADV-DEFERRAL-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND DEFC-IN(1:2) NOT = 'HD'
+                  AND DEFC-IN(1:2) NOT = 'TL'
+                  AND DF-BUS-DATE = RX-BUS-DATE
+                   MOVE DEFC-IN TO ADV-DEFERRAL-REC
+                   ADD 1 TO WS-DF-CNT
+                   ADD DF-DEFERRED TO WS-DF-TOTAL
+                   EVALUATE DF-RESULT
+                       WHEN 'VEST' ADD 1 TO WS-DF-VEST
+                       WHEN 'TERM' ADD 1 TO WS-DF-TERM
+                       WHEN OTHER  ADD 1 TO WS-DF-UNVS
+                   END-EVALUATE
+                   MOVE DF-DEFERRED TO WS-DF-E1
+                   STRING DF-ADVISOR-ID ' ' DF-PLAN-YEAR ' '
+                          WS-DF-E1 '  ' DF-VEST-DATE '  '
+                          DF-TERM-DATE '  ' DF-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-DF-CNT = 0
+               MOVE '   NONE - NO DEFERRED COMPENSATION'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-DF-TOTAL TO WS-DF-E1
+           STRING 'DEFERRAL BALANCES ' WS-DF-CNT
+                  ' ' WS-DF-E1
+                  '  UNVESTED ' WS-DF-UNVS
+                  '  VESTED ' WS-DF-VEST
+                  '  TERMINATED ' WS-DF-TERM
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
