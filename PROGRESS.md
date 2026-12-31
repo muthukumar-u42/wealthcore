@@ -75,6 +75,8 @@ Last updated: 2026-12-05 ~12:45 IST (CLIB4200 VSAM<->PG account sync). Remote: `
 
 - ADV split agreement maintenance ADVO0300 (CICS AD03, map ADVM03A). PF5 calls ADVSP004. ADV-BR-002 and ADV-BR-003. Blank input fields keep the value already on the screen; those values are kept in the ADV commarea across the pseudo-conversation. PF3 returns to advisor inquiry ADVO0100. Transaction AD03. test_advonl ALL PASS (prospective split submitted, retroactive split without compliance and finance refused 1032). Full regression /tmp/regress27.out, with DATASRC unset: 254 compiled 0 failed, golden 106/0, 90 scenario files ALL PASS, DCLGEN 137 members PASS, Java 168/0/0.
 
+- ADV payout grid maintenance ADVO0400 (CICS AD04, map ADVM04A). Finance maker-checker. Action I inquire reads WCL.ADV.GRID.KSDS. Action S submit, maker role ADV-ADM, stores the proposed grid in WCL_ADV.ADV_GRID as PENDING and does not change the live grid. Action A approve, checker role FIN-CTL and a different user from the maker (SEC-MC-01), rewrites the live grid. Action R reject leaves the live grid unchanged. A second submit while a change is pending is 1409. PF3 returns to advisor inquiry ADVO0100. Transaction AD04. test_advonl ALL PASS. Full regression /tmp/regress28.out, with DATASRC unset: 255 compiled 0 failed, golden 106/0, 90 scenario files ALL PASS, DCLGEN 137 members PASS, Java 168/0/0.
+
 ## Next phase starts here
 Breadth phase. Commit + push after each app chunk (`git fetch && git merge origin/main && git push origin main`).
 Done so far in this phase: (a) CNS netting GS-16; (b) REC matcher family; (c) backup framework:

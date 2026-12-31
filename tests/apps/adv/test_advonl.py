@@ -88,6 +88,38 @@ def main() -> int:
     psql("DELETE FROM wcl_adv.adv_split_agreement WHERE agreement_id LIKE 'SPL-8%'")
     psql("DELETE FROM wcl_adv.adv_sp_request_log WHERE request_id LIKE 'AD03%'")
 
+
+    # ---- payout grid maintenance AD04 --------------------------------
+    import shutil
+    grid = ROOT / "work" / "data" / "WCL.ADV.GRID.KSDS"
+    bak = Path("/tmp/advgrid-ad04.bak")
+    shutil.copy(grid, bak)
+    try:
+        psql("DELETE FROM wcl_adv.adv_grid WHERE grid_id = 'GRID-STD'")
+        w = reg.terminal("ADVMAKER")
+        w.start("AD04")
+        check("AD04 asks for a grid id", "ENTER GRID ID AND ACTION I S A R", lines(w)[21].strip())
+        w.key("GRID", "GRID-STD").press("ENTER")
+        check("AD04 inquiry shows the standard grid", ("STANDARD PAYOUT GRID 2026", "GRID FOUND"),
+              (w.field("DESC").strip(), lines(w)[21].strip()))
+        w.key("ACT", "S").key("ROLE", "ADV-ADM").key("GUAR", "0.4100").press("PF5")
+        check("maker submit leaves the change pending", True,
+              "SUBMITTED - PENDING FIN-CTL CHECKER" in lines(w)[21])
+        w.key("ACT", "A").key("ROLE", "FIN-CTL").press("PF5")
+        check("maker cannot approve own grid change", True, "1403" in lines(w)[21])
+        c = reg.terminal("FINCHK01")
+        c.start("AD04")
+        c.key("GRID", "GRID-STD").press("ENTER")
+        check("checker sees the pending grid", True, "PENDING CHANGE SHOWN" in lines(c)[21])
+        c.key("ACT", "A").key("ROLE", "FIN-CTL").press("PF5")
+        check("checker approves the grid change", ("GRID CHANGE APPROVED", "0.4100"),
+              (lines(c)[21].strip(), c.field("GUAR").strip()))
+        c.press("PF3")
+        check("AD04 PF3 -> advisor inquiry", "AD01", lines(c)[0].strip()[:4])
+    finally:
+        shutil.copy(bak, grid)
+        psql("DELETE FROM wcl_adv.adv_grid WHERE grid_id = 'GRID-STD'")
+
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 

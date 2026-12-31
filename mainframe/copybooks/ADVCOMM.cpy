@@ -23,4 +23,7 @@
                10  AC-BMGR              PIC X(1).
                10  AC-COMP              PIC X(1).
                10  AC-FIN               PIC X(1).
-           05  FILLER                   PIC X(354).
+           05  AC-GGRID                 PIC X(10).
+           05  AC-GACT                  PIC X(1).
+           05  AC-GROLE                 PIC X(8).
+           05  FILLER                   PIC X(335).
