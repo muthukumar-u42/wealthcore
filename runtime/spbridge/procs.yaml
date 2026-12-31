@@ -594,3 +594,20 @@ CLISP001:
     - {name: p_cip_status,        type: "char(4)",    mode: out}
     - {name: p_result_code,       type: "char(4)",    mode: out}
     - {name: p_result_msg,        type: "char(200)",  mode: out}
+ADVSP001:
+  schema: wcl_adv
+  module: ADVSP001
+  params:
+    - {name: p_request_id,       type: "char(36)",   mode: in}
+    - {name: p_advisor_id,       type: "char(8)",    mode: in}
+    - {name: p_name,             type: "char(40)",   mode: in}
+    - {name: p_crd_no,           type: "char(20)",   mode: in}
+    - {name: p_hire_date,        type: "char(8)",    mode: in}
+    - {name: p_branch,           type: "char(6)",    mode: in}
+    - {name: p_registrations,    type: "char(40)",   mode: in}
+    - {name: p_states,           type: "char(40)",   mode: in}
+    - {name: p_user,             type: "char(8)",    mode: in}
+    - {name: p_advisor_id_out,   type: "char(8)",    mode: out}
+    - {name: p_status,           type: "char(10)",   mode: out}
+    - {name: p_result_code,      type: "char(4)",    mode: out}
+    - {name: p_result_msg,       type: "char(200)",  mode: out}
