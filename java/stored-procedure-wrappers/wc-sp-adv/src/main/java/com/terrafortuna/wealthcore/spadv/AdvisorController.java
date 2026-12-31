@@ -6,6 +6,8 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AdvisorSpClient;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorRequest;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorResult;
+import com.terrafortuna.wealthcore.spclient.TeamMaintRequest;
+import com.terrafortuna.wealthcore.spclient.TeamMaintResult;
 import com.terrafortuna.wealthcore.spclient.UpdateRegistrationsRequest;
 import com.terrafortuna.wealthcore.spclient.UpdateRegistrationsResult;
 import java.util.LinkedHashMap;
@@ -28,6 +30,9 @@ import org.springframework.web.bind.annotation.RestController;
  * 409 advisor id already exists (1007) or CRD number already used (1008).
  * PUT /api/advisors/{advisorId}/registrations -> ADVSP002: 200 with status, registrations and states.
  * 404 unknown advisor (1404); 409 terminated (1031); 422 bad input (1001).
+ * PUT /api/advisors/team-maintenance -> ADVSP003 team and rep code maintenance.
+ * action R rep code, T team, M member. 200 saved, 404 unknown owner/team/advisor (1404),
+ * 422 bad input (1001) or team percent over 100 (1009).
  */
 @RestController
 @RequestMapping("/api/advisors")
@@ -62,6 +67,19 @@ public class AdvisorController {
         body.put("status", r.status());
         body.put("registrations", r.registrations());
         body.put("states", r.states());
+        body.put("message", r.result().message());
+        return ResponseEntity.ok(body);
+    }
+
+
+    @PutMapping("/team-maintenance")
+    public ResponseEntity<Map<String, Object>> maintainTeam(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestBody TeamMaintRequest req) {
+        TeamMaintResult r = sp.maintainTeam(Correlation.orNew(requestId), req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("resultId", r.resultId());
+        body.put("status", r.status());
         body.put("message", r.result().message());
         return ResponseEntity.ok(body);
     }

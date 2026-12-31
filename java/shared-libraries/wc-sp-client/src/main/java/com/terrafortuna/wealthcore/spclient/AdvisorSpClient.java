@@ -79,6 +79,36 @@ public class AdvisorSpClient {
         });
     }
 
+
+    /**
+     * ADVSP003 team and rep code maintenance. action R upserts a rep code, T a team, M a team member.
+     * ADV-BR-004: a team rep code credits a team pool distributed by the member percentages.
+     * A member percent must be > 0 and <= 100, and the team total including this member must not exceed 100 (1009).
+     * 1001 bad input, 1404 unknown owner, team or advisor. Idempotent on the request id (WC-SP-004).
+     */
+    public TeamMaintResult maintainTeam(String requestId, TeamMaintRequest r) {
+        return OrderSpClient.withRetry(() -> maintainTeamOnce(requestId, r), TeamMaintResult::result);
+    }
+
+    public TeamMaintResult maintainTeamOnce(String requestId, TeamMaintRequest r) {
+        String sql = "CALL " + schema + ".advsp003(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String[] in = {r.action(), r.repCode(), r.ownerType(), r.ownerId(), r.branch(),
+                r.teamId(), r.teamName(), r.advisorId(), r.memberPct(), r.user()};
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            for (int i = 0; i < in.length; i++) {
+                cs.setString(i + 2, nz(in[i]));
+            }
+            for (int i = 12; i <= 15; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new TeamMaintResult(trim(cs.getString(12)), trim(cs.getString(13)),
+                    new SpResultCode(trim(cs.getString(14)), trim(cs.getString(15))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
