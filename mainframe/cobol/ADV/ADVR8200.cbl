@@ -69,6 +69,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT RECV-FILE    ASSIGN TO RECVIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT GLKP-FILE    ASSIGN TO GLKPIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -112,6 +114,8 @@
        01  DEFC-IN                      PIC X(150).
        FD  RECV-FILE RECORDING MODE F.
        01  RECV-IN                      PIC X(150).
+       FD  GLKP-FILE RECORDING MODE F.
+       01  GLKP-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -190,6 +194,12 @@
        01  WS-RV-REM                    PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-RV-E1                     PIC ---,---,--9.99.
        01  WS-RV-E2                     PIC ---,---,--9.99.
+       COPY ADVCGLKP.
+       01  WS-GL-CNT                    PIC 9(7) VALUE 0.
+       01  WS-GL-RATE                   PIC 9(7) VALUE 0.
+       01  WS-GL-NOGD                   PIC 9(7) VALUE 0.
+       01  WS-GL-E1                     PIC ---,---,--9.99.
+       01  WS-GL-E2                     PIC 9.9999.
        01  WS-DF-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-DF-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
@@ -230,7 +240,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                      FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE
+                      FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -256,12 +266,13 @@
            PERFORM 4950-PAYFILE
            PERFORM 4970-DEFERRAL
            PERFORM 4980-RECEIVABLE
+           PERFORM 4990-GRID-LOOKUP
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                 FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE
+                 FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -953,6 +964,51 @@
                   '  NEW ' WS-RV-NEW
                   '  RECOVERING ' WS-RV-RECV
                   '  RECOVERED ' WS-RV-DONE
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+
+      *> PAYOUT GRID LOOKUP
+       4990-GRID-LOOKUP.
+           MOVE 'PAYOUT GRID LOOKUP (ADVU3100)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  GRID        T12'
+                  '            FLOOR     RATE TIER RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ GLKP-FILE INTO ADV-GRID-LOOKUP-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND GLKP-IN(1:2) NOT = 'HD'
+                  AND GLKP-IN(1:2) NOT = 'TL'
+                  AND GL-BUS-DATE = RX-BUS-DATE
+                   MOVE GLKP-IN TO ADV-GRID-LOOKUP-REC
+                   ADD 1 TO WS-GL-CNT
+                   IF GL-RESULT = 'RATE'
+                       ADD 1 TO WS-GL-RATE
+                   ELSE
+                       ADD 1 TO WS-GL-NOGD
+                   END-IF
+                   MOVE GL-T12 TO WS-GL-E1
+                   MOVE GL-RATE TO WS-GL-E2
+                   STRING GL-ADVISOR-ID ' ' GL-GRID-ID ' '
+                          WS-GL-E1 ' ' WS-GL-E2 ' '
+                          GL-TIER ' ' GL-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-GL-CNT = 0
+               MOVE '   NONE - NO GRID LOOKUP'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           STRING 'GRID LOOKUPS ' WS-GL-CNT
+                  '  RATE ' WS-GL-RATE
+                  '  NO GRID ' WS-GL-NOGD
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.
