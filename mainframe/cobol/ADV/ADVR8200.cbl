@@ -67,6 +67,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT DEFC-FILE    ASSIGN TO DEFCIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT RECV-FILE    ASSIGN TO RECVIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -108,6 +110,8 @@
        01  PAYF-IN                      PIC X(160).
        FD  DEFC-FILE RECORDING MODE F.
        01  DEFC-IN                      PIC X(150).
+       FD  RECV-FILE RECORDING MODE F.
+       01  RECV-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -178,6 +182,14 @@
        01  WS-DF-UNVS                   PIC 9(7) VALUE 0.
        01  WS-DF-VEST                   PIC 9(7) VALUE 0.
        01  WS-DF-TERM                   PIC 9(7) VALUE 0.
+       COPY ADVCRECV.
+       01  WS-RV-CNT                    PIC 9(7) VALUE 0.
+       01  WS-RV-NEW                    PIC 9(7) VALUE 0.
+       01  WS-RV-RECV                   PIC 9(7) VALUE 0.
+       01  WS-RV-DONE                   PIC 9(7) VALUE 0.
+       01  WS-RV-REM                    PIC S9(15)V99 COMP-3 VALUE 0.
+       01  WS-RV-E1                     PIC ---,---,--9.99.
+       01  WS-RV-E2                     PIC ---,---,--9.99.
        01  WS-DF-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-DF-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
@@ -218,7 +230,7 @@
            PERFORM 9000-RUN-INIT
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                      FRCL-FILE PAYF-FILE DEFC-FILE
+                      FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -243,12 +255,13 @@
            PERFORM 4900-FEECLAW
            PERFORM 4950-PAYFILE
            PERFORM 4970-DEFERRAL
+           PERFORM 4980-RECEIVABLE
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
-                 FRCL-FILE PAYF-FILE DEFC-FILE
+                 FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -890,6 +903,56 @@
                   '  UNVESTED ' WS-DF-UNVS
                   '  VESTED ' WS-DF-VEST
                   '  TERMINATED ' WS-DF-TERM
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+      *> ADVISOR RECEIVABLE RECOVERY
+       4980-RECEIVABLE.
+           MOVE 'ADVISOR RECEIVABLE (ADVB4200)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  ORIGIN  AS-OF   RECEIVABLE'
+                  '   INSTALMENT    RECOVERED    REMAINING'
+                  '  MTH RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ RECV-FILE INTO ADV-RECEIVABLE-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND RECV-IN(1:2) NOT = 'HD'
+                  AND RECV-IN(1:2) NOT = 'TL'
+                  AND RV-BUS-DATE = RX-BUS-DATE
+                   MOVE RECV-IN TO ADV-RECEIVABLE-REC
+                   ADD 1 TO WS-RV-CNT
+                   ADD RV-REMAINING TO WS-RV-REM
+                   EVALUATE RV-RESULT
+                       WHEN 'NEW'  ADD 1 TO WS-RV-NEW
+                       WHEN 'RECV' ADD 1 TO WS-RV-RECV
+                       WHEN OTHER  ADD 1 TO WS-RV-DONE
+                   END-EVALUATE
+                   MOVE RV-RECEIVABLE TO WS-RV-E1
+                   MOVE RV-REMAINING TO WS-RV-E2
+                   STRING RV-ADVISOR-ID ' ' RV-ORIG-PERIOD ' '
+                          RV-ASOF-PERIOD ' ' WS-RV-E1 ' '
+                          WS-RV-E2 '  ' RV-MONTHS ' '
+                          RV-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-RV-CNT = 0
+               MOVE '   NONE - NO ADVISOR RECEIVABLE'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           MOVE WS-RV-REM TO WS-RV-E1
+           STRING 'RECEIVABLES ' WS-RV-CNT
+                  '  REMAINING ' WS-RV-E1
+                  '  NEW ' WS-RV-NEW
+                  '  RECOVERING ' WS-RV-RECV
+                  '  RECOVERED ' WS-RV-DONE
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

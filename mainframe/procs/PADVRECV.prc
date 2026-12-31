@@ -1,0 +1,26 @@
+//PADVRECV PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PADVRECV - RV010 ADVB4200 STORED PAYOUT RECEIVABLES AND THEIR     *
+//*                           RECOVERY OVER AT MOST 3 MONTHS;          *
+//*                           FRAMED, ALSO WCL.ADV.RECVCUR             *
+//*            RV020 SORT     HEADER, RESULT, ADVISOR, ORIGIN PERIOD,  *
+//*                           TRAILER (ADVSRCV)                        *
+//*                           -> JADVRECV.RECEIV(+1)                   *
+//*--------------------------------------------------------------------*
+//RV010    EXEC PGM=ADVB4200
+//PAYOUT   DD DSN=&HLQ..ADV.PAYOUT.KSDS,DISP=SHR
+//RVRAW    DD DSN=&&RVRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=150)
+//RECVCUR  DD DSN=&HLQ..ADV.RECVCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..ADV.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//RV020    EXEC PGM=SORT,COND=(4,LT,RV010)
+//SORTIN   DD DSN=&&RVRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..ADV.JADVRECV.RECEIV(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=150)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(ADVSRCV),DISP=SHR
+//SYSOUT   DD SYSOUT=*
