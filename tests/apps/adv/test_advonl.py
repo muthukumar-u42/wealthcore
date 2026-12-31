@@ -120,6 +120,22 @@ def main() -> int:
         shutil.copy(bak, grid)
         psql("DELETE FROM wcl_adv.adv_grid WHERE grid_id = 'GRID-STD'")
 
+
+    # ---- production inquiry AD05 -------------------------------------
+    w = reg.terminal("ADVTST01")
+    w.start("AD05")
+    check("AD05 asks for an advisor id", "TYPE AN ADVISOR ID", lines(w)[21].strip())
+    w.key("ADVID", "adv10001").press("ENTER")
+    check("AD05 shows production for ADV10001", ("PRODUCTION FOUND", "5", "129.82"),
+          (lines(w)[21].strip(), w.field("ROWS").strip(), w.field("TOTAL").strip()))
+    w.key("PERIOD", "202603").press("ENTER")
+    check("AD05 period filter keeps the advisor", ("ADV10001", "5", "PRODUCTION FOUND"),
+          (w.field("ADVID").strip(), w.field("ROWS").strip(), lines(w)[21].strip()))
+    w.key("ADVID", "ADV19999").press("ENTER")
+    check("AD05 unknown advisor has no production", "NO PRODUCTION FOR ADVISOR", lines(w)[21].strip())
+    w.press("PF3")
+    check("AD05 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 
