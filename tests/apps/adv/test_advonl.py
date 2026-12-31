@@ -176,6 +176,42 @@ def main() -> int:
                 cat.path("WCL.ADV.PAYOUT.KSDS"), "KSDS",
                 e["lrecl"], e["keyoff"], e["keylen"])
 
+    # ---- adjustment entry AD07 ---------------------------------------
+    psql("CREATE TABLE IF NOT EXISTS wcl_adv.adv_adjust_req ("
+         "adjust_id varchar(16) primary key, advisor_id varchar(8) not null, "
+         "amount numeric(15,2) not null, reason varchar(4) not null, "
+         "maker varchar(8) not null, checker varchar(8) not null, "
+         "status char(1) not null, bus_date integer not null)")
+    psql("DELETE FROM wcl_adv.adv_adjust_req WHERE adjust_id LIKE 'ADJTEST%'")
+    try:
+        w = reg.terminal("ADVTST01")
+        w.start("AD07")
+        check("AD07 asks for an adjustment id", "TYPE AN ADJUSTMENT ID", lines(w)[21].strip())
+        w.key("ADJID", "ADJTEST00000001").key("ACT", "S").key("ROLE", "adv-adm")\
+         .key("ADVID", "adv10001").key("AMT", "500.00").key("REASON", "manl").press("PF5")
+        check("AD07 maker submits a pending adjustment",
+              ("SUBMITTED - PENDING FIN-CTL CHECKER", "PENDING", "ADVTST01"),
+              (lines(w)[21].strip(), w.field("STAT").strip(), w.field("MAKER").strip()))
+        row = psql("SELECT advisor_id||'|'||amount||'|'||status||'|'||maker||'|'||coalesce(checker,'') "
+                   "FROM wcl_adv.adv_adjust_req WHERE adjust_id='ADJTEST00000001'")
+        check("AD07 pending row stored", "ADV10001|500.00|P|ADVTST01|", row.replace(" ", ""))
+        w.key("ACT", "S").press("PF5")
+        check("AD07 duplicate id refused", "1409 ADJUSTMENT ID ALREADY EXISTS", lines(w)[21].strip())
+        w.key("ADJID", "ADJTEST00000002").key("ACT", "S").key("ROLE", "FIN-CTL")\
+         .key("ADVID", "ADV10001").key("AMT", "10.00").press("PF5")
+        check("AD07 wrong maker role refused", "1403 MAKER ROLE MUST BE ADV-ADM", lines(w)[21].strip())
+        w.key("ADJID", "ADJTEST00000003").key("ACT", "S").key("ROLE", "ADV-ADM")\
+         .key("ADVID", "ADV19999").key("AMT", "10.00").press("PF5")
+        check("AD07 unknown advisor refused", "ADVISOR NOT FOUND", lines(w)[21].strip())
+        w.key("ADJID", "ADJTEST00000001").key("ACT", "I").press("ENTER")
+        check("AD07 inquiry shows the pending adjustment",
+              ("ADJUSTMENT FOUND", "ADV10001", "PENDING"),
+              (lines(w)[21].strip(), w.field("ADVID").strip(), w.field("STAT").strip()))
+        w.press("PF3")
+        check("AD07 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+    finally:
+        psql("DELETE FROM wcl_adv.adv_adjust_req WHERE adjust_id LIKE 'ADJTEST%'")
+
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 

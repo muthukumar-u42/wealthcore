@@ -26,4 +26,7 @@
            05  AC-GGRID                 PIC X(10).
            05  AC-GACT                  PIC X(1).
            05  AC-GROLE                 PIC X(8).
-           05  FILLER                   PIC X(335).
+           05  AC-ADJID                 PIC X(16).
+           05  AC-AACT                  PIC X(1).
+           05  AC-AROLE                 PIC X(8).
+           05  FILLER                   PIC X(310).
