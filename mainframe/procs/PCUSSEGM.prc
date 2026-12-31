@@ -1,0 +1,16 @@
+//PCUSSEGM PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PCUSSEGM - SG010 CUSB1400 MEMO SEGREGATION                        *
+//*            OPTIONAL segmemo.dat -> LOCATION AND LOCMOVE           *
+//*--------------------------------------------------------------------*
+//SG010    EXEC PGM=CUSB1400
+//SEGMIN   DD PATH='&INBOX/segmemo.dat'
+//CUSLOCN  DD DSN=&HLQ..CUS.LOCATION.KSDS,DISP=SHR
+//CUSMOVE  DD DSN=&HLQ..CUS.LOCMOVE.KSDS,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..CUS.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
