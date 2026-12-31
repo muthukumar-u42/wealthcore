@@ -71,6 +71,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT GLKP-FILE    ASSIGN TO GLKPIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT HAIR-FILE    ASSIGN TO HAIRIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -116,6 +118,8 @@
        01  RECV-IN                      PIC X(150).
        FD  GLKP-FILE RECORDING MODE F.
        01  GLKP-IN                      PIC X(150).
+       FD  HAIR-FILE RECORDING MODE F.
+       01  HAIR-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -200,6 +204,14 @@
        01  WS-GL-NOGD                   PIC 9(7) VALUE 0.
        01  WS-GL-E1                     PIC ---,---,--9.99.
        01  WS-GL-E2                     PIC 9.9999.
+       COPY ADVCHAIR.
+       01  WS-HC-CNT                    PIC 9(7) VALUE 0.
+       01  WS-HC-GRID                   PIC 9(7) VALUE 0.
+       01  WS-HC-SMLL                   PIC 9(7) VALUE 0.
+       01  WS-HC-HAIR                   PIC 9(7) VALUE 0.
+       01  WS-HC-NOGD                   PIC 9(7) VALUE 0.
+       01  WS-HC-E1                     PIC 9.9999.
+       01  WS-HC-E2                     PIC 9.9999.
        01  WS-DF-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-DF-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
@@ -241,6 +253,7 @@
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
                       FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
+                      HAIR-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -267,12 +280,14 @@
            PERFORM 4970-DEFERRAL
            PERFORM 4980-RECEIVABLE
            PERFORM 4990-GRID-LOOKUP
+           PERFORM 4995-HAIRCUT
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
                  FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
+                      HAIR-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -1009,6 +1024,56 @@
            STRING 'GRID LOOKUPS ' WS-GL-CNT
                   '  RATE ' WS-GL-RATE
                   '  NO GRID ' WS-GL-NOGD
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+
+      *> DISCOUNT AND SMALL-TICKET HAIRCUT
+       4995-HAIRCUT.
+           MOVE 'DISCOUNT AND SMALL-TICKET HAIRCUT (ADVU3300)'
+             TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  TRADE                LEG SRC '
+                  'GRID RATE  RATE  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ HAIR-FILE INTO ADV-HAIRCUT-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND HAIR-IN(1:2) NOT = 'HD'
+                  AND HAIR-IN(1:2) NOT = 'TL'
+                  AND HC-BUS-DATE = RX-BUS-DATE
+                   MOVE HAIR-IN TO ADV-HAIRCUT-REC
+                   ADD 1 TO WS-HC-CNT
+                   EVALUATE HC-RESULT
+                       WHEN 'GRID' ADD 1 TO WS-HC-GRID
+                       WHEN 'SMLL' ADD 1 TO WS-HC-SMLL
+                       WHEN 'HAIR' ADD 1 TO WS-HC-HAIR
+                       WHEN OTHER  ADD 1 TO WS-HC-NOGD
+                   END-EVALUATE
+                   MOVE HC-GRID-RATE TO WS-HC-E1
+                   MOVE HC-RATE TO WS-HC-E2
+                   STRING HC-ADVISOR-ID ' ' HC-TRADE-ID ' '
+                          HC-LEG-NO ' ' HC-SOURCE ' '
+                          WS-HC-E1 ' ' WS-HC-E2 ' '
+                          HC-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-HC-CNT = 0
+               MOVE '   NONE - NO HAIRCUT LEGS'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           STRING 'HAIRCUT LEGS ' WS-HC-CNT
+                  '  GRID ' WS-HC-GRID
+                  '  SMALL ' WS-HC-SMLL
+                  '  HAIRCUT ' WS-HC-HAIR
+                  '  NO GRID ' WS-HC-NOGD
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

@@ -103,6 +103,7 @@ sequential:
   - {name: WCL.ADV.DEFCCUR,   lrecl: 150, app: ADV}
   - {name: WCL.ADV.RECVCUR,   lrecl: 150, app: ADV}
   - {name: WCL.ADV.GLKPCUR,   lrecl: 150, app: ADV}
+  - {name: WCL.ADV.HAIRCUR,   lrecl: 150, app: ADV}
 gdg:
   # inbound landed files
   - {base: WCL.ORD.IN.ORDERS,          limit: 10, lrecl: 300}
@@ -242,6 +243,7 @@ gdg:
   - {base: WCL.ADV.JADVDEFC.DEFERRAL, limit: 10, lrecl: 150}
   - {base: WCL.ADV.JADVRECV.RECEIV,   limit: 10, lrecl: 150}
   - {base: WCL.ADV.JADVGLKP.GRIDLOOK, limit: 10, lrecl: 150}
+  - {base: WCL.ADV.JADVHAIR.HAIRCUT,  limit: 10, lrecl: 150}
   - {base: WCL.CUS.JCUSRTRN.TRNRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CUS.JCUSRDEC.DECRPT,    limit: 10, lrecl: 133}
   - {base: WCL.CPA.JCPARTRN.TRNRPT,    limit: 10, lrecl: 133}
@@ -663,6 +665,10 @@ gdg:
   - {base: WCL.ADV.JADVZGLK.GRIDLOOK.WKY,         limit: 8 , lrecl: 150}
   - {base: WCL.ADV.JADVZGLK.GRIDLOOK.MTH,         limit: 13, lrecl: 150}
   - {base: WCL.ADV.JADVZGLK.GRIDLOOK.YRL,         limit: 7 , lrecl: 150}
+  - {base: WCL.ADV.JADVZHAR.HAIRCUT.DLY,          limit: 10, lrecl: 150}
+  - {base: WCL.ADV.JADVZHAR.HAIRCUT.WKY,          limit: 8 , lrecl: 150}
+  - {base: WCL.ADV.JADVZHAR.HAIRCUT.MTH,          limit: 13, lrecl: 150}
+  - {base: WCL.ADV.JADVZHAR.HAIRCUT.YRL,          limit: 7 , lrecl: 150}
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.DLY,          limit: 10, lrecl: 200}
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.WKY,          limit: 8 , lrecl: 200}
   - {base: WCL.FEE.JFEEZPRD.FEEPROD.MTH,          limit: 13, lrecl: 200}
