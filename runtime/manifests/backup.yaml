@@ -103,6 +103,7 @@ reports:
   - {app: ADV, abc: RCV, gdg: WCL.ADV.JADVRECV.RECEIV, dd: RECEIV, after: ADVRECV, lrecl: 150, recfm: FB}
   - {app: ADV, abc: GLK, gdg: WCL.ADV.JADVGLKP.GRIDLOOK, dd: GRIDLOOK, after: ADVGLKP, lrecl: 150, recfm: FB}
   - {app: ADV, abc: HAR, gdg: WCL.ADV.JADVHAIR.HAIRCUT, dd: HAIRCUT, after: ADVHAIR, lrecl: 150, recfm: FB}
+  - {app: ADV, abc: PCG, gdg: WCL.ADV.JADVPCGR.PLATFORM, dd: PLATFORM, after: ADVPCGR, lrecl: 150, recfm: FB}
   - {app: FEE, abc: PRD, gdg: WCL.FEE.JFEEPROD.FEEPROD, dd: FEEPROD,  after: FEEPROD, lrecl: 200, recfm: FB}
   - {app: FEE, abc: BLX, gdg: WCL.FEE.JFEEBILX.BILLEXTR, dd: BILLEXTR, after: FEEBILX, lrecl: 250, recfm: FB}
   - {app: FEE, abc: DFR, gdg: WCL.FEE.JFEEDEFR.DEFREV,   dd: DEFREV,   after: FEEDEFR, lrecl: 200, recfm: FB}
