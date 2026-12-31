@@ -23,6 +23,7 @@ def psql(sql: str) -> str:
 
 def check(name, exp, got):
     ok = exp == got
+
     print(f"{'PASS' if ok else 'FAIL'} {name}" + ("" if ok else f": expected {exp!r} got {got!r}"))
     if not ok:
         FAILS.append(name)
@@ -68,6 +69,25 @@ def main() -> int:
     psql("DELETE FROM wcl_adv.adv_rep_code WHERE rep_code_id LIKE 'R8%'")
     psql("DELETE FROM wcl_adv.adv_team WHERE team_id LIKE 'TEAM8%'")
     psql("DELETE FROM wcl_adv.adv_sp_request_log WHERE request_id LIKE 'AD02%'")
+    # ---- split agreement maintenance AD03 -----------------------------
+    psql("DELETE FROM wcl_adv.adv_split_leg WHERE advisor_id LIKE 'SPL-8%'")
+    psql("DELETE FROM wcl_adv.adv_split_agreement WHERE agreement_id LIKE 'SPL-8%'")
+    w = reg.terminal("ADVTST01")
+    w.start("AD03")
+    check("AD03 asks for a split agreement", "ENTER SPLIT AGREEMENT AND PRESS PF5", lines(w)[21].strip())
+    w.key("AGR", "SPL-8001").key("REP", "R8000301").key("EFROM", "20260410") \
+        .key("BDATE", "20260402").key("LEGS", "ADV10001:P:60.0000;ADV10002:S:40.0000") \
+        .key("APPR", "ADV10001 ADV10002").key("BMGR", "Y").press("PF5")
+    check("PF5 submits a prospective split", True, "ADVSP004: SPLIT SPL-8001 SUBMITTED" in lines(w)[21])
+    w.key("AGR", "SPL-8002").key("REP", "R8000302").key("EFROM", "20260401") \
+        .key("BMGR", "Y").key("COMP", "N").key("FIN", "N").press("PF5")
+    check("retroactive split without compliance and finance refused", True, "1032" in lines(w)[21])
+    w.press("PF3")
+    check("AD03 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+    psql("DELETE FROM wcl_adv.adv_split_leg WHERE advisor_id LIKE 'SPL-8%'")
+    psql("DELETE FROM wcl_adv.adv_split_agreement WHERE agreement_id LIKE 'SPL-8%'")
+    psql("DELETE FROM wcl_adv.adv_sp_request_log WHERE request_id LIKE 'AD03%'")
+
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 

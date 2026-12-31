@@ -12,4 +12,15 @@
            05  AC-FROM-PGM              PIC X(8).
            05  AC-ADVISOR               PIC X(8).
            05  AC-MSG                   PIC X(79).
-           05  FILLER                   PIC X(501).
+           05  AC-SAVED.
+               10  AC-AGR               PIC X(12).
+               10  AC-REP               PIC X(8).
+               10  AC-FROM              PIC X(8).
+               10  AC-TO                PIC X(8).
+               10  AC-BDATE             PIC X(8).
+               10  AC-LEGS              PIC X(60).
+               10  AC-APPR              PIC X(40).
+               10  AC-BMGR              PIC X(1).
+               10  AC-COMP              PIC X(1).
+               10  AC-FIN               PIC X(1).
+           05  FILLER                   PIC X(354).
