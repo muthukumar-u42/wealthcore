@@ -1,0 +1,16 @@
+//PCUSXFER PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PCUSXFER - XF010 CUSB1300 LOCATION TRANSFER (FREE / DVP)          *
+//*            OPTIONAL xfer.dat -> LOCATION AND LOCMOVE              *
+//*--------------------------------------------------------------------*
+//XF010    EXEC PGM=CUSB1300
+//XFERIN   DD PATH='&INBOX/xfer.dat'
+//CUSLOCN  DD DSN=&HLQ..CUS.LOCATION.KSDS,DISP=SHR
+//CUSMOVE  DD DSN=&HLQ..CUS.LOCMOVE.KSDS,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..CUS.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
