@@ -36,6 +36,7 @@ clusters:
   - {name: WCL.CUS.LOCATION.KSDS,  copybook: CUSCLOCN, key: CL-KEY,         app: CUS}
   - {name: WCL.CUS.RESERVE.KSDS,   copybook: CUSCRSRV, key: RS-CALC-DATE,   app: CUS}
   - {name: WCL.CUS.LOCMOVE.KSDS,   copybook: CUSCMOVE, key: MV-KEY,         app: CUS}
+  - {name: WCL.CUS.DTCSTMT.KSDS,   copybook: CUSCDTCS, key: DS-KEY,         app: CUS}
   - {name: WCL.CPA.EVENT.KSDS,     copybook: CPACEVNT, key: EV-EVENT-ID,    app: CPA}
   - {name: WCL.CPA.HOLDSNAP.KSDS,  copybook: CPACHSNP, key: HS-KEY,         app: CPA}
   - {name: WCL.CPA.ENTL.KSDS,      copybook: CPACENTL, key: EN-KEY,         app: CPA}
