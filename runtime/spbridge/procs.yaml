@@ -611,3 +611,17 @@ ADVSP001:
     - {name: p_status,           type: "char(10)",   mode: out}
     - {name: p_result_code,      type: "char(4)",    mode: out}
     - {name: p_result_msg,       type: "char(200)",  mode: out}
+ADVSP002:
+  schema: wcl_adv
+  module: ADVSP002
+  params:
+    - {name: p_request_id,         type: "char(36)",   mode: in}
+    - {name: p_advisor_id,         type: "char(8)",    mode: in}
+    - {name: p_registrations,      type: "char(40)",   mode: in}
+    - {name: p_states,             type: "char(40)",   mode: in}
+    - {name: p_user,               type: "char(8)",    mode: in}
+    - {name: p_status,             type: "char(10)",   mode: out}
+    - {name: p_registrations_out,  type: "char(40)",   mode: out}
+    - {name: p_states_out,         type: "char(40)",   mode: out}
+    - {name: p_result_code,        type: "char(4)",    mode: out}
+    - {name: p_result_msg,         type: "char(200)",  mode: out}

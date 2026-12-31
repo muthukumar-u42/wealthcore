@@ -48,6 +48,37 @@ public class AdvisorSpClient {
         });
     }
 
+
+    /**
+     * ADVSP002 update registrations. The supplied registrations and states replace the stored values.
+     * Status becomes ACTIVE when a registration S7, S65 or S66 remains, otherwise PENDING (ADV-BR-001).
+     * 1001 bad input, 1404 unknown advisor, 1031 terminated. Idempotent on the request id (WC-SP-004).
+     */
+    public UpdateRegistrationsResult updateRegistrations(String requestId, String advisorId,
+            UpdateRegistrationsRequest r) {
+        return OrderSpClient.withRetry(() -> updateRegistrationsOnce(requestId, advisorId, r),
+                UpdateRegistrationsResult::result);
+    }
+
+    public UpdateRegistrationsResult updateRegistrationsOnce(String requestId, String advisorId,
+            UpdateRegistrationsRequest r) {
+        String sql = "CALL " + schema + ".advsp002(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            cs.setString(2, nz(advisorId));
+            cs.setString(3, nz(r.registrations()));
+            cs.setString(4, nz(r.states()));
+            cs.setString(5, nz(r.user()));
+            for (int i = 6; i <= 10; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new UpdateRegistrationsResult(trim(cs.getString(6)), trim(cs.getString(7)),
+                    trim(cs.getString(8)), new SpResultCode(trim(cs.getString(9)), trim(cs.getString(10))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

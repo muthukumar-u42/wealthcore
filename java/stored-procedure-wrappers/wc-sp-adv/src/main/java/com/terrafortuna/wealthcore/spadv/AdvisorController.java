@@ -6,12 +6,16 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AdvisorSpClient;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorRequest;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorResult;
+import com.terrafortuna.wealthcore.spclient.UpdateRegistrationsRequest;
+import com.terrafortuna.wealthcore.spclient.UpdateRegistrationsResult;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,6 +26,8 @@ import org.springframework.web.bind.annotation.RestController;
  * POST /api/advisors -> ADVSP001 create advisor: 201 with the advisor id and status ACTIVE or PENDING.
  * The X-Request-Id header is the idempotency key (WC-SP-004). 422 bad input (1001) or missing name/branch (1002).
  * 409 advisor id already exists (1007) or CRD number already used (1008).
+ * PUT /api/advisors/{advisorId}/registrations -> ADVSP002: 200 with status, registrations and states.
+ * 404 unknown advisor (1404); 409 terminated (1031); 422 bad input (1001).
  */
 @RestController
 @RequestMapping("/api/advisors")
@@ -44,10 +50,27 @@ public class AdvisorController {
         return ResponseEntity.status(HttpStatus.CREATED).body(body);
     }
 
+
+    @PutMapping("/{advisorId}/registrations")
+    public ResponseEntity<Map<String, Object>> updateRegistrations(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @PathVariable String advisorId,
+            @RequestBody UpdateRegistrationsRequest req) {
+        UpdateRegistrationsResult r = sp.updateRegistrations(Correlation.orNew(requestId), advisorId, req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("advisorId", advisorId);
+        body.put("status", r.status());
+        body.put("registrations", r.registrations());
+        body.put("states", r.states());
+        body.put("message", r.result().message());
+        return ResponseEntity.ok(body);
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
-            case "1007", "1008" -> HttpStatus.CONFLICT;
+            case "1007", "1008", "1031" -> HttpStatus.CONFLICT;
+            case "1404" -> HttpStatus.NOT_FOUND;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
         Map<String, Object> body = new LinkedHashMap<>();
