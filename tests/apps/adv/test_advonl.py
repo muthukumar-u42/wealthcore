@@ -212,6 +212,56 @@ def main() -> int:
     finally:
         psql("DELETE FROM wcl_adv.adv_adjust_req WHERE adjust_id LIKE 'ADJTEST%'")
 
+    # ---- adjustment approval AD08 ------------------------------------
+    psql("CREATE TABLE IF NOT EXISTS wcl_adv.adv_adjust_req ("
+         "adjust_id varchar(16) primary key, advisor_id varchar(8) not null, "
+         "amount numeric(15,2) not null, reason varchar(4) not null, "
+         "maker varchar(8) not null, checker varchar(8) not null, "
+         "status char(1) not null, bus_date integer not null)")
+    psql("DELETE FROM wcl_adv.adv_adjust_req WHERE adjust_id LIKE 'ADJTEST%'")
+    try:
+        m = reg.terminal("ADVMAKER")
+        m.start("AD07")
+        m.key("ADJID", "ADJTEST00000011").key("ACT", "S").key("ROLE", "ADV-ADM")\
+         .key("ADVID", "ADV10001").key("AMT", "250.00").key("REASON", "MANL").press("PF5")
+        check("AD08 setup pending adjustment", "SUBMITTED - PENDING FIN-CTL CHECKER", lines(m)[21].strip())
+        m.key("ADJID", "ADJTEST00000012").key("ACT", "S").key("ROLE", "ADV-ADM")\
+         .key("ADVID", "ADV10002").key("AMT", "-40.00").press("PF5")
+        check("AD08 setup second pending adjustment", "SUBMITTED - PENDING FIN-CTL CHECKER", lines(m)[21].strip())
+
+        same = reg.terminal("ADVMAKER")
+        same.start("AD08")
+        check("AD08 asks for an adjustment id", "TYPE AN ADJUSTMENT ID", lines(same)[21].strip())
+        same.key("ADJID", "ADJTEST00000011").key("ACT", "A").key("ROLE", "FIN-CTL").press("PF5")
+        check("AD08 maker cannot approve own adjustment", "1403 CHECKER MUST NOT BE THE MAKER", lines(same)[21].strip())
+
+        c = reg.terminal("FINCHK01")
+        c.start("AD08")
+        c.key("ADJID", "ADJTEST00000011").press("ENTER")
+        check("AD08 checker sees the pending adjustment",
+              ("ADJUSTMENT FOUND", "PENDING", "ADVMAKER"),
+              (lines(c)[21].strip(), c.field("STAT").strip(), c.field("MAKER").strip()))
+        c.key("ACT", "A").key("ROLE", "ADV-ADM").press("PF5")
+        check("AD08 wrong checker role refused", "1403 CHECKER ROLE MUST BE FIN-CTL", lines(c)[21].strip())
+        c.key("ACT", "A").key("ROLE", "FIN-CTL").press("PF5")
+        check("AD08 checker approves the adjustment",
+              ("ADJUSTMENT APPROVED", "APPROVED", "FINCHK01"),
+              (lines(c)[21].strip(), c.field("STAT").strip(), c.field("CHECKER").strip()))
+        row = psql("SELECT status||'|'||checker FROM wcl_adv.adv_adjust_req WHERE adjust_id='ADJTEST00000011'")
+        check("AD08 approved row stored", "A|FINCHK01", row.replace(" ", ""))
+        c.key("ACT", "A").press("PF5")
+        check("AD08 second approval refused", "1409 ADJUSTMENT IS NOT PENDING", lines(c)[21].strip())
+        c.key("ADJID", "ADJTEST00000012").key("ACT", "R").key("ROLE", "FIN-CTL").press("PF5")
+        check("AD08 checker rejects the adjustment",
+              ("ADJUSTMENT REJECTED", "REJECTED", "FINCHK01"),
+              (lines(c)[21].strip(), c.field("STAT").strip(), c.field("CHECKER").strip()))
+        row = psql("SELECT status||'|'||checker FROM wcl_adv.adv_adjust_req WHERE adjust_id='ADJTEST00000012'")
+        check("AD08 rejected row stored", "R|FINCHK01", row.replace(" ", ""))
+        c.press("PF3")
+        check("AD08 PF3 -> advisor inquiry", "AD01", lines(c)[0].strip()[:4])
+    finally:
+        psql("DELETE FROM wcl_adv.adv_adjust_req WHERE adjust_id LIKE 'ADJTEST%'")
+
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 

@@ -406,9 +406,15 @@ class CliSpContractIT {
         assertThat(r.liftedCount()).isEqualTo(1);
         assertThat(jdbc.queryForObject("SELECT eff_to < CURRENT_DATE FROM wcl_cli.cli_restriction"
                 + " WHERE restriction_id = ?", Boolean.class, acct + "RST-KYC")).isTrue();
-        int months = jdbc.queryForObject("SELECT (EXTRACT(YEAR FROM AGE(CAST(? AS DATE), CURRENT_DATE)) * 12"
-                + " + EXTRACT(MONTH FROM AGE(CAST(? AS DATE), CURRENT_DATE)))::int", Integer.class,
-                r.nextReview(), r.nextReview());
+        // Measure from the date CLISP005 stored, not the Java session CURRENT_DATE.
+        // The JDBC session timezone is Asia/Kolkata, while the stored-procedure
+        // connection uses the database timezone Etc/UTC, so between 00:00 and
+        // 05:30 IST the two CURRENT_DATE values differ by one day and AGE
+        // reports 35 months instead of 36.
+        int months = jdbc.queryForObject("SELECT (EXTRACT(YEAR FROM AGE(CAST(? AS DATE), CAST(payload->>'date' AS DATE))) * 12"
+                + " + EXTRACT(MONTH FROM AGE(CAST(? AS DATE), CAST(payload->>'date' AS DATE))))::int"
+                + " FROM wcl_cli.cli_kyc_event WHERE kyc_event_id = ?", Integer.class,
+                r.nextReview(), r.nextReview(), r.eventId());
         String rating = jdbc.queryForObject("SELECT TRIM(risk_rating) FROM wcl_cli.cli_client WHERE client_id ="
                 + " 'CL00003012'", String.class);
         assertThat(months).isEqualTo("HIGH".equals(rating) ? 12 : "MED".equals(rating) ? 24 : 36);

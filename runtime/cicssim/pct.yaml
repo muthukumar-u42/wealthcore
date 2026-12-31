@@ -31,3 +31,4 @@ transactions:
   AD05: {program: ADVO0500, users: ["*"], title: "PRODUCTION INQUIRY"}
   AD06: {program: ADVO0600, users: ["*"], title: "PAYOUT STATEMENT"}
   AD07: {program: ADVO0700, users: ["*"], title: "ADJUSTMENT ENTRY"}
+  AD08: {program: ADVO0800, users: ["*"], title: "ADJUSTMENT APPROVAL"}
