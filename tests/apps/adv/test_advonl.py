@@ -9,6 +9,7 @@ Usage: python3 tests/apps/adv/test_advonl.py   (exit 0 = all pass)
 from __future__ import annotations
 import os, subprocess, sys
 from pathlib import Path
+from decimal import Decimal as D
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "runtime" / "cicssim"))
@@ -135,6 +136,45 @@ def main() -> int:
     check("AD05 unknown advisor has no production", "NO PRODUCTION FOR ADVISOR", lines(w)[21].strip())
     w.press("PF3")
     check("AD05 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+
+
+    # ---- payout statement AD06 ---------------------------------------
+    sys.path.insert(0, str(ROOT / "tests" / "apps" / "adv"))
+    from test_advpayc import ksds
+    cb, recs, save = ksds(ROOT / "work", "WCL.ADV.PAYOUT.KSDS", "ADVCPAYO")
+    saved = [bytearray(x) for x in recs]
+    try:
+        recs = [x for x in recs if not (cb.get(x, "PO-ADVISOR-ID").strip() == "ADV10001"
+                                       and str(cb.get(x, "PO-PERIOD")) == "202603")]
+        recs.append(cb.new({
+            "PO-ADVISOR-ID": "ADV10001", "PO-PERIOD": 202603,
+            "PO-PROD-COMM": D("129.82"), "PO-PROD-CLAW": D("-10.00"),
+            "PO-GROSS": D("50.00"), "PO-DEFERRED": D("5.00"),
+            "PO-CLAW-PAYOUT": D("-4.00"), "PO-NET": D("45.00"),
+            "PO-RATE-START": D("0.3000"), "PO-STATUS": "C",
+        }))
+        save(recs)
+        w = reg.terminal("ADVTST01")
+        w.start("AD06")
+        check("AD06 asks for advisor and period", "TYPE AN ADVISOR ID AND PERIOD", lines(w)[21].strip())
+        w.key("ADVID", "adv10001").key("PERIOD", "202603").press("ENTER")
+        check("AD06 shows the payout statement", ("STATEMENT FOUND", "50.00", "45.00"),
+              (lines(w)[21].strip(), w.field("GROSS").strip(), w.field("NET").strip()))
+        w.key("PERIOD", "202602").press("ENTER")
+        check("AD06 missing statement", "NO PAYOUT STATEMENT", lines(w)[21].strip())
+        w.press("PF3")
+        check("AD06 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+    finally:
+        if saved:
+            save(saved)
+        else:
+            from wcrt.catalog import Catalog
+            from wcrt.vsam import Vsam
+            cat = Catalog(ROOT / "work")
+            e = cat.get("WCL.ADV.PAYOUT.KSDS")
+            Vsam(ROOT, (ROOT / "work" / "tmp")).create_empty(
+                cat.path("WCL.ADV.PAYOUT.KSDS"), "KSDS",
+                e["lrecl"], e["keyoff"], e["keylen"])
 
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0

@@ -29,3 +29,4 @@ transactions:
   AD03: {program: ADVO0300, users: ["*"], title: "SPLIT AGREEMENT MAINTENANCE"}
   AD04: {program: ADVO0400, users: ["*"], title: "PAYOUT GRID MAINTENANCE"}
   AD05: {program: ADVO0500, users: ["*"], title: "PRODUCTION INQUIRY"}
+  AD06: {program: ADVO0600, users: ["*"], title: "PAYOUT STATEMENT"}
