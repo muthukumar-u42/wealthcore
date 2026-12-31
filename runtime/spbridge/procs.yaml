@@ -677,3 +677,17 @@ ADVSP005:
     - {name: p_active,         type: "char(1)",    mode: out}
     - {name: p_result_code,    type: "char(4)",    mode: out}
     - {name: p_result_msg,     type: "char(200)",  mode: out}
+ADVSP006:
+  schema: wcl_adv
+  module: ADVSP006
+  params:
+    - {name: p_advisor_id,      type: "char(8)",    mode: in}
+    - {name: p_period,          type: "char(6)",    mode: in}
+    - {name: p_gross_prod,      type: "char(20)",   mode: out}
+    - {name: p_adjusted_prod,   type: "char(20)",   mode: out}
+    - {name: p_payout,          type: "char(40)",   mode: out}
+    - {name: p_deferred,        type: "char(40)",   mode: out}
+    - {name: p_clawbacks,       type: "char(40)",   mode: out}
+    - {name: p_net,             type: "char(20)",   mode: out}
+    - {name: p_result_code,     type: "char(4)",    mode: out}
+    - {name: p_result_msg,      type: "char(200)",  mode: out}

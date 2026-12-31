@@ -5,6 +5,7 @@ import com.terrafortuna.wealthcore.common.Correlation;
 import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AdvisorActiveResult;
 import com.terrafortuna.wealthcore.spclient.AdvisorSpClient;
+import com.terrafortuna.wealthcore.spclient.PayoutStatementResult;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorRequest;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorResult;
 import com.terrafortuna.wealthcore.spclient.SplitAgreementRequest;
@@ -115,6 +116,25 @@ public class AdvisorController {
         body.put("registrations", r.registrations());
         body.put("states", r.states());
         body.put("active", r.active());
+        body.put("message", r.result().message());
+        return ResponseEntity.ok(body);
+    }
+
+
+    @GetMapping("/{advisorId}/payouts/{period}")
+    public ResponseEntity<Map<String, Object>> payoutStatement(
+            @PathVariable String advisorId,
+            @PathVariable String period) {
+        PayoutStatementResult r = sp.payoutStatement(advisorId, period);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("advisorId", advisorId);
+        body.put("period", period);
+        body.put("grossProd", r.grossProd());
+        body.put("adjustedProd", r.adjustedProd());
+        body.put("payout", r.payout());
+        body.put("deferred", r.deferred());
+        body.put("clawbacks", r.clawbacks());
+        body.put("net", r.net());
         body.put("message", r.result().message());
         return ResponseEntity.ok(body);
     }

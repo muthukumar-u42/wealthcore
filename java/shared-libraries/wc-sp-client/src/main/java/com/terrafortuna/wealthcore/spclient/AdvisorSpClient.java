@@ -170,6 +170,33 @@ public class AdvisorSpClient {
         });
     }
 
+
+    /**
+     * ADVSP006 payout statement inquiry. ADV-BR-061. Reads WCL_ADV.ADV_PAYOUT for one advisor and period YYYYMM.
+     * 1001 bad input, 1404 no statement. Read only.
+     */
+    public PayoutStatementResult payoutStatement(String advisorId, String period) {
+        return OrderSpClient.withRetry(() -> payoutStatementOnce(advisorId, period),
+                PayoutStatementResult::result);
+    }
+
+    public PayoutStatementResult payoutStatementOnce(String advisorId, String period) {
+        String sql = "CALL " + schema + ".advsp006(?,?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, nz(advisorId));
+            cs.setString(2, nz(period));
+            for (int i = 3; i <= 10; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new PayoutStatementResult(trim(cs.getString(3)), trim(cs.getString(4)),
+                    trim(cs.getString(5)), trim(cs.getString(6)), trim(cs.getString(7)),
+                    trim(cs.getString(8)),
+                    new SpResultCode(trim(cs.getString(9)), trim(cs.getString(10))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
