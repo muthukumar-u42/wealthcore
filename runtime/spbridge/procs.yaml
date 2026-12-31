@@ -664,3 +664,16 @@ ADVSP004:
     - {name: p_status,         type: "char(8)",    mode: out}
     - {name: p_result_code,    type: "char(4)",    mode: out}
     - {name: p_result_msg,     type: "char(200)",  mode: out}
+ADVSP005:
+  schema: wcl_adv
+  module: ADVSP005
+  params:
+    - {name: p_advisor_id,     type: "char(8)",    mode: in}
+    - {name: p_business,       type: "char(1)",    mode: in}
+    - {name: p_state,          type: "char(2)",    mode: in}
+    - {name: p_status,         type: "char(10)",   mode: out}
+    - {name: p_registrations,  type: "char(40)",   mode: out}
+    - {name: p_states,         type: "char(120)",  mode: out}
+    - {name: p_active,         type: "char(1)",    mode: out}
+    - {name: p_result_code,    type: "char(4)",    mode: out}
+    - {name: p_result_msg,     type: "char(200)",  mode: out}

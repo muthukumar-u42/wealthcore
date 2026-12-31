@@ -140,6 +140,36 @@ public class AdvisorSpClient {
         });
     }
 
+
+    /**
+     * ADVSP005 advisor active check. ADV-BR-001: ACTIVE only with a registration for the business
+     * (S7 for commission C, S65/S66 for advisory A; blank accepts any of those) and, when a state is
+     * supplied, a state licence for the client residence state.
+     * 1001 bad input, 1006 not active or registration or state licence missing, 1404 unknown advisor.
+     * Read only.
+     */
+    public AdvisorActiveResult checkActive(String advisorId, String business, String state) {
+        return OrderSpClient.withRetry(() -> checkActiveOnce(advisorId, business, state),
+                AdvisorActiveResult::result);
+    }
+
+    public AdvisorActiveResult checkActiveOnce(String advisorId, String business, String state) {
+        String sql = "CALL " + schema + ".advsp005(?,?,?,?,?,?,?,?,?)";
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, nz(advisorId));
+            cs.setString(2, nz(business));
+            cs.setString(3, nz(state));
+            for (int i = 4; i <= 9; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new AdvisorActiveResult(trim(cs.getString(4)), trim(cs.getString(5)),
+                    trim(cs.getString(6)), trim(cs.getString(7)),
+                    new SpResultCode(trim(cs.getString(8)), trim(cs.getString(9))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }
