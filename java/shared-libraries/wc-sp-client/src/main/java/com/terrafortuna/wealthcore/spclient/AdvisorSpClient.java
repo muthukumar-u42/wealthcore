@@ -109,6 +109,37 @@ public class AdvisorSpClient {
         });
     }
 
+
+    /**
+     * ADVSP004 split agreement submit. ADV-BR-002: 2 to 4 legs summing to 100.0000, exactly one primary,
+     * approved by every leg advisor and the branch manager. ADV-BR-003: eff from on or before the business
+     * date is retroactive and needs compliance and finance approval (1032).
+     * 1001 bad input, 1007 agreement id exists, 1010 later split already in force, 1404 advisor not found.
+     * Idempotent on the request id (WC-SP-004).
+     */
+    public SplitAgreementResult submitSplit(String requestId, SplitAgreementRequest r) {
+        return OrderSpClient.withRetry(() -> submitSplitOnce(requestId, r), SplitAgreementResult::result);
+    }
+
+    public SplitAgreementResult submitSplitOnce(String requestId, SplitAgreementRequest r) {
+        String sql = "CALL " + schema + ".advsp004(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+        String[] in = {r.agreementId(), r.repCode(), r.effFrom(), r.effTo(), r.businessDate(),
+                r.legs(), r.approved(), r.branchMgr(), r.compliance(), r.finance(), r.user()};
+        return jdbc.execute(sql, (CallableStatement cs) -> {
+            cs.setString(1, requestId);
+            for (int i = 0; i < in.length; i++) {
+                cs.setString(i + 2, nz(in[i]));
+            }
+            for (int i = 13; i <= 16; i++) {
+                cs.setNull(i, Types.CHAR);
+                cs.registerOutParameter(i, Types.CHAR);
+            }
+            cs.execute();
+            return new SplitAgreementResult(trim(cs.getString(13)), trim(cs.getString(14)),
+                    new SpResultCode(trim(cs.getString(15)), trim(cs.getString(16))));
+        });
+    }
+
     private static String nz(String s) {
         return s == null ? "" : s;
     }

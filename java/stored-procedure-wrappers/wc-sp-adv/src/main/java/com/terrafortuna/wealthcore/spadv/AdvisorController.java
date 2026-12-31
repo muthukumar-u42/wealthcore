@@ -6,6 +6,8 @@ import com.terrafortuna.wealthcore.common.WcException;
 import com.terrafortuna.wealthcore.spclient.AdvisorSpClient;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorRequest;
 import com.terrafortuna.wealthcore.spclient.CreateAdvisorResult;
+import com.terrafortuna.wealthcore.spclient.SplitAgreementRequest;
+import com.terrafortuna.wealthcore.spclient.SplitAgreementResult;
 import com.terrafortuna.wealthcore.spclient.TeamMaintRequest;
 import com.terrafortuna.wealthcore.spclient.TeamMaintResult;
 import com.terrafortuna.wealthcore.spclient.UpdateRegistrationsRequest;
@@ -84,10 +86,23 @@ public class AdvisorController {
         return ResponseEntity.ok(body);
     }
 
+
+    @PostMapping("/split-agreements")
+    public ResponseEntity<Map<String, Object>> submitSplit(
+            @RequestHeader(value = Correlation.REQUEST_HEADER, required = false) String requestId,
+            @RequestBody SplitAgreementRequest req) {
+        SplitAgreementResult r = sp.submitSplit(Correlation.orNew(requestId), req);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("agreementId", r.agreementId());
+        body.put("status", r.status());
+        body.put("message", r.result().message());
+        return ResponseEntity.status(HttpStatus.CREATED).body(body);
+    }
+
     @ExceptionHandler(WcException.BusinessRule.class)
     ResponseEntity<Map<String, Object>> rejected(WcException.BusinessRule e) {
         HttpStatus st = switch (e.result().code()) {
-            case "1007", "1008", "1031" -> HttpStatus.CONFLICT;
+            case "1007", "1008", "1010", "1031" -> HttpStatus.CONFLICT;
             case "1404" -> HttpStatus.NOT_FOUND;
             default -> HttpStatus.UNPROCESSABLE_ENTITY;
         };
