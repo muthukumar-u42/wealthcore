@@ -75,6 +75,8 @@
                ORGANIZATION IS SEQUENTIAL.
            SELECT PCGR-FILE    ASSIGN TO PCGRIN
                ORGANIZATION IS SEQUENTIAL.
+           SELECT BONS-FILE    ASSIGN TO BONSIN
+               ORGANIZATION IS SEQUENTIAL.
            SELECT DECIN-FILE   ASSIGN TO DECIN
                ORGANIZATION IS SEQUENTIAL.
            SELECT RPT-FILE     ASSIGN TO RPTOUT
@@ -124,6 +126,8 @@
        01  HAIR-IN                      PIC X(150).
        FD  PCGR-FILE RECORDING MODE F.
        01  PCGR-IN                      PIC X(150).
+       FD  BONS-FILE RECORDING MODE F.
+       01  BONS-IN                      PIC X(150).
        FD  DECIN-FILE RECORDING MODE F.
        01  DECIN-REC                    PIC X(400).
        FD  RPT-FILE RECORDING MODE F.
@@ -224,6 +228,13 @@
        01  WS-PC-E1                     PIC ---,---,--9.99.
        01  WS-PC-E2                     PIC ---,---,--9.99.
        01  WS-PC-E3                     PIC 9.9999.
+       COPY ADVCBONS.
+       01  WS-BN-CNT                    PIC 9(7) VALUE 0.
+       01  WS-BN-NONE                   PIC 9(7) VALUE 0.
+       01  WS-BN-SERV                   PIC 9(7) VALUE 0.
+       01  WS-BN-NOGD                   PIC 9(7) VALUE 0.
+       01  WS-BN-E1                     PIC 9.9999.
+       01  WS-BN-E2                     PIC 9.9999.
        01  WS-DF-TOTAL                  PIC S9(15)V99 COMP-3 VALUE 0.
        01  WS-DF-E1                     PIC ---,---,--9.99.
        01  WS-FS-PR                     PIC X(2).
@@ -265,7 +276,7 @@
            OPEN INPUT PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                       FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
                       FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
-                      HAIR-FILE PCGR-FILE
+                      HAIR-FILE PCGR-FILE BONS-FILE
            OPEN OUTPUT REJECT-FILE
            OPEN EXTEND AUDHIST-FILE
            IF WS-FS-PR NOT = '00' OR WS-FS-TM NOT = '00'
@@ -294,13 +305,14 @@
            PERFORM 4990-GRID-LOOKUP
            PERFORM 4995-HAIRCUT
            PERFORM 4996-PLATFORM
+           PERFORM 4997-BONUS
            PERFORM 8500-REJ-SECTION
            PERFORM 5000-SUMMARY
            PERFORM 8090-RPT-CLOSE
            CLOSE PROD-FILE TRDMAST-FILE PAYO-FILE NOTE-FILE
                  FEEL-FILE TRLL-FILE ADJS-FILE T12R-FILE
                  FRCL-FILE PAYF-FILE DEFC-FILE RECV-FILE GLKP-FILE
-                      HAIR-FILE PCGR-FILE
+                      HAIR-FILE PCGR-FILE BONS-FILE
                  REJECT-FILE AUDHIST-FILE
            PERFORM 9800-RUN-TERM
            GOBACK.
@@ -1136,6 +1148,53 @@
                   '  PLAT ' WS-PC-PLAT
                   '  NO AUM ' WS-PC-NOAU
                   '  NO GRID ' WS-PC-NOGD
+                  DELIMITED BY SIZE INTO RP-TEXT
+           PERFORM 8020-RPT-DETAIL.
+
+      *> BONUS CALCULATION
+       4997-BONUS.
+           MOVE 'BONUS CALCULATION (ADVB3500)' TO RP-SECTION
+           MOVE SPACES TO RP-COLHDR1
+           STRING 'ADVISOR  YEARS  GRID RATE'
+                  '  SERVICE   ADJUSTED  GROWTH  RESULT'
+                  DELIMITED BY SIZE INTO RP-COLHDR1
+           MOVE ALL '-' TO RP-COLHDR2
+           PERFORM 8030-RPT-SECTION
+           MOVE 'N' TO WS-IN-EOF
+           PERFORM UNTIL WS-IN-EOF = 'Y'
+               READ BONS-FILE INTO ADV-BONUS-REC
+                   AT END MOVE 'Y' TO WS-IN-EOF
+               END-READ
+               IF WS-IN-EOF NOT = 'Y'
+                  AND BONS-IN(1:2) NOT = 'HD'
+                  AND BONS-IN(1:2) NOT = 'TL'
+                  AND BN-BUS-DATE = RX-BUS-DATE
+                   MOVE BONS-IN TO ADV-BONUS-REC
+                   ADD 1 TO WS-BN-CNT
+                   EVALUATE BN-RESULT
+                       WHEN 'SERV' ADD 1 TO WS-BN-SERV
+                       WHEN 'NONE' ADD 1 TO WS-BN-NONE
+                       WHEN OTHER  ADD 1 TO WS-BN-NOGD
+                   END-EVALUATE
+                   MOVE BN-GRID-RATE TO WS-BN-E1
+                   MOVE BN-ADJ-RATE TO WS-BN-E2
+                   STRING BN-ADVISOR-ID '    '
+                          BN-SERVICE-YEARS '   '
+                          WS-BN-E1 '  ' WS-BN-E2 '  '
+                          BN-RESULT
+                          DELIMITED BY SIZE INTO RP-TEXT
+                   PERFORM 8020-RPT-DETAIL
+               END-IF
+           END-PERFORM
+           IF WS-BN-CNT = 0
+               MOVE '   NONE - NO BONUS CALCULATION'
+                 TO RP-TEXT
+               PERFORM 8020-RPT-DETAIL
+           END-IF
+           STRING 'BONUS ROWS ' WS-BN-CNT
+                  '  NONE ' WS-BN-NONE
+                  '  SERVICE ' WS-BN-SERV
+                  '  NO GRID ' WS-BN-NOGD
                   DELIMITED BY SIZE INTO RP-TEXT
            PERFORM 8020-RPT-DETAIL.
        COPY WCRPTRJP.

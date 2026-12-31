@@ -1,0 +1,27 @@
+//PADVBONS PROC HLQ=WCL
+//*--------------------------------------------------------------------*
+//* SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. APACHE-2.0  *
+//* PADVBONS - BN010 ADVB3500 LENGTH-OF-SERVICE ADJUSTMENT AND        *
+//*                           GROWTH BONUS BY ADVISOR; FRAMED, ALSO    *
+//*                           WCL.ADV.BONSCUR                          *
+//*            BN020 SORT     HEADER, RESULT, ADVISOR, TRAILER         *
+//*                           (ADVSBONS)                               *
+//*                           -> JADVBONS.BONUS(+1)                    *
+//*--------------------------------------------------------------------*
+//BN010    EXEC PGM=ADVB3500
+//ADVMAST  DD DSN=&HLQ..ADV.ADVMAST.KSDS,DISP=SHR
+//ADVGRID  DD DSN=&HLQ..ADV.GRID.KSDS,DISP=SHR
+//BNRAW    DD DSN=&&BNRAW,DISP=(NEW,PASS),DCB=(RECFM=FB,LRECL=150)
+//BONSCUR  DD DSN=&HLQ..ADV.BONSCUR,DISP=SHR
+//BUSDT    DD DSN=&HLQ..REF.BUSDT,DISP=SHR
+//RUNCTL   DD DSN=&HLQ..WC.RUNCTL.KSDS,DISP=SHR
+//REJECTS  DD DSN=&HLQ..ADV.REJECTS(+1),DISP=(NEW,CATLG,DELETE),
+//            DCB=(RECFM=FB,LRECL=400)
+//AUDHIST  DD DSN=&HLQ..TRD.AUDHIST,DISP=MOD
+//SYSOUT   DD SYSOUT=*
+//BN020    EXEC PGM=SORT,COND=(4,LT,BN010)
+//SORTIN   DD DSN=&&BNRAW,DISP=(OLD,DELETE)
+//SORTOUT  DD DSN=&HLQ..ADV.JADVBONS.BONUS(+1),
+//            DISP=(NEW,CATLG,DELETE),DCB=(RECFM=FB,LRECL=150)
+//SYSIN    DD DSN=&HLQ..SORT.CNTL(ADVSBONS),DISP=SHR
+//SYSOUT   DD SYSOUT=*
