@@ -25,3 +25,4 @@ transactions:
   CS03: {program: CSHO0300, users: ["*"], title: "BALANCE INQUIRY"}
   CS04: {program: CSHO0400, users: ["*"], title: "CASH ACTIVITY BROWSE"}
   AD01: {program: ADVO0100, users: ["*"], title: "ADVISOR INQUIRY"}
+  AD02: {program: ADVO0200, users: ["*"], title: "TEAM / REP CODE MAINTENANCE"}

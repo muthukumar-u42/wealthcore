@@ -7,13 +7,19 @@ SAMPLE INVENTORY - TERRAFORTUNA TECHNOLOGIES PVT. LTD. - APACHE-2.0
 Usage: python3 tests/apps/adv/test_advonl.py   (exit 0 = all pass)
 """
 from __future__ import annotations
-import sys
+import os, subprocess, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "runtime" / "cicssim"))
 FAILS: list[str] = []
 
+
+
+def psql(sql: str) -> str:
+    env = dict(os.environ, PGPASSWORD="wcl")
+    return subprocess.run(["psql", "-h", "localhost", "-p", "5433", "-U", "wcl", "wealthcore", "-Atc", sql],
+                          capture_output=True, text=True, env=env, check=True).stdout.strip()
 
 def check(name, exp, got):
     ok = exp == got
@@ -40,6 +46,28 @@ def main() -> int:
     check("unknown advisor", "ADVISOR NOT FOUND", lines(w)[21].strip())
     w.press("PF3")
     check("PF3 ends the session", True, "ADV SESSION ENDED" in "\n".join(lines(w)))
+
+    # ---- team / rep code maintenance AD02 -----------------------------
+    psql("DELETE FROM wcl_adv.adv_team_member WHERE team_member_id LIKE 'TEAM8%'")
+    psql("DELETE FROM wcl_adv.adv_rep_code WHERE rep_code_id LIKE 'R8%'")
+    psql("DELETE FROM wcl_adv.adv_team WHERE team_id LIKE 'TEAM8%'")
+    w = reg.terminal("ADVTST01")
+    w.start("AD02")
+    check("AD02 asks for an action", "ACTION R REP CODE, T TEAM, M MEMBER", lines(w)[21].strip())
+    w.key("ACT", "t").key("TEAM", "TEAM8001").key("TNAME", "TEST TEAM").press("PF5")
+    check("PF5 saves a team", True, lines(w)[21].strip().startswith("ADVSP003: TEAM TEAM8001 SAVED"))
+    w.key("ACT", "R").key("REP", "R8000101").key("OTYP", "A").key("OID", "ADV10001").key("BRANCH", "BR0101").press("PF5")
+    check("PF5 saves an advisor rep code", True, lines(w)[21].strip().startswith("ADVSP003: REP CODE R8000101 SAVED"))
+    w.key("ACT", "M").key("TEAM", "TEAM8001").key("ADVID", "ADV10001").key("PCT", "60").press("PF5")
+    check("PF5 saves a team member", True, "TEAM MEMBER TEAM8001-ADV10001 SAVED" in lines(w)[21])
+    w.key("ACT", "M").key("TEAM", "TEAM8001").key("ADVID", "ADV10002").key("PCT", "50").press("PF5")
+    check("member percent over 100 refused", True, "1009" in lines(w)[21])
+    w.press("PF3")
+    check("AD02 PF3 -> advisor inquiry", "AD01", lines(w)[0].strip()[:4])
+    psql("DELETE FROM wcl_adv.adv_team_member WHERE team_member_id LIKE 'TEAM8%'")
+    psql("DELETE FROM wcl_adv.adv_rep_code WHERE rep_code_id LIKE 'R8%'")
+    psql("DELETE FROM wcl_adv.adv_team WHERE team_id LIKE 'TEAM8%'")
+    psql("DELETE FROM wcl_adv.adv_sp_request_log WHERE request_id LIKE 'AD02%'")
     print(f"\n{'ALL PASS' if not FAILS else str(len(FAILS)) + ' FAIL'}")
     return 1 if FAILS else 0
 
