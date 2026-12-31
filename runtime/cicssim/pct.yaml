@@ -24,3 +24,4 @@ transactions:
   CS07: {program: CSHO0700, users: ["*"], title: "JOURNAL BETWEEN ACCOUNTS"}
   CS03: {program: CSHO0300, users: ["*"], title: "BALANCE INQUIRY"}
   CS04: {program: CSHO0400, users: ["*"], title: "CASH ACTIVITY BROWSE"}
+  AD01: {program: ADVO0100, users: ["*"], title: "ADVISOR INQUIRY"}
