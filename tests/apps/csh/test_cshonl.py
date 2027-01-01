@@ -415,8 +415,9 @@ def main() -> int:
               "APPROVED - READY FOR RELEASE TO THE BANK"),
               tuple(s6.field(f).strip() for f in ("WIREID", "WSTAT", "WDESC", "ACCT", "CNAME", "AMOUNT", "MAKER",
                                                   "CHK1", "CBREQ", "CBDONE", "NEXT")))
+        appr_day = psql("SELECT TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD')")
         check("created and approved timestamps", ("2026-12-01 11:00", True),
-              (s6.field("CREATED").strip(), s6.field("APPR").strip().startswith("2026-12-")))
+              (s6.field("CREATED").strip(), s6.field("APPR").strip().startswith(appr_day)))
         s6.key("WIREID", "WR8000000006").press("ENTER")
         check("pending wire needing call-back", ("PENDING", "AWAITING CHECKER", "Y",
               "CALL-BACK TO CLIENT, THEN CHECKER APPROVAL (CS05)"),
@@ -549,4 +550,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rc = main()
+    sys.exit(rc)
