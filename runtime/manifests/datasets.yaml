@@ -243,6 +243,7 @@ gdg:
   - {base: WCL.ADV.JADVTRAL.TRAILLD,  limit: 10, lrecl: 180}
   - {base: WCL.ADV.JADVADJS.ADJRES,   limit: 10, lrecl: 160}
   - {base: WCL.CUS.JCUSSTKR.STKPROOF, limit: 10, lrecl: 120}
+  - {base: WCL.CUS.JCUSEXMG.EXCMRGN, limit: 10, lrecl: 120}
   - {base: WCL.ADV.JADVT12R.T12ROLL,  limit: 10, lrecl: 150}
   - {base: WCL.ADV.JADVFRCL.FRCLAW,   limit: 10, lrecl: 180}
   - {base: WCL.ADV.JADVPAYF.PAYFILE,  limit: 10, lrecl: 160}
